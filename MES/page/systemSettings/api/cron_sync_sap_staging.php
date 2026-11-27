@@ -11,7 +11,6 @@ header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 require_once __DIR__ . '/../../db.php';
-require_once __DIR__ . '/../../sap_db.php';
 
 // Authentication Guard
 $isAuthorized = false;
@@ -47,6 +46,8 @@ if (!$isAuthorized) {
     echo json_encode(['success' => false, 'data' => null, 'message' => 'Unauthorized: Valid CLI, Cron Secret, or Admin session required.']);
     exit;
 }
+
+require_once __DIR__ . '/../../sap_db.php';
 
 try {
     $startTime = microtime(true);
