@@ -52,10 +52,11 @@ END;
 GO
 
 -- 2. STOCK_TRANSACTIONS: Add Immutable Reversal & Stock Type Tracking Columns
+-- NOTE: Use NULL + DEFAULT so SQL Server 2016 executes as instant O(1) metadata-only DDL on 600K+ rows.
 IF COL_LENGTH('dbo.STOCK_TRANSACTIONS', 'is_reversed') IS NULL
 BEGIN
     ALTER TABLE dbo.STOCK_TRANSACTIONS
-    ADD is_reversed BIT NOT NULL
+    ADD is_reversed BIT NULL
         CONSTRAINT DF_STOCK_TXN_IS_REVERSED DEFAULT (0);
 END;
 
@@ -86,7 +87,7 @@ END;
 IF COL_LENGTH('dbo.STOCK_TRANSACTIONS', 'stock_type') IS NULL
 BEGIN
     ALTER TABLE dbo.STOCK_TRANSACTIONS
-    ADD stock_type VARCHAR(20) NOT NULL
+    ADD stock_type VARCHAR(20) NULL
         CONSTRAINT DF_STOCK_TXN_STOCK_TYPE DEFAULT ('UNRESTRICTED');
 END;
 GO
