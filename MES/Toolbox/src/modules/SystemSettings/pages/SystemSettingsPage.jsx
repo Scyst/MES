@@ -8,6 +8,7 @@ import {
   Coins,
   CalendarDays,
   Settings,
+  Building2,
 } from 'lucide-react';
 import { useAuth } from '../../../shared/contexts/AuthContext';
 import { systemSettingsApi } from '../../../shared/services/systemSettingsApi';
@@ -16,6 +17,7 @@ import BomManagerTab from '../components/BomManagerTab';
 import LocationsTab from '../components/LocationsTab';
 import LineSchedulesTab from '../components/LineSchedulesTab';
 import SapValuationTab from '../components/SapValuationTab';
+import CostCenterTab from '../components/CostCenterTab';
 
 const HolidayCalendarTab = lazy(() => import('../../Manpower/components/HolidayCalendarTab'));
 
@@ -23,6 +25,7 @@ const TABS = [
   { id: 'items', label: 'Item Master', icon: Package },
   { id: 'bom', label: 'BOM Manager', icon: Layers },
   { id: 'locations', label: 'Locations', icon: MapPin },
+  { id: 'cost_centers', label: 'Cost & Work Centers', icon: Building2 },
   { id: 'schedules', label: 'Line Schedules', icon: Clock },
   { id: 'valuation', label: 'SAP Valuation', icon: Coins },
   { id: 'holidays', label: 'ปฏิทินวันหยุด & OT', icon: CalendarDays },
@@ -105,6 +108,7 @@ export default function SystemSettingsPage() {
         {currentTab === 'items' && <ItemMasterTab lines={lines} models={models} />}
         {currentTab === 'bom' && <BomManagerTab lines={lines} models={models} />}
         {currentTab === 'locations' && <LocationsTab lines={lines} />}
+        {currentTab === 'cost_centers' && <CostCenterTab />}
         {currentTab === 'schedules' && <LineSchedulesTab lines={lines} />}
         {currentTab === 'valuation' && <SapValuationTab />}
         {currentTab === 'holidays' && (

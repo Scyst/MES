@@ -16,6 +16,7 @@ import {
 import { productionApi } from '../../../shared/services/productionApi';
 import { useToast } from '../../../shared/contexts/FeedbackContext';
 import OperatorMultiSelect from '../components/OperatorMultiSelect';
+import MachineSelectField from '../components/MachineSelectField';
 import { playScanTone } from '../utils/thermalPrinter';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -71,6 +72,8 @@ export default function ScanBarcodePage() {
 
   const [locations, setLocations] = useState([]);
   const [locationId, setLocationId] = useState('');
+  const [machines, setMachines] = useState([]);
+  const [machineId, setMachineId] = useState('');
   const [runningJobs, setRunningJobs] = useState([]);
   const [jobNo, setJobNo] = useState('');
 
@@ -128,6 +131,12 @@ export default function ScanBarcodePage() {
         if (rows.length > 0) {
           setLocationId((prev) => prev || String(rows[0].location_id));
         }
+        productionApi
+          .getInitialData()
+          .then((metaRes) => {
+            if (!cancelled) setMachines(metaRes?.data?.machines || []);
+          })
+          .catch(() => {});
       } catch (err) {
         if (!cancelled) toast.error(err?.message || 'ไม่สามารถโหลดรายชื่อสถานี/ไลน์ผลิตได้');
       }
@@ -228,6 +237,7 @@ export default function ScanBarcodePage() {
           lot_ref: lotRef.trim(),
           job_no: jobNo,
           notes: notes.trim(),
+          machine_id: machineId ? Number(machineId) : null,
           team_user_ids: teamUserIds.join(','),
         });
         const data = res?.data || {};
@@ -254,7 +264,7 @@ export default function ScanBarcodePage() {
         setTimeout(() => barcodeInputRef.current?.focus(), 60);
       }
     },
-    [barcode, isOffline, locationId, prodType, lotRef, jobNo, notes, teamUserIds, soundEnabled, toast, loadLogs, refreshRunningJobs],
+    [barcode, isOffline, locationId, machineId, prodType, lotRef, jobNo, notes, teamUserIds, soundEnabled, toast, loadLogs, refreshRunningJobs],
   );
 
   // Camera Scanner lifecycle
@@ -375,6 +385,16 @@ export default function ScanBarcodePage() {
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
           {/* Left: Scan Controls */}
           <div className="xl:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 shadow-xs">
+            <MachineSelectField
+              locationId={locationId}
+              locations={locations}
+              allMachines={machines}
+              value={machineId}
+              onChange={setMachineId}
+              disabled={submitting || isOffline}
+              label="เครื่องจักรประจำสถานีสแกน"
+              compact
+            />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">

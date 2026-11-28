@@ -151,6 +151,61 @@ export const systemSettingsApi = {
 
   executeSapSync: async (selectedSapNos = []) => {
     return apiPost(`${SAP_SYNC_API}?action=sync`, { selected_sap_nos: selectedSapNos });
+  },
+
+  // ================= Cost Center, Work Center & Accounting Period Lock (Phase 1) =================
+  getCostCenterOverview: async () => {
+    return apiGet('api/systemSettings/costCenterManage.php', { action: 'get_overview', _t: Date.now() });
+  },
+
+  saveCostCenter: async (payload) => {
+    return apiPost('api/systemSettings/costCenterManage.php', { action: 'save_cost_center', ...payload });
+  },
+
+  toggleCostCenter: async (costCenterId, isActive) => {
+    return apiPost('api/systemSettings/costCenterManage.php', {
+      action: 'toggle_cost_center',
+      cost_center_id: costCenterId,
+      is_active: isActive ? 1 : 0,
+    });
+  },
+
+  saveWorkCenter: async (payload) => {
+    return apiPost('api/systemSettings/costCenterManage.php', { action: 'save_work_center', ...payload });
+  },
+
+  syncSapWorkCenters: async () => {
+    return apiPost('api/systemSettings/costCenterManage.php', { action: 'sync_sap_work_centers' });
+  },
+
+  mapWorkCenterMachine: async (workCenterId, machineId, isPrimary = true) => {
+    return apiPost('api/systemSettings/costCenterManage.php', {
+      action: 'map_work_center_machine',
+      work_center_id: workCenterId,
+      machine_id: machineId,
+      is_primary: isPrimary ? 1 : 0,
+    });
+  },
+
+  unmapWorkCenterMachine: async (workCenterId, machineId) => {
+    return apiPost('api/systemSettings/costCenterManage.php', {
+      action: 'unmap_work_center_machine',
+      work_center_id: workCenterId,
+      machine_id: machineId,
+    });
+  },
+
+  saveAccountingPeriod: async (payload) => {
+    return apiPost('api/systemSettings/costCenterManage.php', { action: 'save_accounting_period', ...payload });
+  },
+
+  updatePeriodStatus: async (periodId, status, notes = '') => {
+    return apiPost('api/systemSettings/costCenterManage.php', {
+      action: 'update_period_status',
+      period_id: periodId,
+      status,
+      notes,
+    });
   }
 };
 

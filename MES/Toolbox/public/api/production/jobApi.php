@@ -108,10 +108,14 @@ function handleGetActiveJobs(PDO $pdo, array $input): void {
     }
     $whereSql = 'WHERE ' . implode(' AND ', $conditions);
 
+    $hasJobMachineCol = (int)$pdo->query("SELECT CASE WHEN COL_LENGTH('dbo.PRODUCTION_JOBS', 'machine_id') IS NOT NULL THEN 1 ELSE 0 END")->fetchColumn();
+    $machineCols = $hasJobMachineCol === 1 ? ', j.machine_id, j.sap_order_no, m.machine_code, m.machine_name' : ', NULL AS machine_id, NULL AS sap_order_no, NULL AS machine_code, NULL AS machine_name';
+    $machineJoin = $hasJobMachineCol === 1 ? 'LEFT JOIN ' . PE_MACHINES_TABLE . ' m WITH (NOLOCK) ON j.machine_id = m.machine_id' : '';
+
     $sql = "
         SELECT TOP 300
             j.job_id, j.job_no, j.location_id, j.item_id, j.target_qty, j.actual_qty, j.hold_qty, j.scrap_qty,
-            j.status, j.start_time, j.end_time, j.created_by, j.created_at, j.queue_order, j.total_running_minutes, j.lot_no,
+            j.status, j.start_time, j.end_time, j.created_by, j.created_at, j.queue_order, j.total_running_minutes, j.lot_no{$machineCols},
             i.sap_no, i.part_no, i.part_description, i.planned_output,
             l.location_name, l.location_type, l.production_line,
             COALESCE(NULLIF(u.fullname, ''), u.username) AS created_by_name
@@ -119,6 +123,7 @@ function handleGetActiveJobs(PDO $pdo, array $input): void {
         JOIN " . ITEMS_TABLE . " i WITH (NOLOCK) ON j.item_id = i.item_id
         JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON j.location_id = l.location_id
         LEFT JOIN " . USERS_TABLE . " u WITH (NOLOCK) ON j.created_by = u.id
+        {$machineJoin}
         {$whereSql}
         ORDER BY j.location_id ASC,
                  CASE WHEN j.status = 'RUNNING' THEN 0 WHEN j.status = 'PAUSED' THEN 1 ELSE 2 END ASC,
@@ -218,6 +223,10 @@ function handleCreateJob(PDO $pdo, array $input, array $currentUser): void {
     $itemId = parsePositiveInt($input['item_id'] ?? 0, 'สินค้า');
     $targetQty = parsePositiveQty($input['target_qty'] ?? 0, 'เป้าหมายผลิต');
     $lotNo = trim((string)($input['lot_no'] ?? ''));
+    $machineId = !empty($input['machine_id']) ? (int)$input['machine_id'] : null;
+    $sapOrderNo = trim((string)($input['sap_order_no'] ?? ''));
+
+    $hasJobMachineCol = (int)$pdo->query("SELECT CASE WHEN COL_LENGTH('dbo.PRODUCTION_JOBS', 'machine_id') IS NOT NULL THEN 1 ELSE 0 END")->fetchColumn();
 
     $pdo->beginTransaction();
     try {
@@ -226,15 +235,23 @@ function handleCreateJob(PDO $pdo, array $input, array $currentUser): void {
         $maxOrderStmt->execute([$locationId]);
         $nextOrder = (int)$maxOrderStmt->fetchColumn() + 1;
 
-        $ins = $pdo->prepare("
-            INSERT INTO dbo.PRODUCTION_JOBS (job_no, location_id, item_id, target_qty, actual_qty, hold_qty, scrap_qty, status, queue_order, lot_no, created_by, created_at)
-            VALUES (?, ?, ?, ?, 0, 0, 0, 'PENDING', ?, ?, ?, GETDATE())
-        ");
-        $ins->execute([$jobNo, $locationId, $itemId, $targetQty, $nextOrder, $lotNo !== '' ? $lotNo : null, (int)$currentUser['id']]);
+        if ($hasJobMachineCol === 1) {
+            $ins = $pdo->prepare("
+                INSERT INTO dbo.PRODUCTION_JOBS (job_no, location_id, item_id, target_qty, actual_qty, hold_qty, scrap_qty, status, queue_order, lot_no, machine_id, sap_order_no, created_by, created_at)
+                VALUES (?, ?, ?, ?, 0, 0, 0, 'PENDING', ?, ?, ?, ?, ?, GETDATE())
+            ");
+            $ins->execute([$jobNo, $locationId, $itemId, $targetQty, $nextOrder, $lotNo !== '' ? $lotNo : null, $machineId, $sapOrderNo !== '' ? $sapOrderNo : null, (int)$currentUser['id']]);
+        } else {
+            $ins = $pdo->prepare("
+                INSERT INTO dbo.PRODUCTION_JOBS (job_no, location_id, item_id, target_qty, actual_qty, hold_qty, scrap_qty, status, queue_order, lot_no, created_by, created_at)
+                VALUES (?, ?, ?, ?, 0, 0, 0, 'PENDING', ?, ?, ?, GETDATE())
+            ");
+            $ins->execute([$jobNo, $locationId, $itemId, $targetQty, $nextOrder, $lotNo !== '' ? $lotNo : null, (int)$currentUser['id']]);
+        }
         $jobId = (int)$pdo->lastInsertId();
 
         writeLog($pdo, 'CREATE_JOB', 'JOB_API', (string)$jobId, null, [
-            'job_no' => $jobNo, 'location_id' => $locationId, 'item_id' => $itemId, 'target_qty' => $targetQty
+            'job_no' => $jobNo, 'location_id' => $locationId, 'item_id' => $itemId, 'target_qty' => $targetQty, 'machine_id' => $machineId,
         ], 'Created job queue');
         $pdo->commit();
         prodJsonSuccess(['job_id' => $jobId, 'job_no' => $jobNo], "สร้างคิวงาน {$jobNo} เรียบร้อยแล้ว");

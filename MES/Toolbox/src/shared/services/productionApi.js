@@ -9,6 +9,9 @@ export const productionApi = {
   // --- Production Entry & Inventory Reports ---
   getInitialData: () => apiGet(PROD_URL, { action: 'get_initial_data' }),
 
+  getItemMachines: (itemId, locationId = '') =>
+    apiGet(PROD_URL, { action: 'get_item_machines', item_id: itemId, location_id: locationId }),
+
   executeProduction: (payload) =>
     apiPost(PROD_URL, { action: 'execute_production', ...payload }),
 

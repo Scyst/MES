@@ -14,6 +14,10 @@ try {
             handleGetInitialData($pdo, $currentUser);
             break;
 
+        case 'get_item_machines':
+            handleGetItemMachines($pdo, $input);
+            break;
+
         case 'execute_production':
             handleExecuteProduction($pdo, $input, $currentUser);
             break;
@@ -134,7 +138,8 @@ function handleGetInitialData(PDO $pdo, array $currentUser): void {
     $items = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
 
     $machStmt = $pdo->query("
-        SELECT machine_id, machine_code, machine_name, line, status
+        SELECT machine_id, machine_code, machine_name, line, status,
+               ISNULL(is_loto, 0) AS is_loto, loto_reason
         FROM " . PE_MACHINES_TABLE . " WITH (NOLOCK)
         WHERE is_active = 1
         ORDER BY line ASC, machine_name ASC
@@ -165,6 +170,78 @@ function handleGetInitialData(PDO $pdo, array $currentUser): void {
             'can_view_cost' => $canViewCost,
         ],
     ], 'Loaded production metadata');
+}
+
+/**
+ * Resolves eligible machines for an Item / Location using Phase 1 Work Center Routing
+ * (with graceful fallback to Line machines for Soft-Required transition).
+ */
+function handleGetItemMachines(PDO $pdo, array $input): void {
+    $itemId = !empty($input['item_id']) ? (int)$input['item_id'] : 0;
+    $locationId = !empty($input['location_id']) ? (int)$input['location_id'] : 0;
+
+    $lineName = '';
+    if ($locationId > 0) {
+        $lStmt = $pdo->prepare("SELECT production_line FROM " . LOCATIONS_TABLE . " WITH (NOLOCK) WHERE location_id = ?");
+        $lStmt->execute([$locationId]);
+        $lineName = trim((string)($lStmt->fetchColumn() ?: ''));
+    }
+
+    $routingMachines = [];
+    $hasPhase1Tables = (int)$pdo->query("SELECT CASE WHEN OBJECT_ID('dbo.WORK_CENTER_MACHINES', 'U') IS NOT NULL AND COL_LENGTH('dbo.MANUFACTURING_ROUTES', 'work_center_id') IS NOT NULL THEN 1 ELSE 0 END")->fetchColumn();
+
+    if ($itemId > 0) {
+        if ($hasPhase1Tables === 1) {
+            $rStmt = $pdo->prepare("
+                SELECT DISTINCT
+                    m.machine_id, m.machine_code, m.machine_name, m.line, m.status,
+                    ISNULL(m.is_loto, 0) AS is_loto, m.loto_reason,
+                    wc.work_center_code, cc.cost_center_code
+                FROM " . ROUTES_TABLE . " r WITH (NOLOCK)
+                LEFT JOIN dbo.WORK_CENTERS wc WITH (NOLOCK) ON r.work_center_id = wc.work_center_id
+                LEFT JOIN dbo.COST_CENTERS cc WITH (NOLOCK) ON wc.cost_center_id = cc.cost_center_id
+                LEFT JOIN dbo.WORK_CENTER_MACHINES wcm WITH (NOLOCK) ON wc.work_center_id = wcm.work_center_id
+                JOIN " . PE_MACHINES_TABLE . " m WITH (NOLOCK) ON m.machine_id = COALESCE(wcm.machine_id, r.machine_id) AND m.is_active = 1
+                WHERE r.item_id = ?
+                ORDER BY m.machine_code ASC
+            ");
+            $rStmt->execute([$itemId]);
+            $routingMachines = $rStmt->fetchAll(PDO::FETCH_ASSOC);
+        } else {
+            $rStmt = $pdo->prepare("
+                SELECT DISTINCT
+                    m.machine_id, m.machine_code, m.machine_name, m.line, m.status,
+                    ISNULL(m.is_loto, 0) AS is_loto, m.loto_reason,
+                    NULL AS work_center_code, NULL AS cost_center_code
+                FROM " . ROUTES_TABLE . " r WITH (NOLOCK)
+                JOIN " . PE_MACHINES_TABLE . " m WITH (NOLOCK) ON m.machine_id = r.machine_id AND m.is_active = 1
+                WHERE r.item_id = ?
+                ORDER BY m.machine_code ASC
+            ");
+            $rStmt->execute([$itemId]);
+            $routingMachines = $rStmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+    }
+
+    $lineMachines = [];
+    if ($lineName !== '') {
+        $mStmt = $pdo->prepare("
+            SELECT machine_id, machine_code, machine_name, line, status,
+                   ISNULL(is_loto, 0) AS is_loto, loto_reason
+            FROM " . PE_MACHINES_TABLE . " WITH (NOLOCK)
+            WHERE is_active = 1 AND UPPER(LTRIM(RTRIM(ISNULL(line, '')))) = UPPER(?)
+            ORDER BY machine_code ASC
+        ");
+        $mStmt->execute([$lineName]);
+        $lineMachines = $mStmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    prodJsonSuccess([
+        'has_routing_binding' => count($routingMachines) > 0,
+        'line_name' => $lineName,
+        'routing_machines' => $routingMachines,
+        'line_machines' => $lineMachines,
+    ], 'Loaded eligible machines');
 }
 
 function handleExecuteProduction(PDO $pdo, array $input, array $currentUser): void {

@@ -9,6 +9,7 @@ import { productionApi } from '../../../../shared/services/productionApi';
 import { useConfirm, useToast } from '../../../../shared/contexts/FeedbackContext';
 import ItemSearchSelect from '../ItemSearchSelect';
 import OperatorMultiSelect from '../OperatorMultiSelect';
+import MachineSelectField from '../MachineSelectField';
 
 const isValidFilterDate = (val) => {
   if (!val) return true;
@@ -871,21 +872,15 @@ export default function ProductionHistoryTab({ metadata, isOffline }) {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    เครื่องจักร (ถ้ามี)
-                  </label>
-                  <select
+                  <MachineSelectField
+                    itemId={prodForm.item_id}
+                    locationId={prodForm.location_id}
+                    locations={locations}
+                    allMachines={machines}
                     value={prodForm.machine_id}
-                    onChange={(e) => setProdForm((p) => ({ ...p, machine_id: e.target.value }))}
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800"
-                  >
-                    <option value="">-- ไม่ระบุเครื่องจักร --</option>
-                    {machines.map((m) => (
-                      <option key={m.machine_id} value={m.machine_id}>
-                        {m.machine_code} - {m.machine_name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setProdForm((p) => ({ ...p, machine_id: val }))}
+                    disabled={submitting || isOffline}
+                  />
                 </div>
               </div>
 

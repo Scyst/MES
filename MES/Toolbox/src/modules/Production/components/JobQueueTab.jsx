@@ -7,6 +7,7 @@ import { productionApi } from '../../../shared/services/productionApi';
 import { useConfirm, useToast } from '../../../shared/contexts/FeedbackContext';
 import ItemSearchSelect from './ItemSearchSelect';
 import OperatorMultiSelect from './OperatorMultiSelect';
+import MachineSelectField from './MachineSelectField';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -64,7 +65,7 @@ export default function JobQueueTab({ metadata, isOffline }) {
 
   // Modals
   const [createOpen, setCreateOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({ location_id: '', item_id: '', target_qty: '', lot_no: '' });
+  const [createForm, setCreateForm] = useState({ location_id: '', item_id: '', target_qty: '', lot_no: '', machine_id: '' });
 
   const [sapWarningModal, setSapWarningModal] = useState(null); // { job, shortages }
   const [recordModalJob, setRecordModalJob] = useState(null);
@@ -170,10 +171,11 @@ export default function JobQueueTab({ metadata, isOffline }) {
         item_id: Number(createForm.item_id),
         target_qty: Number(createForm.target_qty),
         lot_no: createForm.lot_no.trim(),
+        machine_id: createForm.machine_id ? Number(createForm.machine_id) : null,
       });
       toast.success(res?.message || 'สร้างคิวงานสำเร็จ');
       setCreateOpen(false);
-      setCreateForm({ location_id: '', item_id: '', target_qty: '', lot_no: '' });
+      setCreateForm({ location_id: '', item_id: '', target_qty: '', lot_no: '', machine_id: '' });
       loadJobs();
     } catch {
       // Handled globally
@@ -717,6 +719,17 @@ export default function JobQueueTab({ metadata, isOffline }) {
                   />
                 </div>
               </div>
+              <MachineSelectField
+                itemId={createForm.item_id}
+                locationId={createForm.location_id}
+                locations={locations}
+                allMachines={machines}
+                value={createForm.machine_id}
+                onChange={(val) => setCreateForm((p) => ({ ...p, machine_id: val }))}
+                disabled={submitting || isOffline}
+                label="เครื่องจักรประจำใบงาน (Machine)"
+                compact
+              />
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -891,19 +904,16 @@ export default function JobQueueTab({ metadata, isOffline }) {
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-semibold">เครื่องจักรที่ใช้ผลิต (ถ้ามี)</label>
-                <select
+                <MachineSelectField
+                  itemId={recordModalJob?.item_id}
+                  locationId={recordModalJob?.location_id}
+                  locations={locations}
+                  allMachines={machines}
                   value={recordForm.machine_id}
-                  onChange={(e) => setRecordForm((p) => ({ ...p, machine_id: e.target.value }))}
-                  className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm dark:border-slate-700 dark:bg-slate-800"
-                >
-                  <option value="">-- ไม่ระบุเครื่องจักร --</option>
-                  {machines.map((m) => (
-                    <option key={m.machine_id} value={m.machine_id}>
-                      {m.machine_code} - {m.machine_name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setRecordForm((p) => ({ ...p, machine_id: val }))}
+                  disabled={submitting || isOffline}
+                  label="เครื่องจักรที่ใช้ผลิต"
+                />
               </div>
 
               <OperatorMultiSelect
