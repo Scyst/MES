@@ -5,7 +5,9 @@ import {
   BarChart3,
   ClipboardList,
   Factory,
+  GitBranch,
   ListOrdered,
+  PackageX,
   Printer,
   RefreshCw,
   WifiOff,
@@ -16,6 +18,8 @@ import ProductionHistoryTab from '../components/ProductionTabs/ProductionHistory
 import WipAndStockTab from '../components/ProductionTabs/WipAndStockTab';
 import JobQueueTab from '../components/JobQueueTab';
 import TagPrinterTab from '../components/TagPrinterTab';
+import CogiQueueTab from '../components/CogiQueueTab';
+import TraceabilityTreeTab from '../components/TraceabilityTreeTab';
 
 const TABS = [
   {
@@ -45,6 +49,20 @@ const TABS = [
     shortLabel: 'รายงาน/สต็อก',
     icon: BarChart3,
     desc: 'WIP คงเหลือ ราย Lot Plan vs Actual และผลงานรายบุคคล',
+  },
+  {
+    id: 'cogi',
+    label: 'คิว COGI (RM ไม่พอ)',
+    shortLabel: 'COGI',
+    icon: PackageX,
+    desc: 'รายการวัตถุดิบ Backflush ไม่สำเร็จ (กันสต็อกติดลบ) สำหรับ Store/Planner กด Reprocess',
+  },
+  {
+    id: 'traceability',
+    label: 'สืบค้นย้อนกลับ (Genealogy)',
+    shortLabel: 'Traceability',
+    icon: GitBranch,
+    desc: 'สืบค้นเส้นทาง RM-to-FG Lot 2 ทิศทางตามมาตรฐาน IATF 16949 พร้อมผล FPI/NCR',
   },
 ];
 
@@ -237,6 +255,12 @@ export default function ProductionPage() {
             )}
             {activeTab === 'reports' && (
               <WipAndStockTab metadata={metadata} isOffline={isOffline} />
+            )}
+            {activeTab === 'cogi' && (
+              <CogiQueueTab isOffline={isOffline} />
+            )}
+            {activeTab === 'traceability' && (
+              <TraceabilityTreeTab />
             )}
           </>
         )}

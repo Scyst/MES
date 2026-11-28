@@ -4,6 +4,7 @@ import {
   Building2,
   Cpu,
   Edit3,
+  FileSpreadsheet,
   Link2,
   Lock,
   Plus,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { systemSettingsApi } from '../../../shared/services/systemSettingsApi';
 import { useToast } from '../../../shared/contexts/FeedbackContext';
+import BulkMasterDataImportPanel from './BulkMasterDataImportPanel';
 
 const PERIOD_BADGE = {
   OPEN: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
@@ -254,6 +256,7 @@ export default function CostCenterTab() {
               { id: 'work_centers', label: `SAP Work Centers (${workCenters.length})`, icon: Cpu },
               { id: 'cost_centers', label: `Cost Centers (${costCenters.length})`, icon: Building2 },
               { id: 'periods', label: `ปิดงวดบัญชี (${periods.length})`, icon: Lock },
+              { id: 'bulk_excel', label: 'นำเข้า/ส่งออก Excel (.xlsx)', icon: FileSpreadsheet },
             ].map((t) => {
               const Icon = t.icon;
               const active = subTab === t.id;
@@ -564,6 +567,12 @@ export default function CostCenterTab() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {subTab === 'bulk_excel' && (
+          <div className="mt-4">
+            <BulkMasterDataImportPanel onCommitted={loadOverview} />
           </div>
         )}
       </div>

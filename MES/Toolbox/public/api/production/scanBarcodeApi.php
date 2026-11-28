@@ -6,6 +6,7 @@
  */
 
 require_once __DIR__ . '/_common.php';
+require_once __DIR__ . '/phase2Helpers.php';
 
 [$action, $input, $currentUser] = parseProductionRequest();
 
@@ -184,8 +185,11 @@ function handleSaveScan(PDO $pdo, array $input, array $currentUser): void {
     }
 
     $linkedJobId = null;
+    $linkedSapOrderNo = null;
+    $jobWarning = null;
+    $reqJobMode = strtoupper(mesGetConfig($pdo, 'REQUIRE_JOB_ON_SCAN', 'SOFT_REQUIRED'));
     if ($jobNo !== '') {
-        $jobStmt = $pdo->prepare('SELECT TOP 1 job_id, status FROM dbo.PRODUCTION_JOBS WITH (NOLOCK) WHERE job_no = ?');
+        $jobStmt = $pdo->prepare('SELECT TOP 1 job_id, status, sap_order_no FROM dbo.PRODUCTION_JOBS WITH (NOLOCK) WHERE job_no = ?');
         $jobStmt->execute([$jobNo]);
         $jobRow = $jobStmt->fetch(PDO::FETCH_ASSOC);
         if (!$jobRow) {
@@ -195,6 +199,11 @@ function handleSaveScan(PDO $pdo, array $input, array $currentUser): void {
             prodJsonError("ใบงาน '{$jobNo}' ปิดงานหรือยกเลิกแล้ว ไม่สามารถสแกนเพิ่มได้ — กรุณารีเฟรชคิวงานและเลือกใบงานที่กำลังดำเนินการอยู่", 409);
         }
         $linkedJobId = (int)$jobRow['job_id'];
+        $linkedSapOrderNo = !empty($jobRow['sap_order_no']) ? trim((string)$jobRow['sap_order_no']) : null;
+    } elseif ($reqJobMode === 'STRICT_REQUIRED') {
+        prodJsonError('ระบบกำหนดให้ต้องเลือกใบสั่งผลิต (Active Job / SAP Order) ก่อนบันทึกสแกน', 400);
+    } else {
+        $jobWarning = 'ยังไม่ได้เชื่อมโยงใบสั่งผลิต (โหมด Soft-Required — แนะนำให้เลือก Active Job เพื่อผูก SAP Order)';
     }
 
     $itemId = (int)$item['item_id'];
@@ -294,8 +303,40 @@ function handleSaveScan(PDO $pdo, array $input, array $currentUser): void {
                 $refId, $scanNote, $scanNow, $startTime, $endTime,
                 (int)$currentUser['id'], $currentUser['username'], $machineId, $teamCsv, $linkedJobId
             ]);
-            $stockTxnId = (int)$spProd->fetchColumn();
+            $spRow = $spProd->fetch(PDO::FETCH_ASSOC) ?: [];
+            $stockTxnId = (int)($spRow['transaction_id'] ?? 0);
+            $cogiQueuedCount = (int)($spRow['cogi_queued_count'] ?? 0);
             $spProd->closeCursor();
+        }
+
+        $rmTags = is_array($input['rm_tags'] ?? null) ? $input['rm_tags'] : [];
+        if ($prodType === 'FG' && !empty($rmTags)) {
+            mesLinkGenealogyTags($pdo, [
+                'fg_transaction_id' => $stockTxnId ?: null,
+                'job_id' => $linkedJobId,
+                'sap_order_no' => $linkedSapOrderNo,
+                'fg_item_id' => $itemId,
+                'fg_lot_no' => $refId,
+                'location_id' => $locationId,
+                'machine_id' => $machineId,
+                'operator_id' => (int)$currentUser['id'],
+                'quantity' => 1.0,
+            ], $rmTags);
+        }
+
+        $autoNcrCar = null;
+        if (in_array($prodType, ['HOLD', 'SCRAP'], true)) {
+            $autoNcrCar = mesMaybeAutoDraftNcr($pdo, [
+                'count_type' => $prodType,
+                'quantity' => 1.0,
+                'item_id' => $itemId,
+                'job_id' => $linkedJobId,
+                'lot_no' => $refId,
+                'user_id' => (int)$currentUser['id'],
+                'username' => $currentUser['username'],
+                'location_name' => $location['location_name'] ?? '',
+                'notes' => $scanNote,
+            ]);
         }
 
         if ($prodType === 'SCRAP') {
@@ -323,8 +364,12 @@ function handleSaveScan(PDO $pdo, array $input, array $currentUser): void {
         'part_description' => $item['part_description'],
         'lot_ref' => $lotRef,
         'job_no' => $jobNo,
+        'sap_order_no' => $linkedSapOrderNo,
         'production_type' => $prodType,
         'location_name' => $location['location_name'],
         'timestamp' => $scanNow,
+        'cogi_queued_count' => $cogiQueuedCount ?? 0,
+        'auto_ncr_car_no' => $autoNcrCar,
+        'job_warning' => $jobWarning,
     ], "สแกน {$item['part_no']} ({$prodType}) สำเร็จ");
 }

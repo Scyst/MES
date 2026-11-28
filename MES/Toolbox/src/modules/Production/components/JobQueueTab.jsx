@@ -8,6 +8,7 @@ import { useConfirm, useToast } from '../../../shared/contexts/FeedbackContext';
 import ItemSearchSelect from './ItemSearchSelect';
 import OperatorMultiSelect from './OperatorMultiSelect';
 import MachineSelectField from './MachineSelectField';
+import FpiModal from './FpiModal';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -287,6 +288,12 @@ export default function JobQueueTab({ metadata, isOffline }) {
         team_user_ids: recordForm.team_user_ids,
       });
       toast.success(res?.message || 'บันทึกผลผลิตเรียบร้อย');
+      if (Number(res?.data?.cogi_queued_count || 0) > 0) {
+        toast.warning(`พบวัตถุดิบไม่พอ ${res.data.cogi_queued_count} รายการ — ส่งเข้าคิว COGI แล้ว (ไม่หักสต็อกติดลบ)`);
+      }
+      if (Array.isArray(res?.data?.auto_ncr_car_nos) && res.data.auto_ncr_car_nos.length > 0) {
+        toast.warning(`ระบบสร้าง Draft QMS NCR อัตโนมัติ: ${res.data.auto_ncr_car_nos.join(', ')}`);
+      }
       setRecordModalJob(null);
       setRecordForm((p) => ({ ...p, actual_qty: '', hold_qty: '', scrap_qty: '', scrap_reason: '' }));
       loadJobs();
@@ -387,6 +394,23 @@ export default function JobQueueTab({ metadata, isOffline }) {
     }
   };
 
+  const [fpiModalJob, setFpiModalJob] = useState(null);
+  const [syncingSap, setSyncingSap] = useState(false);
+
+  const handleSyncSapOrders = async () => {
+    if (isOffline || syncingSap) return;
+    setSyncingSap(true);
+    try {
+      const res = await productionApi.syncSapOrders(700);
+      toast.success(res?.message || 'ซิงค์ใบสั่งผลิต SAP สำเร็จ');
+      loadJobs();
+    } catch (err) {
+      toast.error(err?.message || 'ซิงค์ SAP Orders ไม่สำเร็จ');
+    } finally {
+      setSyncingSap(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Control Header */}
@@ -442,14 +466,25 @@ export default function JobQueueTab({ metadata, isOffline }) {
           </button>
 
           {canManage && (
-            <button
-              type="button"
-              disabled={isOffline}
-              onClick={() => setCreateOpen(true)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 text-xs font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
-            >
-              <Plus className="h-4 w-4" /> สร้างคิวงานใหม่
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={isOffline || syncingSap}
+                onClick={handleSyncSapOrders}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-3 text-xs font-bold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingSap ? 'animate-spin' : ''}`} />
+                {syncingSap ? 'กำลังซิงค์ SAP...' : 'ซิงค์ SAP Orders'}
+              </button>
+              <button
+                type="button"
+                disabled={isOffline}
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 text-xs font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+              >
+                <Plus className="h-4 w-4" /> สร้างคิวงานใหม่
+              </button>
+            </>
           )}
 
           <button
@@ -598,6 +633,20 @@ export default function JobQueueTab({ metadata, isOffline }) {
                             </button>
                           </>
                         )}
+                        <button
+                          type="button"
+                          disabled={isOffline}
+                          onClick={() => setFpiModalJob(job)}
+                          className={`inline-flex min-h-[38px] items-center gap-1 rounded-xl border px-2.5 text-[11px] font-bold cursor-pointer transition-colors ${
+                            job.fpi_status === 'PASS'
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300'
+                              : job.fpi_status === 'FAIL'
+                                ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300'
+                                : 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300'
+                          }`}
+                        >
+                          <span>FPI: {job.fpi_status || 'PENDING'}</span>
+                        </button>
                         {(job.status === 'RUNNING' || job.status === 'PAUSED') && (
                           <button
                             type="button"
@@ -1202,6 +1251,13 @@ export default function JobQueueTab({ metadata, isOffline }) {
             </form>
           </div>
         </div>
+      )}
+      {fpiModalJob && (
+        <FpiModal
+          job={fpiModalJob}
+          onClose={() => setFpiModalJob(null)}
+          onSaved={loadJobs}
+        />
       )}
     </div>
   );

@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/_common.php';
+require_once __DIR__ . '/phase2Helpers.php';
 
 [$action, $input, $currentUser] = parseProductionRequest();
 
@@ -71,6 +72,10 @@ try {
             handleGetJobLogs($pdo, $input);
             break;
 
+        case 'sync_sap_orders':
+            handleSyncSapOrders($pdo, $input, $currentUser);
+            break;
+
         default:
             prodJsonError("ไม่พบ Action '{$action}' ในระบบ Job API", 400);
     }
@@ -109,13 +114,17 @@ function handleGetActiveJobs(PDO $pdo, array $input): void {
     $whereSql = 'WHERE ' . implode(' AND ', $conditions);
 
     $hasJobMachineCol = (int)$pdo->query("SELECT CASE WHEN COL_LENGTH('dbo.PRODUCTION_JOBS', 'machine_id') IS NOT NULL THEN 1 ELSE 0 END")->fetchColumn();
+    $hasPhase2JobCols = (int)$pdo->query("SELECT CASE WHEN COL_LENGTH('dbo.PRODUCTION_JOBS', 'fpi_status') IS NOT NULL THEN 1 ELSE 0 END")->fetchColumn();
     $machineCols = $hasJobMachineCol === 1 ? ', j.machine_id, j.sap_order_no, m.machine_code, m.machine_name' : ', NULL AS machine_id, NULL AS sap_order_no, NULL AS machine_code, NULL AS machine_name';
+    $p2Cols = $hasPhase2JobCols === 1
+        ? ', j.operation_seq, j.sap_work_center, j.sap_status, j.sap_start_date, j.sap_finish_date, ISNULL(j.fpi_status, \'PENDING\') AS fpi_status, j.fpi_checked_at'
+        : ', NULL AS operation_seq, NULL AS sap_work_center, NULL AS sap_status, NULL AS sap_start_date, NULL AS sap_finish_date, \'PENDING\' AS fpi_status, NULL AS fpi_checked_at';
     $machineJoin = $hasJobMachineCol === 1 ? 'LEFT JOIN ' . PE_MACHINES_TABLE . ' m WITH (NOLOCK) ON j.machine_id = m.machine_id' : '';
 
     $sql = "
         SELECT TOP 300
             j.job_id, j.job_no, j.location_id, j.item_id, j.target_qty, j.actual_qty, j.hold_qty, j.scrap_qty,
-            j.status, j.start_time, j.end_time, j.created_by, j.created_at, j.queue_order, j.total_running_minutes, j.lot_no{$machineCols},
+            j.status, j.start_time, j.end_time, j.created_by, j.created_at, j.queue_order, j.total_running_minutes, j.lot_no{$machineCols}{$p2Cols},
             i.sap_no, i.part_no, i.part_description, i.planned_output,
             l.location_name, l.location_type, l.production_line,
             COALESCE(NULLIF(u.fullname, ''), u.username) AS created_by_name
@@ -432,7 +441,7 @@ function handleRecordJobOutput(PDO $pdo, array $input, array $currentUser): void
 
     $pdo->beginTransaction();
     try {
-        $stmt = $pdo->prepare("SELECT job_id, job_no, location_id, item_id, status, lot_no, actual_qty, hold_qty, scrap_qty FROM dbo.PRODUCTION_JOBS WITH (UPDLOCK, HOLDLOCK) WHERE job_id = ?");
+        $stmt = $pdo->prepare("SELECT job_id, job_no, sap_order_no, location_id, item_id, status, lot_no, actual_qty, hold_qty, scrap_qty FROM dbo.PRODUCTION_JOBS WITH (UPDLOCK, HOLDLOCK) WHERE job_id = ?");
         $stmt->execute([$jobId]);
         $job = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$job) {
@@ -453,6 +462,9 @@ function handleRecordJobOutput(PDO $pdo, array $input, array $currentUser): void
 
         $createdTxns = [];
         $reqUuids = [];
+        $totalCogiQueued = 0;
+        $autoNcrCars = [];
+        $rmTags = is_array($input['rm_tags'] ?? null) ? $input['rm_tags'] : [];
         foreach ($batches as $batch) {
             $note = "Output [Job: {$job['job_no']}]";
             if ($batch['type'] === 'SCRAP' && $scrapReason !== '') {
@@ -474,11 +486,26 @@ function handleRecordJobOutput(PDO $pdo, array $input, array $currentUser): void
                 $teamCsv,
                 $jobId,
             ]);
-            $txnId = (int)$spStmt->fetchColumn();
+            $spRow = $spStmt->fetch(PDO::FETCH_ASSOC) ?: [];
             $spStmt->closeCursor();
+            $txnId = (int)($spRow['transaction_id'] ?? 0);
+            $totalCogiQueued += (int)($spRow['cogi_queued_count'] ?? 0);
 
             if ($txnId > 0) {
                 $createdTxns[] = $txnId;
+                if ($batch['type'] === 'FG' && !empty($rmTags)) {
+                    mesLinkGenealogyTags($pdo, [
+                        'fg_transaction_id' => $txnId,
+                        'job_id' => $jobId,
+                        'sap_order_no' => $job['sap_order_no'] ?? null,
+                        'fg_item_id' => (int)$job['item_id'],
+                        'fg_lot_no' => (string)($job['lot_no'] ?? $job['job_no']),
+                        'location_id' => (int)$job['location_id'],
+                        'machine_id' => $machineId,
+                        'operator_id' => (int)$currentUser['id'],
+                        'quantity' => $batch['qty'],
+                    ], $rmTags);
+                }
             }
 
             if ($batch['type'] === 'SCRAP') {
@@ -492,6 +519,20 @@ function handleRecordJobOutput(PDO $pdo, array $input, array $currentUser): void
                     $txnId ?: null
                 );
                 $reqUuids = array_merge($reqUuids, $createdReqs);
+            }
+
+            if (in_array($batch['type'], ['HOLD', 'SCRAP'], true)) {
+                $ncrCar = mesMaybeAutoDraftNcr($pdo, [
+                    'count_type' => $batch['type'],
+                    'quantity' => $batch['qty'],
+                    'item_id' => (int)$job['item_id'],
+                    'job_id' => $jobId,
+                    'lot_no' => (string)($job['lot_no'] ?? $job['job_no']),
+                    'user_id' => (int)$currentUser['id'],
+                    'username' => $currentUser['username'],
+                    'notes' => $note,
+                ]);
+                if ($ncrCar !== null) $autoNcrCars[] = $ncrCar;
             }
         }
 
@@ -507,6 +548,7 @@ function handleRecordJobOutput(PDO $pdo, array $input, array $currentUser): void
         writeLog($pdo, 'RECORD_JOB_OUTPUT', 'JOB_API', (string)$jobId, $job, [
             'fg_added' => $fgQty, 'hold_added' => $holdQty, 'scrap_added' => $scrapQty,
             'machine_id' => $machineId, 'txns' => $createdTxns,
+            'cogi_queued_count' => $totalCogiQueued, 'auto_ncr_car_nos' => $autoNcrCars,
         ], "Recorded output for {$job['job_no']}");
 
         $pdo->commit();
@@ -514,6 +556,8 @@ function handleRecordJobOutput(PDO $pdo, array $input, array $currentUser): void
             'job_id' => $jobId,
             'transaction_ids' => $createdTxns,
             'req_uuids' => $reqUuids,
+            'cogi_queued_count' => $totalCogiQueued,
+            'auto_ncr_car_nos' => $autoNcrCars,
         ], "บันทึกยอดผลิตใบงาน {$job['job_no']} สำเร็จ");
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -743,4 +787,133 @@ function handleGetJobLogs(PDO $pdo, array $input): void {
     ");
     $stmt->execute([$jobNo, '%[Job: ' . $jobNo . ']%']);
     prodJsonSuccess($stmt->fetchAll(PDO::FETCH_ASSOC), 'Loaded job logs');
+}
+
+/**
+ * Phase 2 (P2-02): Sync open SAP Production Orders from SAP_STG_OPERATION_SLIP into PRODUCTION_JOBS.
+ * Idempotent on (sap_order_no, operation_seq). Matches ITEMS via sap_no and WORK_CENTERS via work_center_code.
+ */
+function handleSyncSapOrders(PDO $pdo, array $input, array $currentUser): void {
+    requireJobManagePermission();
+    $hasPhase2Cols = (int)$pdo->query("SELECT CASE WHEN COL_LENGTH('dbo.PRODUCTION_JOBS', 'operation_seq') IS NOT NULL THEN 1 ELSE 0 END")->fetchColumn();
+    if ($hasPhase2Cols === 0) {
+        prodJsonError('กรุณารัน migrations/phase2/01_schema_migration_phase2.sql ก่อนซิงค์ SAP Production Orders', 400);
+    }
+
+    $limit = min(max((int)($input['limit'] ?? 700), 1), 1000);
+    $defaultLocId = (int)($pdo->query("SELECT TOP 1 location_id FROM " . LOCATIONS_TABLE . " WITH (NOLOCK) WHERE is_active = 1 AND location_type IN ('WIP','FG') ORDER BY location_id ASC")->fetchColumn() ?: 1);
+
+    $rows = $pdo->query("
+        SELECT TOP ({$limit})
+            LTRIM(RTRIM(s.Order_ID)) AS order_id,
+            LTRIM(RTRIM(s.Mat_No)) AS mat_no,
+            s.MatDesc AS mat_desc,
+            TRY_CAST(LTRIM(RTRIM(s.Activity)) AS INT) AS op_seq,
+            LTRIM(RTRIM(s.WorkCenter)) AS wc_code,
+            ISNULL(s.OperationQty, ISNULL(s.TargetQty, 0)) AS target_qty,
+            s.BS_StartDate AS start_dt,
+            s.BS_FinishDate AS finish_dt,
+            LTRIM(RTRIM(ISNULL(s.Status_order, 'REL'))) AS sap_status,
+            i.item_id,
+            wc.work_center_id,
+            wc.default_location_id,
+            (SELECT TOP 1 wcm.machine_id FROM dbo.WORK_CENTER_MACHINES wcm WITH (NOLOCK) WHERE wcm.work_center_id = wc.work_center_id ORDER BY wcm.is_primary DESC, wcm.wc_machine_id ASC) AS primary_machine_id
+        FROM dbo.SAP_STG_OPERATION_SLIP s WITH (NOLOCK)
+        LEFT JOIN " . ITEMS_TABLE . " i WITH (NOLOCK) ON i.sap_no = LTRIM(RTRIM(s.Mat_No))
+        LEFT JOIN dbo.WORK_CENTERS wc WITH (NOLOCK) ON wc.work_center_code = LTRIM(RTRIM(s.WorkCenter))
+        WHERE s.Order_ID IS NOT NULL AND LTRIM(RTRIM(s.Order_ID)) <> ''
+          AND UPPER(ISNULL(s.Status_order, '')) NOT IN ('TECO', 'CLSD', 'DLFL')
+        ORDER BY s.BS_StartDate ASC, s.Order_ID ASC, TRY_CAST(LTRIM(RTRIM(s.Activity)) AS INT) ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    $inserted = 0;
+    $updated = 0;
+    $unmatched = [];
+    $userId = (int)($currentUser['id'] ?? 1);
+
+    $findStmt = $pdo->prepare("SELECT job_id, status FROM dbo.PRODUCTION_JOBS WITH (UPDLOCK, HOLDLOCK) WHERE sap_order_no = ? AND ISNULL(operation_seq, 10) = ?");
+    $insStmt = $pdo->prepare("
+        INSERT INTO dbo.PRODUCTION_JOBS
+            (job_no, location_id, item_id, target_qty, actual_qty, hold_qty, scrap_qty, status,
+             created_by, created_at, lot_no, machine_id, work_center_id,
+             sap_order_no, operation_seq, sap_work_center, sap_status, sap_start_date, sap_finish_date, fpi_status)
+        VALUES
+            (?, ?, ?, ?, 0, 0, 0, 'PENDING',
+             ?, GETDATE(), ?, ?, ?,
+             ?, ?, ?, ?, ?, ?, 'PENDING')
+    ");
+    $updStmt = $pdo->prepare("
+        UPDATE dbo.PRODUCTION_JOBS
+        SET target_qty = ?,
+            sap_work_center = ?,
+            sap_status = ?,
+            sap_start_date = ?,
+            sap_finish_date = ?,
+            work_center_id = COALESCE(work_center_id, ?),
+            machine_id = COALESCE(machine_id, ?)
+        WHERE job_id = ?
+    ");
+
+    $pdo->beginTransaction();
+    try {
+        foreach ($rows as $r) {
+            $orderId = (string)$r['order_id'];
+            $opSeq = (int)($r['op_seq'] ?: 10);
+            $itemId = !empty($r['item_id']) ? (int)$r['item_id'] : 0;
+
+            if ($itemId <= 0) {
+                $unmatched[] = ['order_id' => $orderId, 'mat_no' => $r['mat_no'], 'mat_desc' => $r['mat_desc']];
+                continue;
+            }
+
+            $targetQty = max(1.0, (float)$r['target_qty']);
+            $wcId = !empty($r['work_center_id']) ? (int)$r['work_center_id'] : null;
+            $machId = !empty($r['primary_machine_id']) ? (int)$r['primary_machine_id'] : null;
+            $locId = !empty($r['default_location_id']) ? (int)$r['default_location_id'] : $defaultLocId;
+            $wcCode = $r['wc_code'] !== '' ? $r['wc_code'] : null;
+
+            $findStmt->execute([$orderId, $opSeq]);
+            $existing = $findStmt->fetch(PDO::FETCH_ASSOC);
+            if ($existing) {
+                $updStmt->execute([
+                    $targetQty,
+                    $wcCode,
+                    $r['sap_status'],
+                    $r['start_dt'],
+                    $r['finish_dt'],
+                    $wcId,
+                    $machId,
+                    (int)$existing['job_id'],
+                ]);
+                $updated++;
+            } else {
+                $jobNo = sprintf('SAP-%s-%04d', $orderId, $opSeq);
+                $lotNo = $orderId;
+                $insStmt->execute([
+                    $jobNo, $locId, $itemId, $targetQty,
+                    $userId, $lotNo, $machId, $wcId,
+                    $orderId, $opSeq, $wcCode, $r['sap_status'], $r['start_dt'], $r['finish_dt'],
+                ]);
+                $inserted++;
+            }
+        }
+
+        writeLog($pdo, 'SYNC_SAP_ORDERS', 'JOB_API', 'SAP_STG_OPERATION_SLIP', null, [
+            'inserted' => $inserted,
+            'updated' => $updated,
+            'unmatched_count' => count($unmatched),
+        ], "Synced SAP Orders: +{$inserted} new, {$updated} updated");
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+
+    prodJsonSuccess([
+        'inserted' => $inserted,
+        'updated' => $updated,
+        'unmatched_count' => count($unmatched),
+        'unmatched_samples' => array_slice($unmatched, 0, 20),
+    ], "ซิงค์ใบสั่งผลิต SAP สำเร็จ (สร้างใหม่ {$inserted} งาน, อัปเดต {$updated} งาน, ไม่พบรหัสสินค้า " . count($unmatched) . " รายการ)");
 }

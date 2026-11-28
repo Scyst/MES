@@ -206,6 +206,31 @@ export const systemSettingsApi = {
       status,
       notes,
     });
-  }
+  },
+
+  // ================= Phase 2: 2 Independent Bulk Excel Export/Import Sets =================
+  exportMachineMapping: async () => {
+    return apiGet('api/systemSettings/costCenterManage.php', { action: 'export_machine_mapping', _t: Date.now() });
+  },
+
+  importMachineMapping: async (rows, dryRun = true) => {
+    return apiPost('api/systemSettings/costCenterManage.php', {
+      action: 'import_machine_mapping',
+      dry_run: dryRun,
+      rows,
+    });
+  },
+
+  exportItemRouting: async () => {
+    return apiGet('api/systemSettings/costCenterManage.php', { action: 'export_item_routing', _t: Date.now() });
+  },
+
+  importItemRouting: async (rows, dryRun = true) => {
+    return apiPost('api/systemSettings/costCenterManage.php', {
+      action: 'import_item_routing',
+      dry_run: dryRun,
+      rows,
+    });
+  },
 };
 

@@ -102,6 +102,23 @@ try {
             handleUpdatePeriodStatus($pdo, $input, $userId);
             break;
 
+        // Phase 2 (P2-06): 2 Independent Bulk Master Data Export/Import Sets (.xlsx)
+        case 'export_machine_mapping':
+            handleExportMachineMapping($pdo);
+            break;
+
+        case 'import_machine_mapping':
+            handleImportMachineMapping($pdo, $input);
+            break;
+
+        case 'export_item_routing':
+            handleExportItemRouting($pdo);
+            break;
+
+        case 'import_item_routing':
+            handleImportItemRouting($pdo, $input);
+            break;
+
         default:
             ccJsonError("ไม่พบ Action '{$action}' ใน Cost Center API", 400);
     }
@@ -467,4 +484,469 @@ function handleUpdatePeriodStatus(PDO $pdo, array $input, int $userId): void {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
+}
+
+// ============================================================================
+// Phase 2 (P2-06): Bulk Master Data Export / Import (.xlsx) — 2 Independent Sets
+//   Set 1: Machine Mapping (PE_MACHINES <-> WORK_CENTERS <-> COST_CENTERS)
+//   Set 2: Item Routing Mapping (MANUFACTURING_ROUTES <-> WORK_CENTERS / LOCATIONS)
+// ============================================================================
+
+function handleExportMachineMapping(PDO $pdo): void {
+    $machines = $pdo->query("
+        SELECT
+            m.machine_id,
+            m.machine_code,
+            m.machine_name,
+            m.line,
+            ISNULL(m.is_active, 1) AS is_active,
+            wc.work_center_code,
+            ISNULL(wcm.is_primary, 1) AS is_primary,
+            COALESCE(cc_m.cost_center_code, cc_wc.cost_center_code) AS cost_center_code
+        FROM dbo.PE_MACHINES m WITH (NOLOCK)
+        OUTER APPLY (
+            SELECT TOP 1 work_center_id, is_primary
+            FROM dbo.WORK_CENTER_MACHINES WITH (NOLOCK)
+            WHERE machine_id = m.machine_id
+            ORDER BY is_primary DESC, wc_machine_id ASC
+        ) wcm
+        LEFT JOIN dbo.WORK_CENTERS wc WITH (NOLOCK) ON wcm.work_center_id = wc.work_center_id
+        LEFT JOIN dbo.COST_CENTERS cc_m WITH (NOLOCK) ON m.cost_center_id = cc_m.cost_center_id
+        LEFT JOIN dbo.COST_CENTERS cc_wc WITH (NOLOCK) ON wc.cost_center_id = cc_wc.cost_center_id
+        ORDER BY m.line ASC, m.machine_code ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    $refWorkCenters = $pdo->query("
+        SELECT wc.work_center_code, wc.work_center_name, cc.cost_center_code, l.location_name AS default_location_name
+        FROM dbo.WORK_CENTERS wc WITH (NOLOCK)
+        LEFT JOIN dbo.COST_CENTERS cc WITH (NOLOCK) ON wc.cost_center_id = cc.cost_center_id
+        LEFT JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON wc.default_location_id = l.location_id
+        WHERE wc.is_active = 1
+        ORDER BY wc.work_center_code ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    $refCostCenters = $pdo->query("
+        SELECT cost_center_code, cost_center_name, plant_code, department
+        FROM dbo.COST_CENTERS WITH (NOLOCK)
+        WHERE is_active = 1
+        ORDER BY cost_center_code ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    ccJsonSuccess([
+        'rows' => $machines,
+        'ref_work_centers' => $refWorkCenters,
+        'ref_cost_centers' => $refCostCenters,
+    ], 'Exported Machine Mapping dataset');
+}
+
+function handleImportMachineMapping(PDO $pdo, array $input): void {
+    $dryRun = !isset($input['dry_run']) ? true : (bool)$input['dry_run'];
+    $rows = $input['rows'] ?? [];
+    if (!is_array($rows) || empty($rows)) {
+        throw new InvalidArgumentException('ไม่พบข้อมูลแถวสำหรับนำเข้า (rows ว่างเปล่า)');
+    }
+    if (count($rows) > 2000) {
+        throw new InvalidArgumentException('จำนวนแถวเกินขีดจำกัด (สูงสุด 2,000 แถวต่อครั้ง)');
+    }
+
+    // Load lookup maps
+    $machMap = [];
+    foreach ($pdo->query("SELECT machine_id, machine_code, cost_center_id FROM dbo.PE_MACHINES WITH (NOLOCK)")->fetchAll(PDO::FETCH_ASSOC) as $m) {
+        $machMap[strtoupper(trim((string)$m['machine_code']))] = $m;
+    }
+    $wcMap = [];
+    foreach ($pdo->query("SELECT work_center_id, work_center_code, cost_center_id FROM dbo.WORK_CENTERS WITH (NOLOCK) WHERE is_active = 1")->fetchAll(PDO::FETCH_ASSOC) as $w) {
+        $wcMap[strtoupper(trim((string)$w['work_center_code']))] = $w;
+    }
+    $ccMap = [];
+    foreach ($pdo->query("SELECT cost_center_id, cost_center_code FROM dbo.COST_CENTERS WITH (NOLOCK) WHERE is_active = 1")->fetchAll(PDO::FETCH_ASSOC) as $c) {
+        $ccMap[strtoupper(trim((string)$c['cost_center_code']))] = (int)$c['cost_center_id'];
+    }
+
+    $preview = [];
+    $seenCodes = [];
+    $errorCount = 0;
+    $validOps = [];
+
+    foreach ($rows as $idx => $r) {
+        $rowNo = $idx + 2; // Excel row number (header = row 1)
+        $mCode = strtoupper(trim((string)($r['machine_code'] ?? '')));
+        $wcCode = strtoupper(trim((string)($r['work_center_code'] ?? '')));
+        $ccCode = strtoupper(trim((string)($r['cost_center_code'] ?? '')));
+        $isPrimary = isset($r['is_primary']) && (string)$r['is_primary'] !== '' ? ((int)$r['is_primary'] ? 1 : 0) : 1;
+        $errors = [];
+
+        if ($mCode === '') {
+            $errors[] = 'machine_code ว่างเปล่า';
+        } elseif (!isset($machMap[$mCode])) {
+            $errors[] = "ไม่พบเครื่องจักร '{$mCode}' ใน PE_MACHINES";
+        } elseif (isset($seenCodes[$mCode])) {
+            $errors[] = "machine_code '{$mCode}' ซ้ำกับแถวที่ {$seenCodes[$mCode]}";
+        } else {
+            $seenCodes[$mCode] = $rowNo;
+        }
+
+        $wcId = null;
+        $wcDefaultCcId = null;
+        if ($wcCode !== '') {
+            if (!isset($wcMap[$wcCode])) {
+                $errors[] = "ไม่พบ Work Center '{$wcCode}' ในระบบ";
+            } else {
+                $wcId = (int)$wcMap[$wcCode]['work_center_id'];
+                $wcDefaultCcId = !empty($wcMap[$wcCode]['cost_center_id']) ? (int)$wcMap[$wcCode]['cost_center_id'] : null;
+            }
+        }
+
+        $ccId = null;
+        if ($ccCode !== '') {
+            if (!isset($ccMap[$ccCode])) {
+                $errors[] = "ไม่พบ Cost Center '{$ccCode}' ในระบบ";
+            } else {
+                $ccId = $ccMap[$ccCode];
+            }
+        } elseif ($wcDefaultCcId !== null) {
+            $ccId = $wcDefaultCcId; // inherit from Work Center
+        }
+
+        $status = empty($errors) ? 'VALID' : 'ERROR';
+        if ($status === 'ERROR') $errorCount++;
+        else {
+            $validOps[] = [
+                'machine_id' => (int)$machMap[$mCode]['machine_id'],
+                'machine_code' => $mCode,
+                'work_center_id' => $wcId,
+                'work_center_code' => $wcCode,
+                'cost_center_id' => $ccId,
+                'cost_center_code' => $ccCode,
+                'is_primary' => $isPrimary,
+            ];
+        }
+
+        $preview[] = [
+            'row_no' => $rowNo,
+            'machine_code' => $mCode,
+            'work_center_code' => $wcCode,
+            'cost_center_code' => $ccCode,
+            'is_primary' => $isPrimary,
+            'status' => $status,
+            'errors' => $errors,
+        ];
+    }
+
+    if ($dryRun) {
+        ccJsonSuccess([
+            'dry_run' => true,
+            'total_rows' => count($rows),
+            'valid_count' => count($validOps),
+            'error_count' => $errorCount,
+            'can_commit' => ($errorCount === 0 && count($validOps) > 0),
+            'preview' => $preview,
+        ], $errorCount === 0 ? 'ตรวจสอบข้อมูล Machine Mapping ผ่านทั้งหมด พร้อมบันทึกจริง' : "พบข้อผิดพลาด {$errorCount} แถว กรุณาแก้ไขก่อนนำเข้า");
+    }
+
+    if ($errorCount > 0) {
+        ccJsonError("ไม่สามารถบันทึกได้ เนื่องจากยังมีข้อผิดพลาด {$errorCount} แถว กรุณาตรวจสอบใน Dry-Run Preview", 400);
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $updMach = $pdo->prepare("UPDATE dbo.PE_MACHINES SET cost_center_id = ?, updated_at = GETDATE() WHERE machine_id = ?");
+        $delWcm = $pdo->prepare("DELETE FROM dbo.WORK_CENTER_MACHINES WHERE machine_id = ?");
+        $insWcm = $pdo->prepare("INSERT INTO dbo.WORK_CENTER_MACHINES (work_center_id, machine_id, is_primary) VALUES (?, ?, ?)");
+
+        $updatedMachines = 0;
+        $mappedWcLinks = 0;
+        foreach ($validOps as $op) {
+            if ($op['cost_center_id'] !== null) {
+                $updMach->execute([$op['cost_center_id'], $op['machine_id']]);
+                $updatedMachines++;
+            }
+            if ($op['work_center_id'] !== null) {
+                $delWcm->execute([$op['machine_id']]);
+                $insWcm->execute([$op['work_center_id'], $op['machine_id'], $op['is_primary']]);
+                $mappedWcLinks++;
+            }
+        }
+
+        writeLog($pdo, 'BULK_IMPORT_MACHINE_MAPPING', 'COST_CENTER_API', 'PE_MACHINES', null, [
+            'total_rows' => count($validOps),
+            'updated_cost_center' => $updatedMachines,
+            'mapped_work_centers' => $mappedWcLinks,
+        ], "Bulk imported Machine Mapping ({$updatedMachines} CC, {$mappedWcLinks} WC links)");
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+
+    ccJsonSuccess([
+        'dry_run' => false,
+        'committed_rows' => count($validOps),
+        'updated_cost_center' => $updatedMachines,
+        'mapped_work_centers' => $mappedWcLinks,
+    ], "นำเข้า Machine Mapping สำเร็จจำนวน " . count($validOps) . " เครื่อง");
+}
+
+function handleExportItemRouting(PDO $pdo): void {
+    $routes = $pdo->query("
+        SELECT
+            r.route_id,
+            r.item_id,
+            i.sap_no,
+            i.part_no,
+            r.line,
+            r.model,
+            ISNULL(r.operation_seq, 10) AS operation_seq,
+            wc.work_center_code,
+            m.machine_code AS default_machine_code,
+            l.location_name AS issue_location_code,
+            ISNULL(r.setup_time_min, 0) AS setup_time_min,
+            ISNULL(r.cycle_time_sec, 0) AS cycle_time_sec,
+            ISNULL(r.planned_output, 0) AS planned_output
+        FROM " . ROUTES_TABLE . " r WITH (NOLOCK)
+        JOIN " . ITEMS_TABLE . " i WITH (NOLOCK) ON r.item_id = i.item_id
+        LEFT JOIN dbo.WORK_CENTERS wc WITH (NOLOCK) ON r.work_center_id = wc.work_center_id
+        LEFT JOIN dbo.PE_MACHINES m WITH (NOLOCK) ON r.machine_id = m.machine_id
+        LEFT JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON r.issue_location_id = l.location_id
+        ORDER BY i.sap_no ASC, r.line ASC, r.operation_seq ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    $refWorkCenters = $pdo->query("
+        SELECT wc.work_center_code, wc.work_center_name, cc.cost_center_code
+        FROM dbo.WORK_CENTERS wc WITH (NOLOCK)
+        LEFT JOIN dbo.COST_CENTERS cc WITH (NOLOCK) ON wc.cost_center_id = cc.cost_center_id
+        WHERE wc.is_active = 1
+        ORDER BY wc.work_center_code ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    $refMachines = $pdo->query("
+        SELECT m.machine_code, m.machine_name, m.line, wc.work_center_code
+        FROM dbo.PE_MACHINES m WITH (NOLOCK)
+        OUTER APPLY (SELECT TOP 1 work_center_id FROM dbo.WORK_CENTER_MACHINES WITH (NOLOCK) WHERE machine_id = m.machine_id ORDER BY is_primary DESC) wcm
+        LEFT JOIN dbo.WORK_CENTERS wc WITH (NOLOCK) ON wcm.work_center_id = wc.work_center_id
+        WHERE ISNULL(m.is_active, 1) = 1
+        ORDER BY m.machine_code ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    $refLocations = $pdo->query("
+        SELECT location_id, location_name, production_line, location_type
+        FROM " . LOCATIONS_TABLE . " WITH (NOLOCK)
+        WHERE is_active = 1
+        ORDER BY location_name ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    ccJsonSuccess([
+        'rows' => $routes,
+        'ref_work_centers' => $refWorkCenters,
+        'ref_machines' => $refMachines,
+        'ref_locations' => $refLocations,
+    ], 'Exported Item Routing dataset');
+}
+
+function handleImportItemRouting(PDO $pdo, array $input): void {
+    $dryRun = !isset($input['dry_run']) ? true : (bool)$input['dry_run'];
+    $rows = $input['rows'] ?? [];
+    if (!is_array($rows) || empty($rows)) {
+        throw new InvalidArgumentException('ไม่พบข้อมูลแถวสำหรับนำเข้า Routing (rows ว่างเปล่า)');
+    }
+    if (count($rows) > 5000) {
+        throw new InvalidArgumentException('จำนวนแถวเกินขีดจำกัด (สูงสุด 5,000 แถวต่อครั้ง)');
+    }
+
+    $itemById = [];
+    $itemBySap = [];
+    foreach ($pdo->query("SELECT item_id, sap_no FROM " . ITEMS_TABLE . " WITH (NOLOCK)")->fetchAll(PDO::FETCH_ASSOC) as $it) {
+        $itemById[(int)$it['item_id']] = (string)$it['sap_no'];
+        $itemBySap[strtoupper(trim((string)$it['sap_no']))] = (int)$it['item_id'];
+    }
+    $wcMap = [];
+    foreach ($pdo->query("SELECT work_center_id, work_center_code FROM dbo.WORK_CENTERS WITH (NOLOCK) WHERE is_active = 1")->fetchAll(PDO::FETCH_ASSOC) as $w) {
+        $wcMap[strtoupper(trim((string)$w['work_center_code']))] = (int)$w['work_center_id'];
+    }
+    $machMap = [];
+    foreach ($pdo->query("SELECT machine_id, machine_code FROM dbo.PE_MACHINES WITH (NOLOCK)")->fetchAll(PDO::FETCH_ASSOC) as $m) {
+        $machMap[strtoupper(trim((string)$m['machine_code']))] = (int)$m['machine_id'];
+    }
+    $locByName = [];
+    $locById = [];
+    foreach ($pdo->query("SELECT location_id, location_name FROM " . LOCATIONS_TABLE . " WITH (NOLOCK) WHERE is_active = 1")->fetchAll(PDO::FETCH_ASSOC) as $l) {
+        $locById[(int)$l['location_id']] = (string)$l['location_name'];
+        $locByName[strtoupper(trim((string)$l['location_name']))] = (int)$l['location_id'];
+    }
+
+    $preview = [];
+    $seenKeys = [];
+    $errorCount = 0;
+    $validOps = [];
+
+    foreach ($rows as $idx => $r) {
+        $rowNo = $idx + 2;
+        $rawItemId = (int)($r['item_id'] ?? 0);
+        $sapNo = strtoupper(trim((string)($r['sap_no'] ?? '')));
+        $line = trim((string)($r['line'] ?? ''));
+        $model = trim((string)($r['model'] ?? ''));
+        $opSeq = (int)($r['operation_seq'] ?? 10);
+        $wcCode = strtoupper(trim((string)($r['work_center_code'] ?? '')));
+        $machCode = strtoupper(trim((string)($r['default_machine_code'] ?? '')));
+        $locCode = trim((string)($r['issue_location_code'] ?? ''));
+        $setupMin = isset($r['setup_time_min']) && $r['setup_time_min'] !== '' ? (float)$r['setup_time_min'] : 0.0;
+        $cycleSec = isset($r['cycle_time_sec']) && $r['cycle_time_sec'] !== '' ? (float)$r['cycle_time_sec'] : 0.0;
+        $plannedOut = isset($r['planned_output']) && $r['planned_output'] !== '' ? (int)$r['planned_output'] : 0;
+        $errors = [];
+
+        $itemId = 0;
+        if ($rawItemId > 0 && isset($itemById[$rawItemId])) {
+            $itemId = $rawItemId;
+        } elseif ($sapNo !== '' && isset($itemBySap[$sapNo])) {
+            $itemId = $itemBySap[$sapNo];
+        } else {
+            $errors[] = "ไม่พบสินค้า (item_id={$rawItemId}, sap_no='{$sapNo}') ใน ITEMS";
+        }
+
+        if ($line === '') $errors[] = 'line ว่างเปล่า';
+        if ($model === '') $errors[] = 'model ว่างเปล่า';
+        if ($opSeq <= 0) $errors[] = 'operation_seq ต้องมากกว่า 0';
+        if ($setupMin < 0) $errors[] = 'setup_time_min ห้ามติดลบ';
+        if ($cycleSec < 0) $errors[] = 'cycle_time_sec ห้ามติดลบ';
+
+        $compKey = "{$itemId}|" . strtoupper($line) . "|" . strtoupper($model) . "|{$opSeq}";
+        if ($itemId > 0 && $line !== '' && $model !== '') {
+            if (isset($seenKeys[$compKey])) {
+                $errors[] = "Composite Key (item_id, line, model, op_seq) ซ้ำกับแถวที่ {$seenKeys[$compKey]}";
+            } else {
+                $seenKeys[$compKey] = $rowNo;
+            }
+        }
+
+        $wcId = null;
+        if ($wcCode !== '') {
+            if (!isset($wcMap[$wcCode])) $errors[] = "ไม่พบ Work Center '{$wcCode}'";
+            else $wcId = $wcMap[$wcCode];
+        }
+
+        $machId = null;
+        if ($machCode !== '') {
+            if (!isset($machMap[$machCode])) $errors[] = "ไม่พบเครื่องจักร '{$machCode}'";
+            else $machId = $machMap[$machCode];
+        }
+
+        $issueLocId = null;
+        if ($locCode !== '') {
+            if (ctype_digit($locCode) && isset($locById[(int)$locCode])) {
+                $issueLocId = (int)$locCode;
+            } elseif (isset($locByName[strtoupper($locCode)])) {
+                $issueLocId = $locByName[strtoupper($locCode)];
+            } else {
+                $errors[] = "ไม่พบคลัง issue_location_code '{$locCode}'";
+            }
+        }
+
+        $status = empty($errors) ? 'VALID' : 'ERROR';
+        if ($status === 'ERROR') $errorCount++;
+        else {
+            $validOps[] = [
+                'item_id' => $itemId,
+                'line' => $line,
+                'model' => $model,
+                'operation_seq' => $opSeq,
+                'work_center_id' => $wcId,
+                'machine_id' => $machId,
+                'issue_location_id' => $issueLocId,
+                'setup_time_min' => $setupMin,
+                'cycle_time_sec' => $cycleSec,
+                'planned_output' => max(0, $plannedOut),
+            ];
+        }
+
+        $preview[] = [
+            'row_no' => $rowNo,
+            'item_id' => $itemId ?: $rawItemId,
+            'sap_no' => $sapNo ?: ($itemById[$itemId] ?? ''),
+            'line' => $line,
+            'model' => $model,
+            'operation_seq' => $opSeq,
+            'work_center_code' => $wcCode,
+            'default_machine_code' => $machCode,
+            'issue_location_code' => $locCode,
+            'status' => $status,
+            'errors' => $errors,
+        ];
+    }
+
+    if ($dryRun) {
+        ccJsonSuccess([
+            'dry_run' => true,
+            'total_rows' => count($rows),
+            'valid_count' => count($validOps),
+            'error_count' => $errorCount,
+            'can_commit' => ($errorCount === 0 && count($validOps) > 0),
+            'preview' => array_slice($preview, 0, 500),
+            'preview_truncated' => count($preview) > 500,
+        ], $errorCount === 0 ? 'ตรวจสอบข้อมูล Item Routing ผ่านทั้งหมด พร้อมบันทึกจริง' : "พบข้อผิดพลาด {$errorCount} แถว กรุณาแก้ไขก่อนนำเข้า");
+    }
+
+    if ($errorCount > 0) {
+        ccJsonError("ไม่สามารถบันทึกได้ เนื่องจากยังมีข้อผิดพลาด {$errorCount} แถว กรุณาตรวจสอบใน Dry-Run Preview", 400);
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $findRoute = $pdo->prepare("SELECT route_id FROM " . ROUTES_TABLE . " WITH (UPDLOCK, HOLDLOCK) WHERE item_id = ? AND line = ? AND model = ? AND operation_seq = ?");
+        $updRoute = $pdo->prepare("
+            UPDATE " . ROUTES_TABLE . "
+            SET work_center_id = ?, machine_id = ?, issue_location_id = ?,
+                setup_time_min = ?, cycle_time_sec = ?,
+                planned_output = CASE WHEN ? > 0 THEN ? ELSE planned_output END,
+                updated_at = GETDATE()
+            WHERE route_id = ?
+        ");
+        $insRoute = $pdo->prepare("
+            INSERT INTO " . ROUTES_TABLE . "
+                (item_id, line, model, planned_output, updated_at, machine_id, operation_seq, work_center_id, issue_location_id, setup_time_min, cycle_time_sec)
+            VALUES
+                (?, ?, ?, ?, GETDATE(), ?, ?, ?, ?, ?, ?)
+        ");
+
+        $inserted = 0;
+        $updated = 0;
+        foreach ($validOps as $op) {
+            $findRoute->execute([$op['item_id'], $op['line'], $op['model'], $op['operation_seq']]);
+            $existingId = $findRoute->fetchColumn();
+            if ($existingId !== false) {
+                $updRoute->execute([
+                    $op['work_center_id'], $op['machine_id'], $op['issue_location_id'],
+                    $op['setup_time_min'], $op['cycle_time_sec'],
+                    $op['planned_output'], $op['planned_output'],
+                    (int)$existingId,
+                ]);
+                $updated++;
+            } else {
+                $insRoute->execute([
+                    $op['item_id'], $op['line'], $op['model'], $op['planned_output'],
+                    $op['machine_id'], $op['operation_seq'], $op['work_center_id'],
+                    $op['issue_location_id'], $op['setup_time_min'], $op['cycle_time_sec'],
+                ]);
+                $inserted++;
+            }
+        }
+
+        writeLog($pdo, 'BULK_IMPORT_ITEM_ROUTING', 'COST_CENTER_API', 'MANUFACTURING_ROUTES', null, [
+            'total_rows' => count($validOps),
+            'inserted' => $inserted,
+            'updated' => $updated,
+        ], "Bulk imported Item Routing (+{$inserted} new, {$updated} updated)");
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+
+    ccJsonSuccess([
+        'dry_run' => false,
+        'committed_rows' => count($validOps),
+        'inserted' => $inserted,
+        'updated' => $updated,
+    ], "นำเข้า Item Routing สำเร็จ (เพิ่มใหม่ {$inserted} แถว, อัปเดต {$updated} แถว)");
 }

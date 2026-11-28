@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/_common.php';
+require_once __DIR__ . '/phase2Helpers.php';
 
 [$action, $input, $currentUser] = parseProductionRequest();
 
@@ -285,6 +286,9 @@ function handleExecuteProduction(PDO $pdo, array $input, array $currentUser): vo
     $timestamp = $logDate . ' ' . $endTime;
     $createdIds = [];
     $reqUuids = [];
+    $totalCogiQueued = 0;
+    $autoNcrCars = [];
+    $rmTags = is_array($input['rm_tags'] ?? null) ? $input['rm_tags'] : [];
 
     $pdo->beginTransaction();
     try {
@@ -317,17 +321,45 @@ function handleExecuteProduction(PDO $pdo, array $input, array $currentUser): vo
                 $teamCsv,
                 $jobId,
             ]);
-            $txnId = (int)$spStmt->fetchColumn();
+            $spRow = $spStmt->fetch(PDO::FETCH_ASSOC) ?: [];
             $spStmt->closeCursor();
+            $txnId = (int)($spRow['transaction_id'] ?? 0);
+            $totalCogiQueued += (int)($spRow['cogi_queued_count'] ?? 0);
 
             if ($txnId > 0) {
                 $createdIds[] = $txnId;
+                if ($entry['type'] === 'FG' && !empty($rmTags)) {
+                    mesLinkGenealogyTags($pdo, [
+                        'fg_transaction_id' => $txnId,
+                        'job_id' => $jobId,
+                        'fg_item_id' => $itemId,
+                        'fg_lot_no' => $lotNo,
+                        'location_id' => $locationId,
+                        'machine_id' => $machineId,
+                        'operator_id' => (int)$currentUser['id'],
+                        'quantity' => $entry['qty'],
+                    ], $rmTags);
+                }
             }
 
             if ($entry['type'] === 'SCRAP') {
                 $reqNote = 'Replacement: ' . ($scrapReason !== '' ? $scrapReason : 'Scrap');
                 $createdReqs = buildScrapRequisition($pdo, $itemId, $entry['qty'], $locationId, (int)$currentUser['id'], $reqNote, $txnId ?: null);
                 $reqUuids = array_merge($reqUuids, $createdReqs);
+            }
+
+            if (in_array($entry['type'], ['HOLD', 'SCRAP'], true)) {
+                $ncrCar = mesMaybeAutoDraftNcr($pdo, [
+                    'count_type' => $entry['type'],
+                    'quantity' => $entry['qty'],
+                    'item_id' => $itemId,
+                    'job_id' => $jobId,
+                    'lot_no' => $lotNo,
+                    'user_id' => (int)$currentUser['id'],
+                    'username' => $currentUser['username'],
+                    'notes' => $entryNotes,
+                ]);
+                if ($ncrCar !== null) $autoNcrCars[] = $ncrCar;
             }
         }
 
@@ -339,6 +371,8 @@ function handleExecuteProduction(PDO $pdo, array $input, array $currentUser): vo
             'entries' => $entries,
             'lot_no' => $lotNo,
             'req_uuids' => $reqUuids,
+            'cogi_queued_count' => $totalCogiQueued,
+            'auto_ncr_car_nos' => $autoNcrCars,
         ], 'Recorded production execution');
 
         $pdo->commit();
@@ -352,6 +386,8 @@ function handleExecuteProduction(PDO $pdo, array $input, array $currentUser): vo
     prodJsonSuccess([
         'transaction_ids' => $createdIds,
         'req_uuids' => $reqUuids,
+        'cogi_queued_count' => $totalCogiQueued,
+        'auto_ncr_car_nos' => $autoNcrCars,
     ], 'บันทึกผลผลิตเรียบร้อยแล้ว');
 }
 

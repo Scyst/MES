@@ -4,6 +4,9 @@ const PROD_URL = 'api/production/productionApi.php';
 const JOB_URL = 'api/production/jobApi.php';
 const LABEL_URL = 'api/production/transferLabelApi.php';
 const SCAN_URL = 'api/production/scanBarcodeApi.php';
+const COGI_URL = 'api/production/cogiApi.php';
+const GEN_URL = 'api/production/genealogyApi.php';
+const INTERLOCK_URL = 'api/production/interlockApi.php';
 
 export const productionApi = {
   // --- Production Entry & Inventory Reports ---
@@ -196,4 +199,54 @@ export const productionApi = {
 
   saveScan: (payload) =>
     apiPost(SCAN_URL, { action: 'save_scan', ...payload }),
+
+  // --- Phase 2: SAP Order Sync ---
+  syncSapOrders: (limit = 700) =>
+    apiPost(JOB_URL, { action: 'sync_sap_orders', limit }),
+
+  // --- Phase 2: COGI Queue (Backflush Error Queue) ---
+  getCogiQueue: (params = {}) =>
+    apiGet(COGI_URL, { action: 'list', ...params }),
+
+  reprocessCogi: (cogiId, overrideLocationId = null, note = '') =>
+    apiPost(COGI_URL, {
+      action: 'reprocess',
+      cogi_id: cogiId,
+      override_location_id: overrideLocationId,
+      note,
+    }),
+
+  batchReprocessCogi: (cogiIds) =>
+    apiPost(COGI_URL, { action: 'batch_reprocess', cogi_ids: cogiIds }),
+
+  cancelCogi: (cogiId, reason) =>
+    apiPost(COGI_URL, { action: 'cancel', cogi_id: cogiId, reason }),
+
+  getMesConfig: () => apiGet(COGI_URL, { action: 'get_config' }),
+
+  updateMesConfig: (configKey, configValue) =>
+    apiPost(COGI_URL, { action: 'update_config', config_key: configKey, config_value: configValue }),
+
+  // --- Phase 2: RM-to-FG Lot Genealogy & Traceability Tree ---
+  lookupRmTag: (code) =>
+    apiGet(GEN_URL, { action: 'lookup_rm_tag', code }),
+
+  linkRmTags: (payload) =>
+    apiPost(GEN_URL, { action: 'link_rm_tags', ...payload }),
+
+  traceGenealogy: (q) =>
+    apiGet(GEN_URL, { action: 'trace', q }),
+
+  getRecentGenealogy: (limit = 50) =>
+    apiGet(GEN_URL, { action: 'recent', limit }),
+
+  // --- Phase 2: Shopfloor Interlocks (Skill Matrix & FPI Gate) ---
+  checkOperatorSkill: (machineId, empId = '') =>
+    apiGet(INTERLOCK_URL, { action: 'check_operator_skill', machine_id: machineId, emp_id: empId }),
+
+  getFpiHistory: (jobId) =>
+    apiGet(INTERLOCK_URL, { action: 'get_fpi_history', job_id: jobId }),
+
+  recordFpi: (payload) =>
+    apiPost(INTERLOCK_URL, { action: 'record_fpi', ...payload }),
 };

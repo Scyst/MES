@@ -22,6 +22,29 @@ export default function MachineSelectField({
   const [routingMachines, setRoutingMachines] = useState([]);
   const [hasRouting, setHasRouting] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [skillWarnings, setSkillWarnings] = useState([]);
+
+  // Phase 2 (P2-05): Check Operator Skill Matrix (WARN mode) whenever machine changes
+  useEffect(() => {
+    let cancelled = false;
+    if (!value) {
+      setSkillWarnings([]);
+      return undefined;
+    }
+    productionApi
+      .checkOperatorSkill(value)
+      .then((res) => {
+        if (cancelled) return;
+        const warns = res?.data?.warnings || [];
+        setSkillWarnings(Array.isArray(warns) ? warns : []);
+      })
+      .catch(() => {
+        if (!cancelled) setSkillWarnings([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [value]);
 
   const selectedLine = useMemo(() => {
     if (!locationId) return '';
@@ -131,6 +154,16 @@ export default function MachineSelectField({
           <span>
             แนะนำให้เลือกเครื่องจักรเพื่อบันทึกต้นทุนรายเครื่อง/Cost Center (โหมด Soft-Required — หากยังไม่มีผูก Routing สามารถเลือกจากเครื่องในไลน์หรือบันทึกต่อได้)
           </span>
+        </div>
+      )}
+
+      {value && skillWarnings.length > 0 && (
+        <div className="flex items-start gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+          <div>
+            <span className="font-bold">แจ้งเตือน Skill Matrix (Warning Mode): </span>
+            {skillWarnings.join(' · ')}
+          </div>
         </div>
       )}
     </div>

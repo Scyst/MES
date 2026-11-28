@@ -76,6 +76,28 @@ export default function ScanBarcodePage() {
   const [machineId, setMachineId] = useState('');
   const [runningJobs, setRunningJobs] = useState([]);
   const [jobNo, setJobNo] = useState('');
+  const [rmTagInput, setRmTagInput] = useState('');
+  const [stagedRmTags, setStagedRmTags] = useState([]);
+
+  const handleAddRmTag = async () => {
+    const code = rmTagInput.trim();
+    if (!code) return;
+    if (stagedRmTags.some((t) => t.serial_no === code)) {
+      setRmTagInput('');
+      return;
+    }
+    try {
+      const res = await productionApi.lookupRmTag(code);
+      const tag = res?.data?.tag;
+      if (tag) {
+        setStagedRmTags((prev) => [...prev, tag]);
+        setRmTagInput('');
+        toast.success(`ผูกแท็กวัตถุดิบ ${tag.serial_no} (${tag.sap_no || ''}) แล้ว`);
+      }
+    } catch (err) {
+      toast.error(err?.message || `ไม่พบแท็กวัตถุดิบ ${code}`);
+    }
+  };
 
   const [prodType, setProdType] = useState('FG');
   const [barcode, setBarcode] = useState('');
@@ -239,8 +261,20 @@ export default function ScanBarcodePage() {
           notes: notes.trim(),
           machine_id: machineId ? Number(machineId) : null,
           team_user_ids: teamUserIds.join(','),
+          rm_tags: stagedRmTags.map((t) => ({
+            serial_no: t.serial_no,
+            tag_id: t.tag_id,
+            item_id: t.item_id,
+            rm_lot_no: t.po_number || t.pallet_no || t.serial_no,
+          })),
         });
         const data = res?.data || {};
+        if (Number(data.cogi_queued_count || 0) > 0) {
+          toast.warning(`RM ไม่พอ ${data.cogi_queued_count} รายการ — ส่งเข้าคิว COGI แล้ว`);
+        }
+        if (data.auto_ncr_car_no) {
+          toast.warning(`ระบบสร้าง Draft QMS NCR อัตโนมัติ: ${data.auto_ncr_car_no}`);
+        }
         setLastScan(data);
         setMatchedItem({
           sap_no: data.sap_no,
@@ -416,23 +450,89 @@ export default function ScanBarcodePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  เชื่อมโยงใบสั่งผลิตที่กำลังเดินเครื่อง (Active Job)
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <span>เชื่อมโยงใบสั่งผลิตที่กำลังเดินเครื่อง (Active Job)</span>
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                    Soft-Required
+                  </span>
                 </label>
                 <select
                   value={jobNo}
                   onChange={(e) => setJobNo(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-sm ${
+                    !jobNo
+                      ? 'border-amber-300 bg-amber-50/40 dark:border-amber-800 dark:bg-amber-950/20'
+                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800'
+                  }`}
                 >
                   <option value="">-- ไม่ระบุ Job (ตัดสต็อกตามไลน์) --</option>
                   {runningJobs.map((job) => (
                     <option key={job.job_id} value={job.job_no}>
-                      {job.job_no} · {job.part_no || job.sap_no} (
+                      {job.job_no}{job.sap_order_no ? ` [SAP:${job.sap_order_no}]` : ''} · {job.part_no || job.sap_no} (
                       {Math.round(Number(job.actual_qty || 0))}/{Math.round(Number(job.target_qty || 0))})
                     </option>
                   ))}
                 </select>
               </div>
+            </div>
+
+            {/* Phase 2 (P2-04): Optional Line-side RM Serial Tag Staging for IATF 16949 Genealogy */}
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  สแกนแท็กวัตถุดิบที่ใช้หน้าไลน์ (RM Genealogy Tag — Optional)
+                </span>
+                {stagedRmTags.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setStagedRmTags([])}
+                    className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                  >
+                    ล้างทั้งหมด ({stagedRmTags.length})
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={rmTagInput}
+                  onChange={(e) => setRmTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddRmTag();
+                    }
+                  }}
+                  placeholder="สแกนเลข RM Serial Tag (เช่น RM-2026-...) เพื่อผูก Lot ย้อนกลับ"
+                  className="flex-1 min-h-[38px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddRmTag}
+                  className="min-h-[38px] px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                >
+                  ผูก RM Tag
+                </button>
+              </div>
+              {stagedRmTags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {stagedRmTags.map((t) => (
+                    <span
+                      key={t.serial_no}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[11px] font-mono font-semibold"
+                    >
+                      {t.serial_no} ({t.sap_no || t.item_id})
+                      <button
+                        type="button"
+                        onClick={() => setStagedRmTags((prev) => prev.filter((x) => x.serial_no !== t.serial_no))}
+                        className="text-emerald-700 hover:text-rose-600 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* FG / HOLD / SCRAP Big Industrial Touch Buttons */}
