@@ -45,6 +45,9 @@ export const productionApi = {
   updateTransaction: (payload) =>
     apiPost(PROD_URL, { action: 'update_transaction', ...payload }),
 
+  repostTransaction: (payload) =>
+    apiPost(PROD_URL, { action: 'repost_transaction', ...payload }),
+
   reverseTransaction: (transactionId, reason, jobId = null) =>
     apiPost(PROD_URL, {
       action: 'reverse_transaction',

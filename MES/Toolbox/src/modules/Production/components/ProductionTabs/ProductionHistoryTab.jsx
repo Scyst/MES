@@ -279,6 +279,7 @@ export default function ProductionHistoryTab({ metadata, isOffline }) {
       const datePart = tsStr.slice(0, 10) || todayIso();
       const timePart = tsStr.slice(11, 19) || '12:00:00';
       setEditForm({
+        item_id: String(detail.item_id || ''),
         quantity: String(Number(detail.quantity || 0)),
         log_date: datePart,
         log_time: timePart,
@@ -287,6 +288,7 @@ export default function ProductionHistoryTab({ metadata, isOffline }) {
         to_location_id: String(detail.to_location_id || ''),
         lot_no: detail.reference_id || '',
         notes: detail.notes || '',
+        reason: '',
       });
       setEditModalTxn(detail);
     } catch {
@@ -294,23 +296,56 @@ export default function ProductionHistoryTab({ metadata, isOffline }) {
     }
   };
 
+  const isEditProductionTxn = Boolean(
+    editModalTxn &&
+      ['PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP'].includes(
+        String(editModalTxn.transaction_type || '').toUpperCase()
+      )
+  );
+
+  const needsRepostCorrection = Boolean(
+    isEditProductionTxn &&
+      (String(editForm.item_id || '') !== String(editModalTxn?.item_id || '') ||
+        Math.abs(Number(editForm.quantity || 0) - Number(editModalTxn?.quantity || 0)) > 0.0001 ||
+        String(editForm.location_id || '') !== String(editModalTxn?.to_location_id || ''))
+  );
+
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editModalTxn || isOffline) return;
+    if (needsRepostCorrection && String(editForm.reason || '').trim().length < 5) {
+      return toast.warning('กรุณาระบุเหตุผลการเปลี่ยนรุ่น/แก้ไขยอดอย่างน้อย 5 ตัวอักษร (สำหรับ Audit)');
+    }
     setSubmitting(true);
     try {
-      const res = await productionApi.updateTransaction({
-        transaction_id: editModalTxn.transaction_id,
-        quantity: Number(editForm.quantity),
-        log_date: editForm.log_date,
-        log_time: editForm.log_time,
-        location_id: Number(editForm.location_id || editForm.to_location_id),
-        to_location_id: Number(editForm.to_location_id),
-        from_location_id: editForm.from_location_id ? Number(editForm.from_location_id) : null,
-        lot_no: editForm.lot_no.trim(),
-        notes: editForm.notes.trim(),
-      });
-      toast.success(res?.message || 'แก้ไขรายการสำเร็จ');
+      if (needsRepostCorrection) {
+        const res = await productionApi.repostTransaction({
+          transaction_id: editModalTxn.transaction_id,
+          item_id: Number(editForm.item_id),
+          quantity: Number(editForm.quantity),
+          location_id: Number(editForm.location_id || editModalTxn.to_location_id),
+          lot_no: editForm.lot_no.trim(),
+          notes: editForm.notes.trim(),
+          reason: editForm.reason.trim(),
+        });
+        toast.success(res?.message || 'เปลี่ยนรุ่น/แก้ไขยอดด้วย Reverse & Re-post สำเร็จ');
+        if (Number(res?.data?.cogi_queued_count || 0) > 0) {
+          toast.warning(`พบวัตถุดิบไม่พอ ${res.data.cogi_queued_count} รายการ — ส่งเข้าคิว COGI แล้ว`);
+        }
+      } else {
+        const res = await productionApi.updateTransaction({
+          transaction_id: editModalTxn.transaction_id,
+          quantity: Number(editForm.quantity),
+          log_date: editForm.log_date,
+          log_time: editForm.log_time,
+          location_id: Number(editForm.location_id || editForm.to_location_id),
+          to_location_id: Number(editForm.to_location_id),
+          from_location_id: editForm.from_location_id ? Number(editForm.from_location_id) : null,
+          lot_no: editForm.lot_no.trim(),
+          notes: editForm.notes.trim(),
+        });
+        toast.success(res?.message || 'แก้ไขรายการสำเร็จ');
+      }
       setEditModalTxn(null);
       loadData();
     } catch {
@@ -1187,9 +1222,26 @@ export default function ProductionHistoryTab({ metadata, isOffline }) {
             </div>
             <div className="mb-3 rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800">
               <div className="font-bold text-slate-800 dark:text-white">{editModalTxn.part_no}</div>
-              <div className="text-slate-500">{editModalTxn.sap_no} • {editModalTxn.transaction_type}</div>
+              <div className="text-slate-500">
+                {editModalTxn.sap_no} • {editModalTxn.transaction_type}
+                {Array.isArray(editModalTxn.team_user_ids) && editModalTxn.team_user_ids.length > 0
+                  ? ` • ผู้ปฏิบัติงานเดิม ${editModalTxn.team_user_ids.length} คน`
+                  : ''}
+              </div>
             </div>
             <form onSubmit={handleSaveEdit} className="space-y-3">
+              {isEditProductionTxn && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    รุ่นสินค้า (เปลี่ยนรุ่นได้ด้วย Reverse & Re-post อัตโนมัติ)
+                  </label>
+                  <ItemSearchSelect
+                    items={items}
+                    value={editForm.item_id}
+                    onSelect={(item) => setEditForm((p) => ({ ...p, item_id: item ? String(item.item_id) : '' }))}
+                  />
+                </div>
+              )}
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">จำนวน *</label>
                 <input
@@ -1208,9 +1260,10 @@ export default function ProductionHistoryTab({ metadata, isOffline }) {
                   <input
                     type="date"
                     required
+                    disabled={isEditProductionTxn}
                     value={editForm.log_date}
                     onChange={(e) => setEditForm((p) => ({ ...p, log_date: e.target.value }))}
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800"
                   />
                 </div>
                 <div>
@@ -1232,6 +1285,27 @@ export default function ProductionHistoryTab({ metadata, isOffline }) {
                   className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800"
                 />
               </div>
+              {needsRepostCorrection && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 space-y-2 dark:border-amber-900/60 dark:bg-amber-950/30">
+                  <div className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">
+                    โหมด Reverse & Re-post (SAP Audit): ระบบจะกลับรายการเดิม (102/262) และลงยอดใหม่ (101/261) อัตโนมัติ พร้อมคงรายชื่อผู้ปฏิบัติงานเดิมครบทุกคน
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-amber-900 dark:text-amber-200">
+                      เหตุผลการเปลี่ยนรุ่น / แก้ไขยอด (อย่างน้อย 5 ตัวอักษร) <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={5}
+                      value={editForm.reason || ''}
+                      onChange={(e) => setEditForm((p) => ({ ...p, reason: e.target.value }))}
+                      placeholder="เช่น พนักงานลงผิดสีจากแดงเป็นเขียว..."
+                      className="min-h-[40px] w-full rounded-xl border border-amber-300 bg-white px-3 text-xs dark:border-amber-800 dark:bg-slate-900"
+                    />
+                  </div>
+                </div>
+              )}
               <div className="flex justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <button
                   type="button"
@@ -1242,10 +1316,18 @@ export default function ProductionHistoryTab({ metadata, isOffline }) {
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="min-h-[44px] rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                  disabled={submitting || (needsRepostCorrection && String(editForm.reason || '').trim().length < 5)}
+                  className={`min-h-[44px] rounded-xl px-5 text-xs font-bold text-white disabled:opacity-50 ${
+                    needsRepostCorrection
+                      ? 'bg-amber-600 hover:bg-amber-700'
+                      : 'bg-blue-600 hover:bg-blue-700'
+                  }`}
                 >
-                  {submitting ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}
+                  {submitting
+                    ? 'กำลังบันทึก...'
+                    : needsRepostCorrection
+                      ? 'ยืนยันเปลี่ยนรุ่น (Reverse & Re-post)'
+                      : 'บันทึกการแก้ไข'}
                 </button>
               </div>
             </form>

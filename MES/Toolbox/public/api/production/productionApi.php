@@ -50,6 +50,10 @@ try {
             handleUpdateTransaction($pdo, $input, $currentUser);
             break;
 
+        case 'repost_transaction':
+            handleRepostTransaction($pdo, $input, $currentUser);
+            break;
+
         case 'reverse_transaction':
         case 'delete_transaction':
             handleReverseTransaction($pdo, $input, $currentUser);
@@ -727,6 +731,152 @@ function handleUpdateTransaction(PDO $pdo, array $input, array $currentUser): vo
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
+}
+
+/**
+ * 1-Click SAP-Compliant Reverse & Re-post (Change Model / Qty / Location).
+ * Atomically reverses the original PRODUCTION_* transaction (102/262) and re-posts (101/261)
+ * while preserving original date, shift slot, and all original operators (STOCK_TRANSACTION_USERS).
+ */
+function handleRepostTransaction(PDO $pdo, array $input, array $currentUser): void {
+    requireProductionManagePermission('คุณไม่มีสิทธิ์เปลี่ยนรุ่น/แก้ไขยอดด้วย Reverse & Re-post (ต้องมีสิทธิ์ manage_production)');
+
+    $txnId = parsePositiveInt($input['transaction_id'] ?? 0, 'Transaction ID');
+    $reason = parseReversalReason($input['reason'] ?? '');
+
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare("
+            SELECT transaction_id, parameter_id, quantity, transaction_type, to_location_id,
+                   reference_id, notes, transaction_timestamp, start_time, end_time,
+                   machine_id, job_id, ISNULL(is_reversed, 0) AS is_reversed, reversal_of_tx_id
+            FROM " . TRANSACTIONS_TABLE . " WITH (UPDLOCK, HOLDLOCK)
+            WHERE transaction_id = ?
+        ");
+        $stmt->execute([$txnId]);
+        $old = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$old) {
+            $pdo->rollBack();
+            prodJsonError('ไม่พบรายการผลิตที่ต้องการแก้ไข', 404);
+        }
+        if ((int)$old['is_reversed'] === 1 || !empty($old['reversal_of_tx_id'])) {
+            $pdo->rollBack();
+            prodJsonError('ไม่สามารถแก้ไขรายการที่ถูกกลับรายการไปแล้ว', 400);
+        }
+
+        $oldType = strtoupper((string)$old['transaction_type']);
+        if (!in_array($oldType, ['PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP'], true)) {
+            $pdo->rollBack();
+            prodJsonError('รองรับการเปลี่ยนรุ่น/Re-post เฉพาะรายการผลิต (FG/HOLD/SCRAP) เท่านั้น', 400);
+        }
+        $countType = str_replace('PRODUCTION_', '', $oldType);
+
+        $newItemId = !empty($input['item_id']) ? parsePositiveInt($input['item_id'], 'รุ่นสินค้าใหม่') : (int)$old['parameter_id'];
+        $newQty = isset($input['quantity']) && (float)$input['quantity'] > 0
+            ? parsePositiveQty($input['quantity'], 'จำนวนผลิต')
+            : (float)$old['quantity'];
+        $newLocId = !empty($input['location_id']) ? parsePositiveInt($input['location_id'], 'คลัง/ไลน์ผลิต') : (int)$old['to_location_id'];
+        $newMachineId = array_key_exists('machine_id', $input)
+            ? (!empty($input['machine_id']) ? (int)$input['machine_id'] : null)
+            : (!empty($old['machine_id']) ? (int)$old['machine_id'] : null);
+        $newLotNo = array_key_exists('lot_no', $input) ? trim((string)$input['lot_no']) : (string)($old['reference_id'] ?? '');
+        $extraNote = trim((string)($input['notes'] ?? ''));
+        $newNotes = trim(($extraNote !== '' ? $extraNote . ' | ' : '') . "Re-post จาก TXN #{$txnId}: {$reason}");
+
+        $chkItem = $pdo->prepare("SELECT item_id, sap_no, part_no FROM " . ITEMS_TABLE . " WITH (NOLOCK) WHERE item_id = ? AND is_active = 1");
+        $chkItem->execute([$newItemId]);
+        $targetItem = $chkItem->fetch(PDO::FETCH_ASSOC);
+        if (!$targetItem) {
+            $pdo->rollBack();
+            prodJsonError('ไม่พบรุ่นสินค้าปลายทางที่เลือก หรือสินค้านั้นถูกปิดใช้งานแล้ว', 404);
+        }
+
+        $teamStmt = $pdo->prepare("SELECT user_id FROM dbo.STOCK_TRANSACTION_USERS WITH (NOLOCK) WHERE transaction_id = ? ORDER BY id ASC");
+        $teamStmt->execute([$txnId]);
+        $origUserIds = $teamStmt->fetchAll(PDO::FETCH_COLUMN);
+        $teamCsv = !empty($origUserIds)
+            ? implode(',', array_map('intval', $origUserIds))
+            : (string)(int)$currentUser['id'];
+
+        $origTs = (string)$old['transaction_timestamp'];
+        $logDate = substr($origTs, 0, 10) ?: date('Y-m-d');
+        $startTime = !empty($old['start_time']) ? substr((string)$old['start_time'], 0, 8) : '00:00:00';
+        $endTime = !empty($old['end_time']) ? substr((string)$old['end_time'], 0, 8) : (substr($origTs, 11, 8) ?: '23:59:59');
+        $postTimestamp = $logDate . ' ' . $endTime;
+        $jobId = !empty($old['job_id']) ? (int)$old['job_id'] : null;
+
+        $revStmt = $pdo->prepare("EXEC dbo.sp_ReverseProductionTransaction @txn_id = ?, @job_id = ?, @user_id = ?, @reason = ?");
+        $revStmt->execute([$txnId, $jobId, (int)$currentUser['id'], mb_substr($reason, 0, 490)]);
+        $revId = (int)$revStmt->fetchColumn();
+        $revStmt->closeCursor();
+
+        $spStmt = $pdo->prepare(
+            "EXEC " . SP_EXECUTE_PRODUCTION . "
+                @item_id = ?, @location_id = ?, @quantity = ?, @count_type = ?,
+                @lot_no = ?, @notes = ?, @timestamp = ?, @start_time = ?, @end_time = ?,
+                @user_id = ?, @username = ?, @machine_id = ?, @team_user_ids = ?, @job_id = ?"
+        );
+        $spStmt->execute([
+            $newItemId,
+            $newLocId,
+            $newQty,
+            $countType,
+            mb_substr($newLotNo, 0, 250),
+            mb_substr($newNotes, 0, 490),
+            $postTimestamp,
+            $startTime,
+            $endTime,
+            (int)$currentUser['id'],
+            $currentUser['username'],
+            $newMachineId,
+            $teamCsv,
+            $jobId,
+        ]);
+        $spRow = $spStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        $spStmt->closeCursor();
+        $newTxnId = (int)($spRow['transaction_id'] ?? 0);
+        $cogiQueuedCount = (int)($spRow['cogi_queued_count'] ?? 0);
+
+        if ($jobId !== null) {
+            $jobCol = $countType === 'FG' ? 'actual_qty' : ($countType === 'HOLD' ? 'hold_qty' : 'scrap_qty');
+            $pdo->prepare("UPDATE dbo.PRODUCTION_JOBS SET {$jobCol} = ISNULL({$jobCol}, 0) + ? WHERE job_id = ?")
+                ->execute([$newQty, $jobId]);
+        }
+
+        writeLog($pdo, 'REPOST_TRANSACTION', 'PRODUCTION_API', (string)$txnId, [
+            'old_txn_id' => $txnId,
+            'old_item_id' => (int)$old['parameter_id'],
+            'old_qty' => (float)$old['quantity'],
+            'old_location_id' => (int)$old['to_location_id'],
+        ], [
+            'reversal_txn_id' => $revId,
+            'new_txn_id' => $newTxnId,
+            'new_item_id' => $newItemId,
+            'new_sap_no' => $targetItem['sap_no'],
+            'new_qty' => $newQty,
+            'new_location_id' => $newLocId,
+            'preserved_operators' => count($origUserIds),
+            'cogi_queued_count' => $cogiQueuedCount,
+            'reason' => $reason,
+        ], "1-Click Reverse & Re-post #{$txnId} -> #{$newTxnId} ({$targetItem['sap_no']})");
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+
+    prodJsonSuccess([
+        'old_transaction_id' => $txnId,
+        'reversal_transaction_id' => $revId,
+        'new_transaction_id' => $newTxnId,
+        'new_sap_no' => $targetItem['sap_no'],
+        'new_part_no' => $targetItem['part_no'],
+        'preserved_operator_count' => count($origUserIds),
+        'cogi_queued_count' => $cogiQueuedCount,
+    ], "เปลี่ยนรุ่น/แก้ไขยอดสำเร็จ (กลับรายการ #{$revId} และลงยอดใหม่ #{$newTxnId} พร้อมคงพนักงานเดิม " . count($origUserIds) . " คน)");
 }
 
 function handleReverseTransaction(PDO $pdo, array $input, array $currentUser): void {
