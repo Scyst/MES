@@ -601,17 +601,56 @@ function fetch5sPeriodConsensusMap(PDO $pdo, string $startDate, string $endDate)
         // Fallback smoothly if committee tables are unavailable
     }
 
+    // Combine standalone AUDIT_5S rows (round_id IS NULL) into daily averages per line
+    $stmtStandalone = $pdo->prepare("
+        SELECT line,
+               CONVERT(VARCHAR(10), audit_date, 120) AS audit_date,
+               COUNT(*) AS sub_cnt,
+               AVG(CAST(total_score AS FLOAT)) AS avg_score
+        FROM dbo.AUDIT_5S WITH (NOLOCK)
+        WHERE audit_date >= ? AND audit_date < ?
+          AND (round_id IS NULL OR round_id = 0)
+        GROUP BY line, CONVERT(VARCHAR(10), audit_date, 120)
+        ORDER BY audit_date DESC
+    ");
+    $stmtStandalone->execute([$startDate, $endDate]);
+    foreach ($stmtStandalone->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $ln = trim((string)$row['line']);
+        if ($ln === '') {
+            continue;
+        }
+        $dailyByLine[$ln][] = [
+            'round_id' => null,
+            'round_name' => 'ตรวจ 5ส ประจำวัน (' . $row['audit_date'] . ')',
+            'audit_date' => $row['audit_date'],
+            'score' => (float)($row['avg_score'] ?? 0),
+            'submitted_count' => (int)($row['sub_cnt'] ?? 1),
+            'required_auditors' => (int)($row['sub_cnt'] ?? 1),
+            'is_complete' => true,
+        ];
+    }
+
     foreach ($dailyByLine as $ln => $days) {
         $cnt = count($days);
         if ($cnt === 0) {
             continue;
         }
+        usort($days, static function ($a, $b) {
+            return strcmp((string)$b['audit_date'], (string)$a['audit_date']);
+        });
         $avgScore = round(array_sum(array_column($days, 'score')) / $cnt, 2);
         $totalSub = array_sum(array_column($days, 'submitted_count'));
         $totalReq = array_sum(array_column($days, 'required_auditors'));
         $latest = $days[0];
+        $hasCommittee = false;
+        foreach ($days as $d) {
+            if (!empty($d['round_id'])) {
+                $hasCommittee = true;
+                break;
+            }
+        }
         $map[$ln] = [
-            'source' => 'COMMITTEE_ROUND',
+            'source' => $hasCommittee ? 'COMMITTEE_ROUND' : 'SINGLE_AUDIT',
             'round_id' => $latest['round_id'],
             'round_name' => $cnt > 1
                 ? "เฉลี่ยตรวจ 5ส {$cnt} วัน (ล่าสุด {$latest['audit_date']})"
@@ -622,39 +661,6 @@ function fetch5sPeriodConsensusMap(PDO $pdo, string $startDate, string $endDate)
             'required_auditors' => $totalReq,
             'audited_days_count' => $cnt,
             'latest_audit_date' => $latest['audit_date'],
-            'is_consensus_complete' => true,
-        ];
-    }
-
-    // Fallback to standalone AUDIT_5S rows for lines without committee round records
-    $stmtLegacy = $pdo->prepare("
-        SELECT line,
-               COUNT(*) AS audit_days,
-               AVG(CAST(total_score AS FLOAT)) AS avg_score,
-               MAX(CONVERT(VARCHAR(10), audit_date, 120)) AS latest_date
-        FROM dbo.AUDIT_5S WITH (NOLOCK)
-        WHERE audit_date >= ? AND audit_date < ?
-          AND (round_id IS NULL OR round_id = 0)
-        GROUP BY line
-    ");
-    $stmtLegacy->execute([$startDate, $endDate]);
-    foreach ($stmtLegacy->fetchAll(PDO::FETCH_ASSOC) as $row) {
-        $ln = trim((string)$row['line']);
-        if ($ln === '' || isset($map[$ln])) {
-            continue;
-        }
-        $score = round((float)($row['avg_score'] ?? 0), 2);
-        $daysCnt = (int)($row['audit_days'] ?? 1);
-        $map[$ln] = [
-            'source' => 'SINGLE_AUDIT',
-            'round_id' => null,
-            'round_name' => "เฉลี่ยตรวจ 5ส {$daysCnt} วัน (ล่าสุด {$row['latest_date']})",
-            'score_5s' => $score,
-            'grade_5s' => scoreTo5sGrade($score),
-            'submitted_count' => $daysCnt,
-            'required_auditors' => $daysCnt,
-            'audited_days_count' => $daysCnt,
-            'latest_audit_date' => $row['latest_date'],
             'is_consensus_complete' => true,
         ];
     }

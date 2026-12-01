@@ -144,15 +144,24 @@ try {
             ) WAGE ON WAGE.emp_id = E.emp_id COLLATE Thai_CI_AS
             LEFT JOIN dbo.EMPLOYEE_GRADING_CRITERIA C WITH (NOLOCK) ON C.line = E.line
             LEFT JOIN (
-                -- Latest 5S audit result for each line within the period
-                SELECT a.line, a.grade, a.total_score
-                FROM dbo.AUDIT_5S a WITH (NOLOCK)
-                INNER JOIN (
-                    SELECT line, MAX(audit_date) AS max_date
+                -- Average 5S audit score per line across all audited days within the period
+                -- (Averages multiple auditors on the same day first, then averages across days in the period)
+                SELECT
+                    daily.line,
+                    ROUND(AVG(daily.day_score), 2) AS total_score,
+                    CASE
+                        WHEN AVG(daily.day_score) >= 85 THEN 'A'
+                        WHEN AVG(daily.day_score) >= 70 THEN 'B'
+                        WHEN AVG(daily.day_score) >= 55 THEN 'C'
+                        ELSE 'D'
+                    END AS grade
+                FROM (
+                    SELECT line, CONVERT(VARCHAR(10), audit_date, 120) AS audit_day, AVG(CAST(total_score AS FLOAT)) AS day_score
                     FROM dbo.AUDIT_5S WITH (NOLOCK)
                     WHERE audit_date >= :start5 AND audit_date < :end5
-                    GROUP BY line
-                ) latest ON a.line = latest.line AND a.audit_date = latest.max_date
+                    GROUP BY line, CONVERT(VARCHAR(10), audit_date, 120)
+                ) daily
+                GROUP BY daily.line
             ) AUDIT5S ON AUDIT5S.line = E.line
             LEFT JOIN (
                 -- Count skills at level >= 2 (can perform) per employee
@@ -356,17 +365,18 @@ try {
         $stmtCount->execute($auditParams);
         $total = (int)$stmtCount->fetchColumn();
 
+        $offsetInt   = (int)$offset;
+        $pageSizeInt = (int)$pageSize;
+
         $dataSql = "
-            SELECT audit_id, line, audit_date, auditor_emp_id,
+            SELECT audit_id, line, CONVERT(VARCHAR(10), audit_date, 120) AS audit_date, auditor_emp_id,
                    score_seiri, score_seiton, score_seiso, score_seiketsu, score_shitsuke,
                    total_score, grade, remarks, created_at
             FROM dbo.AUDIT_5S WITH (NOLOCK)
             {$whereClause}
             ORDER BY audit_date DESC, audit_id DESC
-            OFFSET :offset ROWS FETCH NEXT :pageSize ROWS ONLY
+            OFFSET {$offsetInt} ROWS FETCH NEXT {$pageSizeInt} ROWS ONLY
         ";
-        $auditParams[':offset']   = $offset;
-        $auditParams[':pageSize'] = $pageSize;
 
         $stmt = $pdo->prepare($dataSql);
         $stmt->execute($auditParams);
