@@ -8,7 +8,7 @@ import { useAuth } from '../../../shared/contexts/AuthContext';
 import { useToast } from '../../../shared/contexts/FeedbackContext';
 import { useAnimatedPresence } from '../../../shared/hooks/useAnimatedPresence';
 import { manpowerMasterApi, manpowerSyncApi } from '../../../shared/services/manpowerApi';
-import { getTodayIso, offsetIsoDate } from '../utils/manpowerHelpers';
+import { getTodayIso, isValidIsoDate, offsetIsoDate } from '../utils/manpowerHelpers';
 
 const ManpowerOverviewTab = lazy(() => import('../components/ManpowerOverviewTab'));
 const DailyAttendanceTab = lazy(() => import('../components/DailyAttendanceTab'));
@@ -199,7 +199,11 @@ export default function ManpowerPage({ section = 'operations' }) {
                 <input
                   type="date"
                   value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
+                  onChange={(e) => {
+                    if (isValidIsoDate(e.target.value)) {
+                      setSelectedDate(e.target.value);
+                    }
+                  }}
                   className="min-h-[38px] rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 transition-colors dark:border-slate-600 dark:bg-slate-900 dark:text-white"
                 />
                 <select

@@ -330,6 +330,7 @@ export default function ManpowerOverviewTab({
   }, []);
 
   const fetchOverview = useCallback(async () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return;
     setLoading(true);
     try {
       const startRange = offsetIsoDate(date, -(trendDays - 1));

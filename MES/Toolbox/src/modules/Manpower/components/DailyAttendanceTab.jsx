@@ -91,6 +91,7 @@ export default function DailyAttendanceTab({
   }, [initialLineFilter]);
 
   const fetchLogs = useCallback(async () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return;
     setLoading(true);
     try {
       const res = await manpowerOpsApi.readDaily({
@@ -109,6 +110,7 @@ export default function DailyAttendanceTab({
   }, [date, lineFilter, hcGroup, shiftFilter, statusFilter, showToast]);
 
   const fetchAnomalies = useCallback(async () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return;
     setAnomalyLoading(true);
     try {
       const res = await manpowerOpsApi.detectShiftSwaps({

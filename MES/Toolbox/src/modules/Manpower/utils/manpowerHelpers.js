@@ -37,8 +37,15 @@ export function getMonthIso() {
   return getTodayIso().slice(0, 7);
 }
 
+export function isValidIsoDate(val) {
+  if (typeof val !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+  const d = new Date(`${val}T00:00:00`);
+  return !Number.isNaN(d.getTime());
+}
+
 export function offsetIsoDate(isoDate, deltaDays) {
-  const d = new Date(`${isoDate}T00:00:00`);
+  const safeIso = isValidIsoDate(isoDate) ? isoDate : getTodayIso();
+  const d = new Date(`${safeIso}T00:00:00`);
   d.setDate(d.getDate() + deltaDays);
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
