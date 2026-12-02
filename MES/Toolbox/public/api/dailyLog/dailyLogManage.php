@@ -139,7 +139,7 @@ try {
                 LEFT JOIN MANPOWER_CALENDAR cal WITH (NOLOCK) ON cal.calendar_date = CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE)
                 LEFT JOIN " . USERS_TABLE . " u WITH (NOLOCK) ON t.created_by_user_id = u.id
                 WHERE CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE) = ?
-                AND t.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP')
+                AND t.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP') AND ISNULL(t.is_reversed, 0) = 0
                 AND i.material_type = 'FG'";
             $prodParams = [$yesterday];
             if (!empty($reqTeam)) {

@@ -270,7 +270,7 @@ try {
                                  SUM(ABS(T.quantity)) AS qty
                           FROM dbo.STOCK_TRANSACTIONS T WITH (NOLOCK)
                           INNER JOIN " . PE_MACHINES_TABLE . " M WITH (NOLOCK) ON T.machine_id = M.machine_id
-                          WHERE T.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP')
+                          WHERE T.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP') AND ISNULL(T.is_reversed, 0) = 0
                             AND T.transaction_timestamp >= ? AND T.transaction_timestamp < ?";
             array_push($prodParams, $startStr, $endStr);
             if ($machineFilter !== '') {

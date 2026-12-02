@@ -84,7 +84,7 @@ try {
                     SUM(quantity) AS ActualQty
                 FROM {$transTable} t WITH (NOLOCK)
                 JOIN {$locationsTable} l WITH (NOLOCK) ON t.to_location_id = l.location_id
-                WHERE t.transaction_type = 'PRODUCTION_FG'
+                WHERE t.transaction_type = 'PRODUCTION_FG' AND ISNULL(t.is_reversed, 0) = 0
                   AND t.transaction_timestamp >= :startTs
                   AND t.transaction_timestamp <= :endTs
                   " . ($line !== '' ? "AND l.production_line = :lineFilter" : "") . "

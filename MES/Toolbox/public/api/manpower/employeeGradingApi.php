@@ -106,7 +106,7 @@ try {
                     LEFT JOIN dbo.ITEMS i WITH (NOLOCK) ON t.parameter_id = i.item_id
                     WHERE t.transaction_timestamp >= ?
                       AND t.transaction_timestamp < ?
-                      AND t.transaction_type LIKE 'PRODUCTION_%'
+                      AND t.transaction_type LIKE 'PRODUCTION_%' AND ISNULL(t.is_reversed, 0) = 0
                     GROUP BY stu.emp_id
                 ) INC ON INC.emp_id = E.emp_id COLLATE Thai_CI_AS
                 LEFT JOIN dbo.EMPLOYEE_GRADING_CRITERIA C WITH (NOLOCK) ON C.line = E.line

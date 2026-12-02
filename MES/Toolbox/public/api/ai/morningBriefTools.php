@@ -147,7 +147,7 @@ function queryDailyReport(string $targetDate, ?string $teamGroup): ?array {
         JOIN ITEMS i WITH (NOLOCK) ON t.parameter_id = i.item_id
         LEFT JOIN USERS u WITH (NOLOCK) ON t.created_by_user_id = u.id
         WHERE CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE) = ?
-          AND t.transaction_type = 'PRODUCTION_FG'
+          AND t.transaction_type = 'PRODUCTION_FG' AND ISNULL(t.is_reversed, 0) = 0
           AND i.material_type = 'FG'";
     $matOhParams = [$targetDate];
     if ($teamParam !== null) {
@@ -299,7 +299,7 @@ function queryModelBreakdown(string $startDate, string $endDate, ?string $teamGr
         LEFT JOIN USERS u WITH (NOLOCK) ON t.created_by_user_id = u.id
         WHERE CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE) >= ?
           AND CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE) <= ?
-          AND t.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP')
+          AND t.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP') AND ISNULL(t.is_reversed, 0) = 0
           AND i.material_type = 'FG'";
     $params = [$startDate, $endDate];
     if ($teamParam !== null) {
@@ -397,7 +397,7 @@ function queryRangeReport(string $startDate, string $endDate, ?string $teamGroup
         LEFT JOIN USERS u WITH (NOLOCK) ON t.created_by_user_id = u.id
         WHERE CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE) >= ?
           AND CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE) <= ?
-          AND t.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP')
+          AND t.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP') AND ISNULL(t.is_reversed, 0) = 0
           AND i.material_type = 'FG'";
     $prodParams = [$startDate, $endDate];
     if ($teamParam !== null) {

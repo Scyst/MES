@@ -89,7 +89,7 @@ try {
                 FROM " . TRANSACTIONS_TABLE . " t WITH (NOLOCK)
                 JOIN " . ITEMS_TABLE . " i WITH (NOLOCK) ON t.parameter_id = i.item_id
                 JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON t.to_location_id = l.location_id
-                WHERE t.transaction_type = 'PRODUCTION_FG'
+                WHERE t.transaction_type = 'PRODUCTION_FG' AND ISNULL(t.is_reversed, 0) = 0
                   AND t.transaction_timestamp >= :qStart
                   AND t.transaction_timestamp < :qEnd
                   AND l.production_line IS NOT NULL
@@ -306,7 +306,7 @@ try {
                 FROM " . TRANSACTIONS_TABLE . " t WITH (NOLOCK)
                 JOIN " . ITEMS_TABLE . " i WITH (NOLOCK) ON t.parameter_id = i.item_id
                 JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON t.to_location_id = l.location_id
-                WHERE t.transaction_type = 'PRODUCTION_FG'
+                WHERE t.transaction_type = 'PRODUCTION_FG' AND ISNULL(t.is_reversed, 0) = 0
                   AND t.transaction_timestamp >= :qStart
                   AND t.transaction_timestamp < :qEnd
                   AND l.production_line IS NOT NULL
@@ -407,7 +407,7 @@ try {
                 FROM " . TRANSACTIONS_TABLE . " t WITH (NOLOCK)
                 JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON t.to_location_id = l.location_id
                 WHERE l.production_line = :line
-                  AND t.transaction_type = 'PRODUCTION_FG'
+                  AND t.transaction_type = 'PRODUCTION_FG' AND ISNULL(t.is_reversed, 0) = 0
                   AND t.transaction_timestamp >= :startDt AND t.transaction_timestamp < :endDt
                 GROUP BY DATEPART(HOUR, t.transaction_timestamp)
                 ORDER BY hr
@@ -455,7 +455,7 @@ try {
                 JOIN " . ITEMS_TABLE . " i WITH (NOLOCK) ON t.parameter_id = i.item_id
                 LEFT JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON t.from_location_id = l.location_id
                 WHERE l.production_line = :line
-                  AND t.transaction_type IN ('PRODUCTION_SCRAP', 'SCRAP')
+                  AND t.transaction_type IN ('PRODUCTION_SCRAP', 'SCRAP') AND ISNULL(t.is_reversed, 0) = 0
                   AND t.transaction_timestamp >= :startDt AND t.transaction_timestamp < :endDt
                 GROUP BY i.part_no, i.part_description
                 ORDER BY lost_val DESC

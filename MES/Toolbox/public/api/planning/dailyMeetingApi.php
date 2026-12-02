@@ -73,7 +73,7 @@ try {
                         SELECT SUM(T.quantity)
                         FROM dbo.STOCK_TRANSACTIONS T WITH (NOLOCK)
                         WHERE T.parameter_id = P.item_id
-                          AND T.transaction_type LIKE 'PRODUCTION_%'
+                          AND T.transaction_type LIKE 'PRODUCTION_%' AND ISNULL(T.is_reversed, 0) = 0
                           AND COALESCE(T.ProductionDate, CAST(DATEADD(HOUR, -8, T.transaction_timestamp) AS DATE)) = P.plan_date
                     ), 0) AS FLOAT) AS actual_qty,
                     CAST(ISNULL((
