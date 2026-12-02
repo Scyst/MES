@@ -178,7 +178,7 @@ try {
             $stmt = $pdo->prepare($stopSql);
             $stmt->execute($stopParams);
             $stopResults = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?"];
+            $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "ISNULL(t.is_reversed, 0) = 0"];
             
             $partParams = [];
             $modelFilter = "";

@@ -76,7 +76,7 @@ try {
                 $actualStart = $startDate . ' 08:00:00';
                 $actualEnd = date('Y-m-d H:i:s', strtotime($endDate . ' +1 day 8 hours'));
 
-                $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "t.transaction_type = 'PRODUCTION_SCRAP'"];
+                $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "t.transaction_type = 'PRODUCTION_SCRAP'", "ISNULL(t.is_reversed, 0) = 0"];
                 $partParams = [$actualStart, $actualEnd];
                 if ($line !== null) {
                     $partCond[] = "l.production_line = ?";
@@ -246,7 +246,7 @@ try {
             $stmtStop->execute($stopParams);
             $stopResults = $stmtStop->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-            $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "t.transaction_type LIKE 'PRODUCTION_%'"];
+            $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "t.transaction_type LIKE 'PRODUCTION_%'", "ISNULL(t.is_reversed, 0) = 0"];
             $partParams = [];
             $modelFilter = '';
             if ($model !== null) {
@@ -359,7 +359,7 @@ try {
 
             $actualStart = $startDate . ' 08:00:00';
             $actualEnd = date('Y-m-d H:i:s', strtotime($endDate . ' +1 day 8 hours'));
-            $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "t.transaction_type LIKE 'PRODUCTION_%'"];
+            $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "t.transaction_type LIKE 'PRODUCTION_%'", "ISNULL(t.is_reversed, 0) = 0"];
             $partParams = [$actualStart, $actualEnd];
             if ($line !== null) {
                 $partCond[] = "l.production_line = ?";

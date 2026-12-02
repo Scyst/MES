@@ -42,7 +42,7 @@ try {
             $actualStartDate = $startDate . ' 08:00:00';
             $actualEndDate = date('Y-m-d H:i:s', strtotime($endDate . ' +1 day 8 hours'));
             
-            $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "t.transaction_type = 'PRODUCTION_SCRAP'"];
+            $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "t.transaction_type = 'PRODUCTION_SCRAP'", "ISNULL(t.is_reversed, 0) = 0"];
             $partParams = [$actualStartDate, $actualEndDate];
             if (!empty($line) && $line !== 'All') { $partCond[] = "l.production_line = ?"; $partParams[] = $line; }
             if (!empty($model) && $model !== 'All') { $partCond[] = "r.model = ?"; $partParams[] = $model; }
@@ -215,7 +215,7 @@ try {
             // ============================================================================
             // --- Query 2: Parts Production ---
             // ============================================================================
-            $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?"];
+            $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "ISNULL(t.is_reversed, 0) = 0"];
             
             $partParams = [];
             $modelFilter = "";
@@ -301,7 +301,7 @@ try {
                 $actualStartDate = $startDate . ' 08:00:00';
                 $actualEndDate = date('Y-m-d H:i:s', strtotime($endDate . ' +1 day 8 hours'));
                 
-                $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "t.transaction_type LIKE 'PRODUCTION_%'"];
+                $partCond = ["t.transaction_timestamp >= ?", "t.transaction_timestamp < ?", "t.transaction_type LIKE 'PRODUCTION_%'", "ISNULL(t.is_reversed, 0) = 0"];
                 $partParams = [$actualStartDate, $actualEndDate];
                 
                 if (!empty($line) && $line !== 'All') { $partCond[] = "l.production_line = ?"; $partParams[] = $line; }
