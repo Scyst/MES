@@ -1,7 +1,7 @@
 export const BLUEPRINT_DATA = {
-  schema_version: "2.0.0",
+  schema_version: "2.2.0",
   blueprint_id: "SNC-B9-MES-BLUEPRINT-V2",
-  updated_at: "2026-11-03",
+  updated_at: "2026-12-02",
   organization: "บริษัท เอส เอ็น ซี ฟอร์เมอร์ จำกัด (มหาชน) - โรงงาน B9",
   description: "พิมพ์เขียวสถาปัตยกรรมดิจิทัลโรงงาน (MES Master Engineering Blueprint) ครอบคลุม ฮาร์ดแวร์/IoT, SAP ERP, SQL Server, API Gateway และ 28 โมดูลระบบงาน",
   layers: [
@@ -95,8 +95,10 @@ export const BLUEPRINT_DATA = {
       core_tables: [
         "USERS", "SYS_ROLES", "SYS_PERMISSIONS", "SYS_ROLE_PERMISSIONS", "SYS_USER_PERMISSIONS", "SYSTEM_LOGS",
         "ITEMS", "PRODUCT_BOM", "LOCATIONS", "MANUFACTURING_ROUTES", "LINE_SCHEDULES",
+        "COST_CENTERS", "WORK_CENTERS", "WORK_CENTER_MACHINES", "MOVEMENT_TYPES", "ACCOUNTING_PERIODS",
         "INVENTORY_ONHAND", "STOCK_TRANSACTIONS", "STOCK_TRANSACTION_USERS", "STOCK_TRANSFER_ORDERS", "INVENTORY_CYCLE_COUNTS",
-        "JOB_ORDERS", "PRODUCTION_PLANS", "STOP_CAUSES", "OPERATOR_DAILY_LOGS",
+        "MES_BACKFLUSH_ERROR_QUEUE", "PRODUCTION_GENEALOGY", "PRODUCTION_FPI_LOGS", "MACHINE_REQUIRED_SKILLS", "MES_SYSTEM_CONFIG",
+        "PRODUCTION_JOBS", "PRODUCTION_PLANS", "STOP_CAUSES", "OPERATOR_DAILY_LOGS",
         "MANPOWER_EMPLOYEES", "MANPOWER_DAILY_LOGS", "MANPOWER_SHIFTS", "EMPLOYEE_GRADES", "EMP_SKILLS", "LEARNING_RECORDS",
         "QMS_CASES", "QMS_NCR", "QMS_CAR", "QMS_CLAIM",
         "PE_MACHINES", "PE_WORK_ORDERS", "PE_DOWNTIME_LOG", "MT_ITEMS", "MT_INVENTORY_ONHAND",
@@ -106,7 +108,7 @@ export const BLUEPRINT_DATA = {
         "TeamPlanner_Tasks", "TeamPlanner_Projects", "TeamPlanner_Spaces", "TeamPlanner_Events", "TeamPlanner_Activities"
       ],
       stored_procedures: [
-        "sp_ManageUser", "sp_SyncExistingUsersFromManpower", "sp_ExecuteProduction",
+        "sp_ManageUser", "sp_SyncExistingUsersFromManpower", "sp_ExecuteProduction", "sp_ReverseProductionTransaction", "sp_ReprocessCogiItem",
         "sp_UpdateOnhandBalance", "sp_CalculateProductionCostSummary", "sp_CalculateActualCostSummary",
         "sp_CalculateOEE_Dashboard_PieChart", "sp_CalculateOEE_Hourly_Trend",
         "sp_GetPLEntryData_WithTargets", "sp_GetPLReport_Range", "sp_GetDashboardStats", "sp_Store_ApproveCycleCount"

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Layers,
   Search,
@@ -16,19 +17,30 @@ import {
   Info,
   Network,
   Activity,
-  Server
+  Server,
+  Compass
 } from 'lucide-react';
 import { BLUEPRINT_DATA } from '../data/blueprintData';
 import NodeCard from '../components/NodeCard';
 import NodeDetailDrawer from '../components/NodeDetailDrawer';
 import TopologyCanvas from '../components/TopologyCanvas';
+import WorldClassRoadmapTab from '../components/WorldClassRoadmapTab';
 
 export default function SystemBlueprintPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
   const [selectedDomain, setSelectedDomain] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState('topology'); // 'topology' | 'layers' | 'pipelines' | 'catalog'
+  const [activeTab, setActiveTab] = useState(
+    ['topology', 'layers', 'pipelines', 'catalog', 'roadmap'].includes(initialTab) ? initialTab : 'topology'
+  );
   const [selectedNode, setSelectedNode] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+    setSearchParams(tabId === 'topology' ? {} : { tab: tabId }, { replace: true });
+  };
 
   const handleNodeClick = (node) => {
     setSelectedNode(node);
@@ -184,8 +196,8 @@ export default function SystemBlueprintPage() {
       {/* 3. Tab Switcher (Underline style matching System Settings & User Management) */}
       <div className="flex items-center gap-4 border-b border-slate-200 dark:border-slate-800 px-1 overflow-x-auto scrollbar-none">
         <button
-          onClick={() => setActiveTab('topology')}
-          className={`pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap relative ${activeTab === 'topology'
+          onClick={() => handleTabChange('topology')}
+          className={`pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap relative cursor-pointer ${activeTab === 'topology'
               ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400 font-bold'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
@@ -195,8 +207,19 @@ export default function SystemBlueprintPage() {
         </button>
 
         <button
-          onClick={() => setActiveTab('layers')}
-          className={`pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap relative ${activeTab === 'layers'
+          onClick={() => handleTabChange('roadmap')}
+          className={`pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap relative cursor-pointer ${activeTab === 'roadmap'
+              ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 font-bold'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
+        >
+          <Compass className="w-4 h-4" />
+          แผนพัฒนาสู่ระดับโลก (SAP / ISA-95)
+        </button>
+
+        <button
+          onClick={() => handleTabChange('layers')}
+          className={`pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap relative cursor-pointer ${activeTab === 'layers'
               ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400 font-bold'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
@@ -206,8 +229,8 @@ export default function SystemBlueprintPage() {
         </button>
 
         <button
-          onClick={() => setActiveTab('pipelines')}
-          className={`pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap relative ${activeTab === 'pipelines'
+          onClick={() => handleTabChange('pipelines')}
+          className={`pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap relative cursor-pointer ${activeTab === 'pipelines'
               ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400 font-bold'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
@@ -217,8 +240,8 @@ export default function SystemBlueprintPage() {
         </button>
 
         <button
-          onClick={() => setActiveTab('catalog')}
-          className={`pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap relative ${activeTab === 'catalog'
+          onClick={() => handleTabChange('catalog')}
+          className={`pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap relative cursor-pointer ${activeTab === 'catalog'
               ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400 font-bold'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
@@ -228,7 +251,8 @@ export default function SystemBlueprintPage() {
         </button>
       </div>
 
-      {/* 4. Filter Toolbar */}
+      {/* 4. Filter Toolbar (hidden in Roadmap tab) */}
+      {activeTab !== 'roadmap' && (
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
         {/* Domain Filter Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
@@ -267,6 +291,10 @@ export default function SystemBlueprintPage() {
           />
         </div>
       </div>
+      )}
+
+      {/* 5. TAB VIEW: World-Class Transformation Roadmap */}
+      {activeTab === 'roadmap' && <WorldClassRoadmapTab />}
 
       {/* 5. TAB VIEW: Topology Canvas */}
       {activeTab === 'topology' && (
