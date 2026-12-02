@@ -510,13 +510,20 @@ function handleCancelLabel(PDO $pdo, array $input, array $currentUser): void {
     $chk->execute([$uuid]);
     $old = $chk->fetch(PDO::FETCH_ASSOC);
     if (!$old) prodJsonError('ไม่พบข้อมูลสติ๊กเกอร์', 404);
+    if ($old['status'] !== 'PENDING') {
+        prodJsonError("สามารถยกเลิกได้เฉพาะสติ๊กเกอร์สถานะ PENDING (สถานะปัจจุบัน: {$old['status']})", 400);
+    }
     if ((int)$old['created_by_user_id'] !== (int)$currentUser['id'] && !hasPermission('manage_production') && !hasRole(['admin', 'creator', 'supervisor'])) {
         prodJsonError('คุณไม่มีสิทธิ์ยกเลิกสติ๊กเกอร์ที่ผู้อื่นสร้าง', 403);
     }
 
     $sp = $pdo->prepare("EXEC dbo.sp_CancelAndRollbackTag @transfer_uuid = ?, @user_id = ?");
     $sp->execute([$uuid, (int)$currentUser['id']]);
+    $spRes = $sp->fetch(PDO::FETCH_ASSOC);
     $sp->closeCursor();
+    if ($spRes && isset($spRes['success']) && (int)$spRes['success'] !== 1) {
+        prodJsonError((string)($spRes['message'] ?? 'ไม่สามารถยกเลิกแท็กได้'), 400);
+    }
 
     writeLog($pdo, 'CANCEL_LABEL', 'LABEL_API', $uuid, $old, ['status' => 'CANCELLED'], 'Cancelled label with rollback');
     prodJsonSuccess(['transfer_uuid' => $uuid], "ยกเลิกแท็ก {$uuid} และคืนเลขรันเรียบร้อยแล้ว");
@@ -536,9 +543,9 @@ function handleCancelBatchLabels(PDO $pdo, array $input, array $currentUser): vo
 
     $pdo->beginTransaction();
     try {
-        // Audit Policy: Soft-cancel instead of Hard DELETE
+        // Audit Policy: Soft-cancel + release transfer_uuid suffix & rollback LOT_SERIALS.last_serial (Legacy parity)
         $auditNote = "\nBatch cancelled by {$currentUser['username']} at " . date('Y-m-d H:i:s');
-        $sql = "UPDATE " . TRANSFER_ORDERS_TABLE . " SET status = 'CANCELLED', notes = ISNULL(notes, '') + ? WHERE status = 'PENDING' AND transfer_uuid LIKE ?";
+        $sql = "UPDATE " . TRANSFER_ORDERS_TABLE . " SET status = 'CANCELLED', transfer_uuid = transfer_uuid + '-C' + CAST(transfer_id AS VARCHAR(20)), notes = ISNULL(notes, '') + ? WHERE status = 'PENDING' AND transfer_uuid LIKE ?";
         $params = [$auditNote, $lotNo . '-%'];
         if (!hasPermission('manage_production') && !hasRole(['admin', 'creator', 'supervisor'])) {
             $sql .= " AND created_by_user_id = ?";
@@ -555,6 +562,17 @@ function handleCancelBatchLabels(PDO $pdo, array $input, array $currentUser): vo
         if ($affected === 0) {
             throw new InvalidArgumentException('ไม่พบสติ๊กเกอร์สถานะ PENDING ในช่วงที่ระบุหรือไม่มีสิทธิ์ยกเลิก');
         }
+
+        // Recalculate LOT_SERIALS.last_serial from remaining non-cancelled tags
+        $pdo->prepare("
+            UPDATE dbo.LOT_SERIALS
+            SET last_serial = ISNULL((
+                SELECT MAX(TRY_CAST(RIGHT(transfer_uuid, CHARINDEX('-', REVERSE(transfer_uuid)) - 1) AS INT))
+                FROM " . TRANSFER_ORDERS_TABLE . "
+                WHERE status != 'CANCELLED' AND transfer_uuid LIKE ?
+            ), 0)
+            WHERE lot_no = ?
+        ")->execute([$lotNo . '-%', $lotNo]);
 
         writeLog($pdo, 'CANCEL_BATCH_LABELS', 'LABEL_API', $lotNo, ['affected' => $affected], ['status' => 'CANCELLED'], 'Batch soft-cancelled pending tags');
         $pdo->commit();
@@ -645,24 +663,63 @@ function handleReverseTransfer(PDO $pdo, array $input, array $currentUser): void
         if (!$order) prodJsonError('ไม่พบแท็กในระบบ', 404);
         if ($order['status'] !== 'COMPLETED') prodJsonError("สามารถ Reverse ได้เฉพาะสถานะ COMPLETED (สถานะปัจจุบัน: {$order['status']})", 400);
 
-        $qty = floor((float)$order['quantity']);
+        // Fetch actual confirmed INTERNAL_TRANSFER transaction to reverse exact confirmed quantity & cost snapshots
+        $txStmt = $pdo->prepare("
+            SELECT TOP 1 *
+            FROM " . TRANSACTIONS_TABLE . " WITH (UPDLOCK)
+            WHERE reference_id = ? AND transaction_type = 'INTERNAL_TRANSFER' AND ISNULL(is_reversed, 0) = 0
+            ORDER BY transaction_id DESC
+        ");
+        $txStmt->execute([$uuid]);
+        $origTx = $txStmt->fetch(PDO::FETCH_ASSOC);
+
+        $qty = $origTx ? abs((float)$origTx['quantity']) : abs((float)$order['quantity']);
+        $fromLoc = $origTx ? (int)$origTx['from_location_id'] : (int)$order['from_location_id'];
+        $toLoc   = $origTx ? (int)$origTx['to_location_id']   : (int)$order['to_location_id'];
+
         $spStock = $pdo->prepare("EXEC " . SP_UPDATE_ONHAND . " @item_id = ?, @location_id = ?, @quantity_to_change = ?");
-        $spStock->execute([(int)$order['item_id'], (int)$order['to_location_id'], -$qty]);
+        $spStock->execute([(int)$order['item_id'], $toLoc, -$qty]);
         $spStock->closeCursor();
-        $spStock->execute([(int)$order['item_id'], (int)$order['from_location_id'], $qty]);
+        $spStock->execute([(int)$order['item_id'], $fromLoc, $qty]);
         $spStock->closeCursor();
 
         $ts = date('Y-m-d H:i:s');
-        $noteUpd = "\nReversed back to PENDING by {$currentUser['username']} at {$ts}";
-        $pdo->prepare("UPDATE " . TRANSFER_ORDERS_TABLE . " SET status = 'PENDING', confirmed_by_user_id = NULL, confirmed_at = NULL, notes = ISNULL(notes, '') + ? WHERE transfer_id = ?")
+        $noteUpd = "\nReversed by {$currentUser['username']} at {$ts}";
+        $pdo->prepare("UPDATE " . TRANSFER_ORDERS_TABLE . " SET status = 'REVERSED', notes = ISNULL(notes, '') + ? WHERE transfer_id = ?")
             ->execute([$noteUpd, (int)$order['transfer_id']]);
 
-        $pdo->prepare("INSERT INTO " . TRANSACTIONS_TABLE . " (parameter_id, quantity, transaction_type, transaction_timestamp, from_location_id, to_location_id, reference_id, created_by_user_id, notes) VALUES (?, ?, 'TRANSFER_REVERSAL', ?, ?, ?, ?, ?, ?)")
-            ->execute([(int)$order['item_id'], $qty, $ts, (int)$order['to_location_id'], (int)$order['from_location_id'], $uuid, (int)$currentUser['id'], 'Reverse completed tag']);
+        if ($origTx) {
+            $pdo->prepare("UPDATE " . TRANSACTIONS_TABLE . " SET is_reversed = 1, reversed_by_user_id = ?, reversed_at = ?, reversal_reason = 'Reversed transfer tag' WHERE transaction_id = ?")
+                ->execute([(int)$currentUser['id'], $ts, (int)$origTx['transaction_id']]);
+        }
 
-        writeLog($pdo, 'REVERSE_TRANSFER', 'LABEL_API', $uuid, ['status' => 'COMPLETED'], ['status' => 'PENDING'], 'Reversed tag transfer');
+        $pdo->prepare("
+            INSERT INTO " . TRANSACTIONS_TABLE . " (
+                parameter_id, quantity, transaction_type, stock_type, transaction_timestamp,
+                from_location_id, to_location_id, reference_id, created_by_user_id, notes,
+                reversal_of_tx_id, std_price_snapshot, std_cost_mat_snapshot, std_cost_dl_snapshot,
+                std_cost_oh_snapshot, std_cost_oh_machine_snapshot, std_cost_oh_util_snapshot,
+                std_cost_oh_indirect_snapshot, std_cost_oh_staff_snapshot, std_cost_oh_acc_snapshot, std_cost_oh_other_snapshot
+            ) VALUES (?, ?, 'REVERSAL_TRANSFER', 'UNRESTRICTED', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ")->execute([
+            (int)$order['item_id'], -$qty, $ts,
+            $fromLoc, $toLoc, $uuid, (int)$currentUser['id'], 'Reverse completed tag',
+            $origTx ? (int)$origTx['transaction_id'] : null,
+            $origTx['std_price_snapshot'] ?? null,
+            $origTx['std_cost_mat_snapshot'] ?? null,
+            $origTx['std_cost_dl_snapshot'] ?? null,
+            $origTx['std_cost_oh_snapshot'] ?? null,
+            $origTx['std_cost_oh_machine_snapshot'] ?? null,
+            $origTx['std_cost_oh_util_snapshot'] ?? null,
+            $origTx['std_cost_oh_indirect_snapshot'] ?? null,
+            $origTx['std_cost_oh_staff_snapshot'] ?? null,
+            $origTx['std_cost_oh_acc_snapshot'] ?? null,
+            $origTx['std_cost_oh_other_snapshot'] ?? null,
+        ]);
+
+        writeLog($pdo, 'REVERSE_TRANSFER', 'LABEL_API', $uuid, ['status' => 'COMPLETED', 'qty' => $qty], ['status' => 'REVERSED'], 'Reversed tag transfer');
         $pdo->commit();
-        prodJsonSuccess(['transfer_uuid' => $uuid], "ตีกลับแท็ก {$uuid} เป็น PENDING เรียบร้อยแล้ว");
+        prodJsonSuccess(['transfer_uuid' => $uuid, 'reversed_qty' => $qty], "กลับรายการแท็ก {$uuid} จำนวน {$qty} เรียบร้อยแล้ว");
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
@@ -682,6 +739,7 @@ function handleExecuteScanSale(PDO $pdo, array $input, array $currentUser): void
         if (!$order) prodJsonError('ไม่พบแท็กสินค้านี้ในระบบ', 404);
         if ($order['status'] === 'PENDING') prodJsonError('สินค้าชิ้นนี้ยังไม่ได้รับเข้าคลัง (สถานะ PENDING)', 400);
         if (in_array($order['status'], ['SHIPPED', 'SOLD'], true)) prodJsonError('แท็กนี้ถูกสแกนตัดขายไปแล้ว', 400);
+        if ($order['status'] !== 'COMPLETED') prodJsonError("ไม่สามารถตัดขายแท็กสถานะ {$order['status']} ได้ (ต้องเป็น COMPLETED เท่านั้น)", 400);
 
         $qty = floor((float)$order['quantity']);
         $fgLoc = (int)$order['to_location_id'];

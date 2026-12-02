@@ -7,7 +7,10 @@ export default function ZoneHealthModal({ isOpen, onClose, healthData, loading }
 
   const summary = healthData?.overall || {};
   const zones = healthData?.zones || [];
-  const cycleLabel = healthData?.cycle_label || 'รอบการตรวจนับปัจจุบัน';
+  const cycleLabel = summary.cycle_label || healthData?.cycle_label || 'รอบการตรวจนับปัจจุบัน';
+  const totalLocs = Number(summary.total_locations || 0);
+  const auditedLocs = Number(summary.audited_locations || 0);
+  const coveragePct = totalLocs > 0 ? (auditedLocs / totalLocs) * 100 : null;
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-fadeIn overflow-y-auto">
@@ -54,10 +57,10 @@ export default function ZoneHealthModal({ isOpen, onClose, healthData, loading }
                     <ShieldCheck className="w-4 h-4 text-emerald-600" />
                   </div>
                   <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300">
-                    {summary.item_ira !== undefined ? `${Number(summary.item_ira).toFixed(2)}%` : '-'}
+                    {summary.ira_item_pct !== undefined && summary.ira_item_pct !== null ? `${Number(summary.ira_item_pct).toFixed(2)}%` : '-'}
                   </div>
                   <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400/70 mt-1">
-                    ความแม่นยำรายชิ้น ({summary.accurate_items || 0} / {summary.total_counted_items || 0} รายการตรงเป๊ะ)
+                    ความแม่นยำรายชิ้น ({summary.accurate_pallets || 0} / {summary.counted_pallets || 0} รายการตรงเป๊ะ)
                   </p>
                 </div>
 
@@ -69,7 +72,7 @@ export default function ZoneHealthModal({ isOpen, onClose, healthData, loading }
                     <TrendingUp className="w-4 h-4 text-blue-600" />
                   </div>
                   <div className="text-2xl font-black text-blue-700 dark:text-blue-300">
-                    {summary.value_ira !== undefined ? `${Number(summary.value_ira).toFixed(2)}%` : '-'}
+                    {summary.ira_value_pct !== undefined && summary.ira_value_pct !== null ? `${Number(summary.ira_value_pct).toFixed(2)}%` : '-'}
                   </div>
                   <p className="text-[11px] text-blue-600/80 dark:text-blue-400/70 mt-1">
                     ความแม่นยำถ่วงน้ำหนักมูลค่าสต็อก
@@ -84,10 +87,10 @@ export default function ZoneHealthModal({ isOpen, onClose, healthData, loading }
                     <BarChart3 className="w-4 h-4 text-purple-600" />
                   </div>
                   <div className="text-2xl font-black text-purple-700 dark:text-purple-300">
-                    {summary.coverage_pct !== undefined ? `${Number(summary.coverage_pct).toFixed(1)}%` : '-'}
+                    {coveragePct !== null ? `${coveragePct.toFixed(1)}%` : '-'}
                   </div>
                   <p className="text-[11px] text-purple-600/80 dark:text-purple-400/70 mt-1">
-                    ตรวจแล้ว {summary.counted_locations || 0} จาก {summary.total_locations || 0} คลัง
+                    ตรวจแล้ว {auditedLocs} จาก {totalLocs} คลัง
                   </p>
                 </div>
               </div>
@@ -140,21 +143,21 @@ export default function ZoneHealthModal({ isOpen, onClose, healthData, loading }
                                   </span>
                                 </td>
                                 <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-700 dark:text-slate-300">
-                                  {z.item_ira !== undefined ? `${Number(z.item_ira).toFixed(1)}%` : '-'}
+                                  {z.ira_item_pct !== undefined && z.ira_item_pct !== null ? `${Number(z.ira_item_pct).toFixed(1)}%` : '-'}
                                 </td>
                                 <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-700 dark:text-slate-300">
-                                  {z.value_ira !== undefined ? `${Number(z.value_ira).toFixed(1)}%` : '-'}
+                                  {z.ira_value_pct !== undefined && z.ira_value_pct !== null ? `${Number(z.ira_value_pct).toFixed(1)}%` : '-'}
                                 </td>
                                 <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-400">
-                                  {z.counted_locations || 0} / {z.total_locations || 0}
+                                  {z.locations_audited || 0} / {z.total_locations || 0}
                                 </td>
                                 <td className={`py-2.5 px-3 text-right font-mono ${
-                                  (z.net_variance_val || 0) < 0 ? 'text-red-600 font-bold' : (z.net_variance_val || 0) > 0 ? 'text-blue-600 font-bold' : 'text-slate-500'
+                                  (z.total_variance_value || 0) < 0 ? 'text-red-600 font-bold' : (z.total_variance_value || 0) > 0 ? 'text-blue-600 font-bold' : 'text-slate-500'
                                 }`}>
-                                  ฿{Number(z.net_variance_val || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  ฿{Number(z.total_variance_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </td>
                                 <td className="py-2.5 px-4 text-xs text-slate-500 dark:text-slate-400">
-                                  {z.guidance || 'คงมาตรฐานการจัดเก็บต่อเนื่อง'}
+                                  {z.grade_text || 'รอการตรวจนับ'}
                                 </td>
                               </tr>
                             );

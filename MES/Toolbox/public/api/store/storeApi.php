@@ -1055,10 +1055,13 @@ try {
             }
 
             $locFilter = "";
+            $topLocFilter = "";
             if ($location_id !== 'ALL' && $location_id !== '') {
                 $locFilter = "AND o.location_id = " . (int)$location_id;
+                $topLocFilter = "AND o2.location_id = " . (int)$location_id;
             } else if ($location_type !== 'ALL' && $location_type !== '') {
                 $locFilter = "AND EXISTS (SELECT 1 FROM dbo.LOCATIONS loc WITH (NOLOCK) WHERE loc.location_id = o.location_id AND loc.location_type = " . $pdo->quote($location_type) . ")";
+                $topLocFilter = "AND loc.location_type = " . $pdo->quote($location_type);
             }
             
             $whereClause = implode(" AND ", $conditions);
@@ -1138,7 +1141,7 @@ try {
                     SELECT TOP 1 loc.location_name, loc.zone_name 
                     FROM dbo.INVENTORY_ONHAND o2 WITH (NOLOCK) 
                     JOIN dbo.LOCATIONS loc WITH (NOLOCK) ON o2.location_id = loc.location_id 
-                    WHERE o2.parameter_id = i.item_id AND o2.quantity > 0 AND ISNULL(o2.stock_type, 'UNRESTRICTED') = 'UNRESTRICTED' 
+                    WHERE o2.parameter_id = i.item_id AND o2.quantity > 0 AND ISNULL(o2.stock_type, 'UNRESTRICTED') = 'UNRESTRICTED' $topLocFilter
                     ORDER BY o2.quantity DESC
                 ) TopLoc
                 $whereSQL

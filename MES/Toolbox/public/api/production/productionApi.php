@@ -346,6 +346,12 @@ function handleExecuteProduction(PDO $pdo, array $input, array $currentUser): vo
                 }
             }
 
+            if ($jobId !== null && $jobId > 0) {
+                $col = $entry['type'] === 'FG' ? 'actual_qty' : ($entry['type'] === 'HOLD' ? 'hold_qty' : 'scrap_qty');
+                $pdo->prepare("UPDATE dbo.PRODUCTION_JOBS SET {$col} = ISNULL({$col}, 0) + ? WHERE job_id = ?")
+                    ->execute([$entry['qty'], $jobId]);
+            }
+
             if ($entry['type'] === 'SCRAP') {
                 $reqNote = 'Replacement: ' . ($scrapReason !== '' ? $scrapReason : 'Scrap');
                 $createdReqs = buildScrapRequisition($pdo, $itemId, $entry['qty'], $locationId, (int)$currentUser['id'], $reqNote, $txnId ?: null);
@@ -497,12 +503,14 @@ function buildTransactionWhereClause(string $action, array $input, array &$param
     }
 
     if (!empty($input['start_date'])) {
-        $conditions[] = "CAST(t.transaction_timestamp AS DATE) >= ?";
-        $params[] = parseDateOrDefault($input['start_date']);
+        $startDay = parseDateOrDefault($input['start_date']);
+        $conditions[] = "t.transaction_timestamp >= ?";
+        $params[] = $startDay . ' 08:00:00';
     }
     if (!empty($input['end_date'])) {
-        $conditions[] = "CAST(t.transaction_timestamp AS DATE) <= ?";
-        $params[] = parseDateOrDefault($input['end_date']);
+        $endDay = parseDateOrDefault($input['end_date']);
+        $conditions[] = "t.transaction_timestamp < ?";
+        $params[] = date('Y-m-d', strtotime($endDay . ' +1 day')) . ' 08:00:00';
     }
     if (!empty($input['location_id']) && $input['location_id'] !== 'ALL') {
         $locId = (int)$input['location_id'];
@@ -1048,7 +1056,8 @@ function handleGetWipReportByLot(PDO $pdo, array $input): void {
         LEFT JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON t.to_location_id = l.location_id
         WHERE t.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP')
           AND " . SQL_ACTIVE_TXN_FILTER . "
-          AND CAST(t.transaction_timestamp AS DATE) BETWEEN ? AND ?
+          AND t.transaction_timestamp >= DATEADD(HOUR, 8, CAST(? AS DATETIME))
+          AND t.transaction_timestamp < DATEADD(HOUR, 8, DATEADD(DAY, 1, CAST(? AS DATETIME)))
           {$locFilter}
           {$searchFilter}
         GROUP BY COALESCE(NULLIF(t.reference_id, ''), '-'), i.item_id, i.sap_no, i.part_no, i.part_description, l.location_name
@@ -1090,7 +1099,8 @@ function handleGetProductionVarianceReport(PDO $pdo, array $input): void {
             FROM " . TRANSACTIONS_TABLE . " t WITH (NOLOCK)
             WHERE t.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP')
               AND " . SQL_ACTIVE_TXN_FILTER . "
-              AND CAST(t.transaction_timestamp AS DATE) BETWEEN ? AND ?
+              AND t.transaction_timestamp >= DATEADD(HOUR, 8, CAST(? AS DATETIME))
+              AND t.transaction_timestamp < DATEADD(HOUR, 8, DATEADD(DAY, 1, CAST(? AS DATETIME)))
             GROUP BY t.parameter_id
         )
         SELECT TOP 500
@@ -1129,7 +1139,8 @@ function handleGetVarianceDetails(PDO $pdo, array $input): void {
         WHERE t.parameter_id = ?
           AND t.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP')
           AND " . SQL_ACTIVE_TXN_FILTER . "
-          AND CAST(t.transaction_timestamp AS DATE) BETWEEN ? AND ?
+          AND t.transaction_timestamp >= DATEADD(HOUR, 8, CAST(? AS DATETIME))
+          AND t.transaction_timestamp < DATEADD(HOUR, 8, DATEADD(DAY, 1, CAST(? AS DATETIME)))
         ORDER BY t.transaction_timestamp DESC
     ");
     $stmt->execute([$itemId, $startDate, $endDate]);
@@ -1146,6 +1157,8 @@ function handleGetStockInventoryReport(PDO $pdo, array $input): void {
     if (!empty($input['location_id']) && $input['location_id'] !== 'ALL') {
         $conditions[] = "oh.location_id = ?";
         $params[] = (int)$input['location_id'];
+    } else {
+        $conditions[] = "(l.location_type IS NULL OR l.location_type != 'SHIPPING')";
     }
     if (!empty($input['material_type']) && $input['material_type'] !== 'ALL') {
         $conditions[] = "i.material_type = ?";
@@ -1165,6 +1178,7 @@ function handleGetStockInventoryReport(PDO $pdo, array $input): void {
         SELECT COUNT(DISTINCT i.item_id)
         FROM " . ITEMS_TABLE . " i WITH (NOLOCK)
         LEFT JOIN " . ONHAND_TABLE . " oh WITH (NOLOCK) ON i.item_id = oh.parameter_id
+        LEFT JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON oh.location_id = l.location_id
         {$whereSql}
     ";
     $countStmt = $pdo->prepare($countSql);
@@ -1173,7 +1187,7 @@ function handleGetStockInventoryReport(PDO $pdo, array $input): void {
 
     $canViewCost = canViewProductionCosts();
     $costCols = $canViewCost
-        ? ', i.Cost_Total, (ISNULL(SUM(oh.quantity), 0) * ISNULL(i.Cost_Total, 0)) AS total_value'
+        ? ", i.Cost_Total, (ISNULL(SUM(CASE WHEN ISNULL(oh.stock_type, 'UNRESTRICTED') = 'UNRESTRICTED' THEN oh.quantity ELSE 0 END), 0) * ISNULL(i.Cost_Total, 0)) AS total_value"
         : '';
     $costGroupBy = $canViewCost ? ', i.Cost_Total' : '';
 
@@ -1185,6 +1199,7 @@ function handleGetStockInventoryReport(PDO $pdo, array $input): void {
             ISNULL(SUM(CASE WHEN oh.stock_type = 'BLOCKED_SCRAP' THEN oh.quantity ELSE 0 END), 0) AS total_blocked_scrap
         FROM " . ITEMS_TABLE . " i WITH (NOLOCK)
         LEFT JOIN " . ONHAND_TABLE . " oh WITH (NOLOCK) ON i.item_id = oh.parameter_id
+        LEFT JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON oh.location_id = l.location_id
         {$whereSql}
         GROUP BY i.item_id, i.sap_no, i.part_no, i.part_description, i.material_type, i.min_stock, i.max_stock{$costGroupBy}
         ORDER BY i.sap_no ASC
@@ -1217,6 +1232,8 @@ function handleGetStockDetailsByItem(PDO $pdo, array $input): void {
         FROM " . ONHAND_TABLE . " oh WITH (NOLOCK)
         JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON oh.location_id = l.location_id
         WHERE oh.parameter_id = ?
+          AND (l.location_type IS NULL OR l.location_type != 'SHIPPING')
+          AND oh.quantity <> 0
         ORDER BY l.location_name ASC, oh.stock_type ASC
     ");
     $stmt->execute([$itemId]);
@@ -1245,7 +1262,7 @@ function handleAdjustSingleStock(PDO $pdo, array $input, array $currentUser): vo
 
     $pdo->beginTransaction();
     try {
-        $currStmt = $pdo->prepare("SELECT ISNULL(quantity, 0) FROM " . ONHAND_TABLE . " WITH (UPDLOCK, HOLDLOCK) WHERE parameter_id = ? AND location_id = ? AND stock_type = ?");
+        $currStmt = $pdo->prepare("SELECT ISNULL(SUM(quantity), 0) FROM " . ONHAND_TABLE . " WITH (UPDLOCK, HOLDLOCK) WHERE parameter_id = ? AND location_id = ? AND ISNULL(stock_type, 'UNRESTRICTED') = ?");
         $currStmt->execute([$itemId, $locationId, $stockType]);
         $oldQty = (float)($currStmt->fetchColumn() ?: 0);
         $diff = round($newQty - $oldQty, 3);
@@ -1276,7 +1293,7 @@ function handleGetStockOnhand(PDO $pdo, array $input): void {
     $itemId = parsePositiveInt($input['item_id'] ?? 0, 'Item ID');
     $locationId = parsePositiveInt($input['location_id'] ?? 0, 'Location ID');
     $stockType = strtoupper(trim((string)($input['stock_type'] ?? 'UNRESTRICTED')));
-    $stmt = $pdo->prepare("SELECT ISNULL(quantity, 0) FROM " . ONHAND_TABLE . " WITH (NOLOCK) WHERE parameter_id = ? AND location_id = ? AND stock_type = ?");
+    $stmt = $pdo->prepare("SELECT ISNULL(SUM(quantity), 0) FROM " . ONHAND_TABLE . " WITH (NOLOCK) WHERE parameter_id = ? AND location_id = ? AND ISNULL(stock_type, 'UNRESTRICTED') = ?");
     $stmt->execute([$itemId, $locationId, $stockType]);
     prodJsonSuccess(['quantity' => (float)($stmt->fetchColumn() ?: 0), 'stock_type' => $stockType], 'Loaded stock onhand');
 }
@@ -1308,7 +1325,8 @@ function handleGetEmployeeDailySummary(PDO $pdo, array $input): void {
         LEFT JOIN dbo.MANPOWER_EMPLOYEES me WITH (NOLOCK) ON u.emp_id = me.emp_id
         WHERE t.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP')
           AND " . SQL_ACTIVE_TXN_FILTER . "
-          AND CAST(t.transaction_timestamp AS DATE) BETWEEN ? AND ?
+          AND t.transaction_timestamp >= DATEADD(HOUR, 8, CAST(? AS DATETIME))
+          AND t.transaction_timestamp < DATEADD(HOUR, 8, DATEADD(DAY, 1, CAST(? AS DATETIME)))
           {$locSql}
         GROUP BY u.id, u.username, COALESCE(NULLIF(me.name_th, ''), NULLIF(u.fullname, ''), u.username), COALESCE(NULLIF(u.emp_id, ''), stu.emp_id, '-'), COALESCE(u.team_group, '-')
         ORDER BY weighted_fg DESC

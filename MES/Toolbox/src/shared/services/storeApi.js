@@ -11,6 +11,8 @@ export const storeApi = {
     limit = 100,
     search = '',
     materialType = 'ALL',
+    category = 'ALL',
+    locationType = 'STORE',
     locationId = 'ALL',
     hideZero = false,
     sort = 'DEFAULT'
@@ -21,6 +23,8 @@ export const storeApi = {
       limit,
       search,
       material_type: materialType,
+      category,
+      location_type: locationType,
       location_id: locationId,
       hide_zero: hideZero ? 'true' : 'false',
       sort
@@ -149,10 +153,13 @@ export const storeApi = {
    * Update location zones (Batch Assignment)
    */
   updateLocationZones: async (locationIds, zoneName) => {
+    const mappings = (locationIds || []).map((id) => ({
+      location_id: id,
+      zone_name: zoneName
+    }));
     return await apiPost(BASE_URL, {
       action: 'update_location_zones',
-      location_ids: locationIds,
-      zone_name: zoneName
+      mappings
     });
   },
 

@@ -84,17 +84,12 @@ export default function RmReceivingTab() {
     storeApi.getLocationZones()
       .then(res => {
         if (res && res.success) {
-          // Flatten locations
-          const locs = [];
-          (res.data || []).forEach(zone => {
-            (zone.locations || []).forEach(l => {
-              locs.push({
-                location_id: l.location_id,
-                location_name: l.location_name,
-                zone_name: zone.zone_name
-              });
-            });
-          });
+          const rawLocs = Array.isArray(res.locations) ? res.locations : [];
+          const locs = rawLocs.map(l => ({
+            location_id: l.location_id,
+            location_name: l.location_name,
+            zone_name: l.zone_name || '-'
+          }));
           setLocations(locs);
           if (locs.length > 0) setSelectedLocationId(String(locs[0].location_id));
         }

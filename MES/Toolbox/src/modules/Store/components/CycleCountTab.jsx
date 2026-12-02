@@ -167,7 +167,7 @@ export default function CycleCountTab({ onNavigateTab }) {
                 ดัชนีความแม่นยำสต็อก (IRA)
               </h2>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                พฤศจิกายน 2569
+                {overall.cycle_label || 'รอบการตรวจนับปัจจุบัน'}
               </span>
             </div>
           </div>
@@ -210,8 +210,8 @@ export default function CycleCountTab({ onNavigateTab }) {
               <Award className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0 flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
-              <span>IRA {overall.item_ira !== undefined ? `${Number(overall.item_ira).toFixed(1)}%` : '98.5%'}</span>
-              <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200 font-bold">A+</span>
+              <span>IRA {overall.ira_item_pct !== undefined && overall.ira_item_pct !== null ? `${Number(overall.ira_item_pct).toFixed(1)}%` : '-'}</span>
+              <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200 font-bold">{overall.grade || 'N/A'}</span>
               <span className="text-slate-300">·</span>
               <span className="text-[11px] text-blue-600 font-mono font-bold">{completedLocationsCount}/{totalLocationsCount}</span>
             </div>
@@ -256,10 +256,10 @@ export default function CycleCountTab({ onNavigateTab }) {
               </span>
               <div className="flex items-baseline gap-1.5 mt-0.5">
                 <span className="font-mono font-black text-xl sm:text-2xl text-slate-900 dark:text-slate-100">
-                  {overall.item_ira !== undefined ? `${Number(overall.item_ira).toFixed(1)}%` : '98.5%'}
+                  {overall.ira_item_pct !== undefined && overall.ira_item_pct !== null ? `${Number(overall.ira_item_pct).toFixed(1)}%` : '-'}
                 </span>
                 <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                  เกรด A+
+                  {overall.grade ? `เกรด ${overall.grade}` : 'ยังไม่ตรวจ'}
                 </span>
               </div>
               <span className="text-[10px] text-slate-400">เกณฑ์เป้าหมาย ≥ 95.0%</span>
@@ -277,10 +277,10 @@ export default function CycleCountTab({ onNavigateTab }) {
               </span>
               <div className="flex items-baseline gap-1.5 mt-0.5">
                 <span className="font-mono font-black text-xl sm:text-2xl text-emerald-600 dark:text-emerald-400">
-                  {overall.value_ira !== undefined ? `${Number(overall.value_ira).toFixed(1)}%` : '99.2%'}
+                  {overall.ira_value_pct !== undefined && overall.ira_value_pct !== null ? `${Number(overall.ira_value_pct).toFixed(1)}%` : '-'}
                 </span>
                 <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">
-                  คงที่
+                  {overall.grade_text || 'รอตรวจนับ'}
                 </span>
               </div>
               <span className="text-[10px] text-slate-400">ยอดเงินตรงกับระบบบัญชี SAP</span>

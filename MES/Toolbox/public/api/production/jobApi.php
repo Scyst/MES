@@ -210,7 +210,7 @@ function handleGetAllJobs(PDO $pdo, array $input): void {
 
 function generateNextJobNumber(PDO $pdo): string {
     $prefix = 'JOB-' . date('ym') . '-';
-    $stmt = $pdo->prepare("SELECT TOP 1 job_no FROM dbo.PRODUCTION_JOBS WITH (NOLOCK) WHERE job_no LIKE ? ORDER BY job_no DESC");
+    $stmt = $pdo->prepare("SELECT TOP 1 job_no FROM dbo.PRODUCTION_JOBS WITH (UPDLOCK, HOLDLOCK) WHERE job_no LIKE ? AND LEN(job_no) = 13 ORDER BY job_no DESC");
     $stmt->execute([$prefix . '%']);
     $lastNo = (string)($stmt->fetchColumn() ?: '');
     $seq = 1;
@@ -240,7 +240,7 @@ function handleCreateJob(PDO $pdo, array $input, array $currentUser): void {
     $pdo->beginTransaction();
     try {
         $jobNo = generateNextJobNumber($pdo);
-        $maxOrderStmt = $pdo->prepare("SELECT ISNULL(MAX(queue_order), 0) FROM dbo.PRODUCTION_JOBS WITH (UPDLOCK) WHERE location_id = ? AND status IN ('PENDING', 'RUNNING', 'PAUSED')");
+        $maxOrderStmt = $pdo->prepare("SELECT ISNULL(MAX(queue_order), 0) FROM dbo.PRODUCTION_JOBS WITH (UPDLOCK) WHERE location_id = ? AND status IN ('PENDING', 'RUNNING', 'PAUSED') AND queue_order < 900");
         $maxOrderStmt->execute([$locationId]);
         $nextOrder = (int)$maxOrderStmt->fetchColumn() + 1;
 

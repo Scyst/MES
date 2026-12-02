@@ -4,8 +4,6 @@ import { X, Layers, CheckSquare, Square, Save, Search, Check } from 'lucide-reac
 import { storeApi } from '../../../shared/services/storeApi';
 
 export default function ZoneSettingsModal({ isOpen, onClose, locations, zones, onSaved }) {
-  if (!isOpen) return null;
-
   const [selectedLocationIds, setSelectedLocationIds] = useState([]);
   const [targetZoneName, setTargetZoneName] = useState('');
   const [newZoneInput, setNewZoneInput] = useState('');
@@ -14,6 +12,8 @@ export default function ZoneSettingsModal({ isOpen, onClose, locations, zones, o
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  if (!isOpen) return null;
 
   const filteredLocations = locations.filter((loc) => {
     const matchSearch = (loc.location_name || '').toLowerCase().includes(search.toLowerCase());

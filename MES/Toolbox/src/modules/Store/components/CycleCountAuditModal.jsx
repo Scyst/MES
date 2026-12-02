@@ -104,12 +104,12 @@ export default function CycleCountAuditModal({ isOpen, onClose, locations = [] }
   // Print Official ISO 9001 / IATF 16949 Certificate in a dedicated print window
   const handlePrintOfficialCertificate = () => {
     const ov = healthOverall || {};
-    const itemIra = Number(ov.item_ira ?? 100).toFixed(2);
-    const valIra = Number(ov.value_ira ?? 100).toFixed(2);
-    const grade = ov.grade || 'A';
-    const totalAudited = Number(ov.total_audited_items || summary.total_records || 0).toLocaleString();
-    const exactMatch = Number(ov.exact_match_items || 0).toLocaleString();
-    const netDiffVal = Number(ov.net_variance_value ?? summary.net_diff_value ?? 0);
+    const itemIra = ov.ira_item_pct !== undefined && ov.ira_item_pct !== null ? Number(ov.ira_item_pct).toFixed(2) : 'N/A';
+    const valIra = ov.ira_value_pct !== undefined && ov.ira_value_pct !== null ? Number(ov.ira_value_pct).toFixed(2) : 'N/A';
+    const grade = ov.grade || 'N/A';
+    const totalAudited = Number(ov.counted_pallets ?? summary.total_records ?? 0).toLocaleString();
+    const exactMatch = Number(ov.accurate_pallets ?? 0).toLocaleString();
+    const netDiffVal = Number(ov.total_variance_value ?? summary.net_diff_value ?? 0);
 
     const html = `
       <!DOCTYPE html>

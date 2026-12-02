@@ -154,7 +154,7 @@ export default function OeeDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate, line, model, machine, team]);
+  }, [startDate, endDate, line, model, machine, team, viewMode]);
 
   useEffect(() => {
     loadOeeAll();
@@ -198,13 +198,26 @@ export default function OeeDashboardPage() {
     });
   }, [stopGroupBy, startDate, endDate, line, model, machine, team]);
 
+  const lastWorkingDateRef = useRef(getWorkingShiftDate());
   useEffect(() => {
-    const timer = setInterval(loadOeeAll, 60000);
+    const timer = setInterval(() => {
+      const currentShiftDate = getWorkingShiftDate();
+      if (currentShiftDate !== lastWorkingDateRef.current) {
+        const prevShiftDate = lastWorkingDateRef.current;
+        lastWorkingDateRef.current = currentShiftDate;
+        if (startDate === prevShiftDate && endDate === prevShiftDate) {
+          setStartDate(currentShiftDate);
+          setEndDate(currentShiftDate);
+          return;
+        }
+      }
+      loadOeeAll();
+    }, 60000);
     return () => clearInterval(timer);
-  }, [loadOeeAll]);
+  }, [loadOeeAll, startDate, endDate]);
 
   const normalizedTrend = useMemo(() => (trendData || []).map((r) => ({
-    label: r.hour || r.Hour || r.date || r.Date || r.time_label || '-',
+    label: r.Hour || r.hour || r.Time || r.time || r.Period || r.date || r.Date || r.HourInterval || r.HourRange || r.time_label || '-',
     oee: Number(r.OEE ?? r.oee ?? 0),
     availability: Number(r.Availability ?? r.availability ?? 0),
     performance: Number(r.Performance ?? r.performance ?? 0),

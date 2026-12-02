@@ -20,11 +20,11 @@ try {
             $empIdFilter = trim((string)($input['emp_id'] ?? ''));
             $hcGroup = trim((string)($input['hcGroup'] ?? 'ALL'));
 
-            $whereParts = ["L.log_date BETWEEN ? AND ?"];
+            $whereParts = ["C.calendar_date BETWEEN ? AND ?", "E.is_active = 1"];
             $params = [$startDate, $endDate];
 
             if ($empIdFilter !== '') {
-                $whereParts[] = 'L.emp_id = ?';
+                $whereParts[] = 'E.emp_id = ?';
                 $params[] = $empIdFilter;
             }
             if ($hcGroup !== 'ALL' && $hcGroup !== '' && $hcGroup !== 'undefined' && $hcGroup !== 'null') {
@@ -38,19 +38,25 @@ try {
                     E.emp_id,
                     E.name_th,
                     E.line,
-                    E.team_group,
-                    SUM(CASE WHEN ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') THEN 1 ELSE 0 END) AS total_working_days,
+                    ISNULL(TS.hc_group, E.team_group) AS team_group,
+                    SUM(CASE WHEN ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') AND DATENAME(dw, C.calendar_date) != 'Sunday' THEN 1 ELSE 0 END) AS total_working_days,
                     SUM(CASE WHEN L.status = 'PRESENT' THEN 1 ELSE 0 END) AS count_present,
                     SUM(CASE WHEN L.status = 'LATE' THEN 1 ELSE 0 END) AS count_late,
-                    SUM(CASE WHEN L.status = 'ABSENT' AND ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') THEN 1 ELSE 0 END) AS count_absent,
+                    SUM(CASE
+                        WHEN ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') AND DATENAME(dw, C.calendar_date) != 'Sunday'
+                             AND (L.status = 'ABSENT' OR (L.log_id IS NULL AND C.calendar_date < CAST(GETDATE() AS DATE)))
+                        THEN 1 ELSE 0 END) AS count_absent,
                     SUM(CASE WHEN L.status = 'SICK' THEN 1 ELSE 0 END) AS count_sick,
                     SUM(CASE WHEN L.status = 'BUSINESS' THEN 1 ELSE 0 END) AS count_business,
                     SUM(CASE WHEN L.status = 'VACATION' THEN 1 ELSE 0 END) AS count_vacation
-                FROM dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK)
-                JOIN dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK) ON L.emp_id = E.emp_id
-                LEFT JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK) ON L.log_date = C.calendar_date
+                FROM dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK)
+                JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK)
+                  ON (E.start_date IS NULL OR C.calendar_date >= E.start_date)
+                 AND (E.resign_date IS NULL OR C.calendar_date <= E.resign_date)
+                LEFT JOIN dbo.MANPOWER_TEAM_SETTINGS TS WITH (NOLOCK) ON E.department_api = TS.department_api
+                LEFT JOIN dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK) ON L.emp_id = E.emp_id AND L.log_date = C.calendar_date
                 WHERE {$whereSql}
-                GROUP BY E.emp_id, E.name_th, E.line, E.team_group
+                GROUP BY E.emp_id, E.name_th, E.line, ISNULL(TS.hc_group, E.team_group)
                 ORDER BY E.line ASC, E.name_th ASC
             ";
             $stmt = $pdo->prepare($sql);
@@ -63,7 +69,7 @@ try {
             $startDate = parseMpDate($input['startDate'] ?? null, $date, 'วันเริ่มต้น');
             $endDate = parseMpDate($input['endDate'] ?? null, $startDate, 'วันสิ้นสุด');
             $line = trim((string)($input['line'] ?? 'ALL'));
-            $hcGroup = trim((string)($input['hcGroup'] ?? 'TEAM 1'));
+            $hcGroup = trim((string)($input['hcGroup'] ?? 'ALL'));
             $shift = trim((string)($input['shift'] ?? 'ALL'));
             $type = trim((string)($input['type'] ?? 'ALL'));
             $status = strtoupper(trim((string)($input['status'] ?? 'ALL')));
@@ -186,7 +192,7 @@ try {
                                 ELSE 0 END
                             WHEN ISNULL(CM.rate_type, 'DAILY') = 'DAILY' AND L.status IN ('PRESENT', 'LATE') THEN
                                 CASE WHEN Cal.day_type IN ('SUNDAY', 'HOLIDAY') THEN 0 ELSE ISNULL(CM.hourly_rate, 0) END
-                            WHEN ISNULL(CM.rate_type, 'DAILY') = 'DAILY' AND L.status IN ('SICK', 'VACATION') THEN
+                            WHEN ISNULL(CM.rate_type, 'DAILY') = 'DAILY' AND L.status IN ('SICK', 'VACATION', 'BUSINESS') THEN
                                 ISNULL(CM.hourly_rate, 0)
                             ELSE 0
                         END
@@ -194,8 +200,8 @@ try {
                     CAST(
                         CASE
                             WHEN CM.rate_type LIKE 'MONTHLY%' AND L.status IN ('PRESENT', 'LATE') THEN
-                                (CASE WHEN Cal.day_type IN ('SUNDAY', 'HOLIDAY') THEN (Rate.Hourly_Base * 8.0 * (ISNULL(Cal.work_rate_holiday, 1.0) - 1.0)) ELSE 0 END)
-                                + (ISNULL(FinalOT.ot_hours, 0) * Rate.Hourly_Base * ISNULL(Cal.ot_rate_holiday, 1.5))
+                                (CASE WHEN CM.rate_type != 'MONTHLY_NO_OT' AND Cal.day_type IN ('SUNDAY', 'HOLIDAY') THEN (Rate.Hourly_Base * 8.0 * (ISNULL(Cal.work_rate_holiday, 1.0) - 1.0)) ELSE 0 END)
+                                + (ISNULL(FinalOT.ot_hours, 0) * Rate.Hourly_Base * Rate.OT_Multiplier)
                             WHEN ISNULL(CM.rate_type, 'DAILY') = 'DAILY' AND L.status IN ('PRESENT', 'LATE') THEN
                                 (ISNULL(CM.hourly_rate, 0) * (ISNULL(Cal.work_rate_holiday, 1.0) - CASE WHEN Cal.day_type IN ('SUNDAY', 'HOLIDAY') THEN 0 ELSE 1 END))
                                 + (ISNULL(FinalOT.ot_hours, 0) * Rate.Hourly_Base * Rate.OT_Multiplier)
@@ -234,7 +240,11 @@ try {
                     SELECT
                         CASE WHEN L.log_date IS NOT NULL AND L.scan_out_time IS NOT NULL AND COALESCE(S.start_time, S_Master.start_time) IS NOT NULL AND L.status IN ('PRESENT', 'LATE')
                              AND DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), COALESCE(S.start_time, S_Master.start_time), 108)) AS DATETIME), L.scan_out_time) > 570
-                        THEN FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), COALESCE(S.start_time, S_Master.start_time), 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5
+                        THEN CASE
+                             WHEN FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), COALESCE(S.start_time, S_Master.start_time), 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5 > 6.0
+                             THEN 6.0
+                             ELSE FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), COALESCE(S.start_time, S_Master.start_time), 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5
+                             END
                         ELSE 0 END AS ot_hours
                 ) AS FinalOT
                 WHERE {$whereSql}
@@ -348,34 +358,36 @@ try {
             $startDate = parseMpDate($input['startDate'] ?? null, date('Y-m-d', strtotime('-6 days', strtotime($endDate))), 'วันเริ่มต้น');
             $hcGroup = trim((string)($input['hcGroup'] ?? 'ALL'));
 
-            $where = ['L.log_date BETWEEN ? AND ?'];
+            $hcFilter = '';
             $params = [$startDate, $endDate];
             if ($hcGroup !== 'ALL' && $hcGroup !== '' && $hcGroup !== 'undefined' && $hcGroup !== 'null') {
-                $where[] = "ISNULL(L.actual_hc_group, ISNULL(TS.hc_group, 'MAIN')) = ?";
+                $hcFilter = 'WHERE F.hc_group = ?';
                 $params[] = $hcGroup;
             }
-            $whereSql = implode(' AND ', $where);
 
             $sql = "
-                SELECT TOP (90)
-                    CONVERT(VARCHAR(10), L.log_date, 120) AS log_date,
-                    MAX(ISNULL(C.day_type, 'NORMAL')) AS day_type,
-                    COUNT(DISTINCT CASE
-                        WHEN ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') THEN L.emp_id
-                        WHEN L.status IN ('PRESENT', 'LATE') THEN L.emp_id
-                        ELSE NULL
-                    END) AS plan_hc,
-                    SUM(CASE WHEN L.status IN ('PRESENT', 'LATE') THEN 1 ELSE 0 END) AS actual_present,
-                    SUM(CASE WHEN L.status = 'LATE' THEN 1 ELSE 0 END) AS count_late,
-                    SUM(CASE WHEN L.status = 'ABSENT' AND ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') THEN 1 ELSE 0 END) AS count_absent,
-                    SUM(CASE WHEN L.status IN ('SICK', 'BUSINESS', 'VACATION', 'LEAVE') THEN 1 ELSE 0 END) AS count_leave
-                FROM dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK)
-                LEFT JOIN dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK) ON L.emp_id = E.emp_id
-                LEFT JOIN dbo.MANPOWER_TEAM_SETTINGS TS WITH (NOLOCK) ON E.department_api = TS.department_api
-                LEFT JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK) ON L.log_date = C.calendar_date
-                WHERE {$whereSql}
-                GROUP BY L.log_date
-                ORDER BY L.log_date ASC
+                WITH DateRange AS (
+                    SELECT CAST(? AS DATE) AS SummaryDate
+                    UNION ALL
+                    SELECT DATEADD(DAY, 1, SummaryDate)
+                    FROM DateRange
+                    WHERE SummaryDate < CAST(? AS DATE)
+                )
+                SELECT
+                    CONVERT(VARCHAR(10), d.SummaryDate, 120) AS log_date,
+                    MAX(ISNULL(C.day_type, CASE WHEN DATENAME(dw, d.SummaryDate) = 'Sunday' THEN 'SUNDAY' ELSE 'NORMAL' END)) AS day_type,
+                    ISNULL(SUM(F.Total_Registered), 0) AS plan_hc,
+                    ISNULL(SUM(F.Count_Actual), 0) AS actual_present,
+                    ISNULL(SUM(F.Count_Late), 0) AS count_late,
+                    ISNULL(SUM(F.Count_Absent), 0) AS count_absent,
+                    ISNULL(SUM(F.Count_Leave), 0) AS count_leave
+                FROM DateRange d
+                LEFT JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK) ON C.calendar_date = d.SummaryDate
+                OUTER APPLY dbo.fn_GetManpowerSummary_V2(d.SummaryDate) F
+                {$hcFilter}
+                GROUP BY d.SummaryDate
+                ORDER BY d.SummaryDate ASC
+                OPTION (MAXRECURSION 100)
             ";
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
@@ -694,12 +706,21 @@ try {
                 throw new InvalidArgumentException('ไม่พบข้อมูล Log');
             }
 
+            $remark = isset($input['remark']) ? mb_substr(trim((string)$input['remark']), 0, 500, 'UTF-8') : null;
             $pdo->beginTransaction();
-            $pdo->prepare("
-                UPDATE dbo.MANPOWER_DAILY_LOGS
-                SET status = ?, is_verified = 1, verified_by = ?, verified_at = GETDATE(), updated_by = ?, updated_at = GETDATE()
-                WHERE log_id = ?
-            ")->execute([$status, $updatedBy, $updatedBy, $logId]);
+            if ($remark !== null) {
+                $pdo->prepare("
+                    UPDATE dbo.MANPOWER_DAILY_LOGS
+                    SET status = ?, remark = ?, is_verified = 1, verified_by = ?, verified_at = GETDATE(), updated_by = ?, updated_at = GETDATE()
+                    WHERE log_id = ?
+                ")->execute([$status, $remark, $updatedBy, $updatedBy, $logId]);
+            } else {
+                $pdo->prepare("
+                    UPDATE dbo.MANPOWER_DAILY_LOGS
+                    SET status = ?, is_verified = 1, verified_by = ?, verified_at = GETDATE(), updated_by = ?, updated_at = GETDATE()
+                    WHERE log_id = ?
+                ")->execute([$status, $updatedBy, $updatedBy, $logId]);
+            }
             recalculateManpowerDailyCost($pdo, $oldRow['log_date'], $oldRow['log_date']);
             writeLog($pdo, 'UPDATE', 'MANPOWER_LOG', (string)$logId, ['status' => $oldRow['status']], ['status' => $status], "Quick status update for {$oldRow['emp_id']}");
             $pdo->commit();
@@ -718,6 +739,9 @@ try {
             if (!$oldRow) {
                 throw new InvalidArgumentException('ไม่พบข้อมูล Log');
             }
+            if (in_array(strtoupper((string)$oldRow['status']), ['PRESENT', 'LATE'], true) && !hasRole(['admin', 'creator'])) {
+                mpJsonError('เฉพาะ Admin/Creator เท่านั้นที่สามารถลบรายการสแกนเข้างาน (PRESENT/LATE) ได้', 403);
+            }
 
             $pdo->beginTransaction();
             $pdo->prepare('DELETE FROM dbo.MANPOWER_DAILY_LOGS WHERE log_id = ?')->execute([$logId]);
@@ -732,24 +756,41 @@ try {
             if (!$date) {
                 throw new InvalidArgumentException('กรุณาระบุวันที่');
             }
+            $line = trim((string)($input['line'] ?? 'ALL'));
             $hardReset = filter_var($input['hard_reset'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
             $pdo->beginTransaction();
             if ($hardReset) {
-                $stmt = $pdo->prepare('DELETE FROM dbo.MANPOWER_DAILY_LOGS WHERE log_date = ?');
-                $stmt->execute([$date]);
+                if ($line !== 'ALL' && $line !== '') {
+                    $stmt = $pdo->prepare('DELETE L FROM dbo.MANPOWER_DAILY_LOGS L JOIN dbo.MANPOWER_EMPLOYEES E ON L.emp_id = E.emp_id WHERE L.log_date = ? AND ISNULL(L.actual_line, E.line) = ?');
+                    $stmt->execute([$date, $line]);
+                } else {
+                    $stmt = $pdo->prepare('DELETE FROM dbo.MANPOWER_DAILY_LOGS WHERE log_date = ?');
+                    $stmt->execute([$date]);
+                }
                 $affected = $stmt->rowCount();
             } else {
-                $stmt = $pdo->prepare("
-                    UPDATE dbo.MANPOWER_DAILY_LOGS
-                    SET scan_in_time = NULL, scan_out_time = NULL, status = 'WAITING', is_verified = 0, updated_by = ?, updated_at = GETDATE()
-                    WHERE log_date = ? AND (is_verified = 0 OR is_verified IS NULL)
-                ");
-                $stmt->execute([$updatedBy, $date]);
+                if ($line !== 'ALL' && $line !== '') {
+                    $stmt = $pdo->prepare("
+                        UPDATE L
+                        SET L.scan_in_time = NULL, L.scan_out_time = NULL, L.status = 'WAITING', L.is_verified = 0, L.updated_by = ?, L.updated_at = GETDATE()
+                        FROM dbo.MANPOWER_DAILY_LOGS L
+                        JOIN dbo.MANPOWER_EMPLOYEES E ON L.emp_id = E.emp_id
+                        WHERE L.log_date = ? AND ISNULL(L.actual_line, E.line) = ? AND (L.is_verified = 0 OR L.is_verified IS NULL)
+                    ");
+                    $stmt->execute([$updatedBy, $date, $line]);
+                } else {
+                    $stmt = $pdo->prepare("
+                        UPDATE dbo.MANPOWER_DAILY_LOGS
+                        SET scan_in_time = NULL, scan_out_time = NULL, status = 'WAITING', is_verified = 0, updated_by = ?, updated_at = GETDATE()
+                        WHERE log_date = ? AND (is_verified = 0 OR is_verified IS NULL)
+                    ");
+                    $stmt->execute([$updatedBy, $date]);
+                }
                 $affected = $stmt->rowCount();
             }
             recalculateManpowerDailyCost($pdo, $date, $date);
-            writeLog($pdo, $hardReset ? 'DELETE' : 'UPDATE', 'MANPOWER_LOG', $date, null, ['hard_reset' => $hardReset, 'affected' => $affected], "Cleared daily logs on {$date}");
+            writeLog($pdo, $hardReset ? 'DELETE' : 'UPDATE', 'MANPOWER_LOG', $date, null, ['line' => $line, 'hard_reset' => $hardReset, 'affected' => $affected], "Cleared daily logs on {$date} (line={$line})");
             $pdo->commit();
             mpJsonSuccess(['affected' => $affected], "ล้างข้อมูลประจำวันที่ {$date} จำนวน {$affected} รายการเรียบร้อยแล้ว");
 
@@ -817,6 +858,7 @@ try {
             }
 
             $allScansByEmp = [];
+            $scanFetchOk = false;
             try {
                 $apiStartDate = date('Y-m-d', strtotime('-1 day', strtotime($minDate)));
                 $apiEndDate = date('Y-m-d', strtotime('+1 day', strtotime($maxDate)));
@@ -833,8 +875,9 @@ try {
                     $scans = array_values(array_unique($scans));
                 }
                 unset($scans);
+                $scanFetchOk = true;
             } catch (Throwable $scanErr) {
-                // Allow shift update without aborting when scanner service is temporarily unreachable
+                // Allow shift update without wiping existing scans when scanner service is unreachable
                 writeErrorLog($pdo, 'MANPOWER_SCAN_FETCH', $scanErr->getMessage(), ['minDate' => $minDate, 'maxDate' => $maxDate]);
             }
 
@@ -842,20 +885,38 @@ try {
             $successCount = 0;
             $affectedDates = [];
             foreach ($logDetails as $det) {
-                $paired = pairShiftWindowScans($allScansByEmp[$det['emp_id']] ?? [], $det['log_date'], $det['start_time'] ?? '08:00:00');
-                $pdo->prepare("
-                    UPDATE dbo.MANPOWER_DAILY_LOGS
-                    SET shift_id = ?, scan_in_time = ?, scan_out_time = ?, status = ?, is_verified = 1, verified_by = ?, verified_at = GETDATE(), updated_by = ?, updated_at = GETDATE()
-                    WHERE log_id = ?
-                ")->execute([
-                    $det['new_shift_id'],
-                    $paired['scan_in_time'],
-                    $paired['scan_out_time'],
-                    $paired['status'],
-                    $updatedBy,
-                    $updatedBy,
-                    $det['log_id'],
-                ]);
+                if ($scanFetchOk) {
+                    $paired = pairShiftWindowScans($allScansByEmp[$det['emp_id']] ?? [], $det['log_date'], $det['start_time'] ?? '08:00:00');
+                    $pdo->prepare("
+                        UPDATE dbo.MANPOWER_DAILY_LOGS
+                        SET shift_id = ?, scan_in_time = ?, scan_out_time = ?, status = ?, is_verified = 1, verified_by = ?, verified_at = GETDATE(), updated_by = ?, updated_at = GETDATE()
+                        WHERE log_id = ?
+                    ")->execute([
+                        $det['new_shift_id'],
+                        $paired['scan_in_time'],
+                        $paired['scan_out_time'],
+                        $paired['status'],
+                        $updatedBy,
+                        $updatedBy,
+                        $det['log_id'],
+                    ]);
+                } else {
+                    // Preserve existing scan_in_time/scan_out_time and recalculate status only
+                    $pdo->prepare("
+                        UPDATE L
+                        SET L.shift_id = ?,
+                            L.status = CASE
+                                WHEN L.scan_in_time IS NULL AND L.log_date >= CAST(GETDATE() AS DATE) THEN 'WAITING'
+                                WHEN L.scan_in_time IS NULL AND L.log_date < CAST(GETDATE() AS DATE) THEN 'ABSENT'
+                                WHEN CAST(L.scan_in_time AS TIME) > S.start_time THEN 'LATE'
+                                ELSE 'PRESENT'
+                            END,
+                            L.is_verified = 1, L.verified_by = ?, L.verified_at = GETDATE(), L.updated_by = ?, L.updated_at = GETDATE()
+                        FROM dbo.MANPOWER_DAILY_LOGS L
+                        JOIN dbo.MANPOWER_SHIFTS S ON S.shift_id = ?
+                        WHERE L.log_id = ?
+                    ")->execute([$det['new_shift_id'], $updatedBy, $updatedBy, $det['new_shift_id'], $det['log_id']]);
+                }
 
                 if ($applyFuture) {
                     $pdo->prepare("UPDATE dbo.MANPOWER_EMPLOYEES SET default_shift_id = ?, last_sync_at = GETDATE() WHERE emp_id = ?")

@@ -4,8 +4,9 @@ import { formatCurrencyThb } from '../utils/oeeHelpers';
 
 /** Semi-circle SVG gauge with crisp dynamic progress arc. */
 function SemiGauge({ value = 0, target = 85, strokeColor = '#2563eb' }) {
-  const clamped = Math.max(0, Math.min(100, Number(value || 0)));
-  const isPass = clamped >= target;
+  const numericVal = Number(value || 0);
+  const clamped = Math.max(0, Math.min(100, numericVal));
+  const isPass = numericVal >= target;
   const radius = 54;
   const circumference = Math.PI * radius;
   const dashOffset = circumference - (clamped / 100) * circumference;
@@ -33,7 +34,7 @@ function SemiGauge({ value = 0, target = 85, strokeColor = '#2563eb' }) {
         />
       </svg>
       <div className={`-mt-7 font-mono text-2xl font-black ${isPass ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-        {clamped.toFixed(1)}%
+        {numericVal.toFixed(1)}%
       </div>
     </div>
   );

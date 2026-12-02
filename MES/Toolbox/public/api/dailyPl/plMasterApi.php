@@ -109,7 +109,8 @@ try {
             }
             $pdo->commit();
 
-            plJsonSuccess(['id' => $id], 'บันทึกโครงสร้างบัญชี P&L สำเร็จ');
+            $savedId = $id > 0 ? $id : (int)$newId;
+            plJsonSuccess(['id' => $savedId], 'บันทึกโครงสร้างบัญชี P&L สำเร็จ');
             break;
         }
 

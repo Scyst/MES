@@ -288,7 +288,7 @@ try {
                 $gAtt = $cleanG($g['grade_attendance'] ?? '');
                 $gLrn = $cleanG($g['grade_learning'] ?? '');
                 $gOv = $cleanG($g['grade_overall'] ?? ($g['grade'] ?? ''));
-                $gradeMain = $gOv !== '' ? $gOv : 'C';
+                $gradeMain = $gOv;
                 $notes = mb_substr(trim((string)($g['notes'] ?? '')), 0, 500, 'UTF-8');
 
                 $check->execute([$empId, $period]);

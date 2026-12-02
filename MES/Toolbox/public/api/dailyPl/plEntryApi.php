@@ -293,6 +293,47 @@ try {
             break;
         }
 
+        case 'dashboard_stats': {
+            requirePlAccess(false);
+            $start = trim((string)($input['start'] ?? date('Y-m-01')));
+            $end = trim((string)($input['end'] ?? date('Y-m-d')));
+            $section = trim((string)($input['section'] ?? 'ALL'));
+            $stmt = $pdo->prepare("EXEC dbo.SP_GET_DASHBOARD_STATS :start, :end, :section");
+            $stmt->execute([':start' => $start, ':end' => $end, ':section' => $section]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            foreach ($rows as &$r) {
+                $act = (float)($r['actual_amount'] ?? 0);
+                $tgt = (float)($r['target_amount'] ?? 0);
+                $r['actual_amount'] = $act;
+                $r['target_amount'] = $tgt;
+                $r['progress_percent'] = $tgt > 0 ? round(($act / $tgt) * 100, 2) : 0.0;
+            }
+            unset($r);
+            plJsonSuccess($rows, 'Dashboard stats loaded');
+            break;
+        }
+
+        case 'executive_summary': {
+            requirePlAccess(false);
+            $year = (int)($input['year'] ?? date('Y'));
+            $section = trim((string)($input['section'] ?? 'ALL'));
+            if ($year < 2000 || $year > 2100) {
+                plJsonError('ปีไม่ถูกต้อง', 400);
+            }
+            $stmt = $pdo->prepare("EXEC dbo.sp_GetPL_ExecutiveSummary :year, :section");
+            $stmt->execute([':year' => $year, ':section' => $section]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            foreach ($rows as &$r) {
+                for ($m = 1; $m <= 12; $m++) {
+                    $r["m{$m}_act"] = (float)($r["m{$m}_act"] ?? 0);
+                    $r["m{$m}_tgt"] = (float)($r["m{$m}_tgt"] ?? 0);
+                }
+            }
+            unset($r);
+            plJsonSuccess($rows, 'Executive summary loaded');
+            break;
+        }
+
         case 'get_exchange_rate': {
             requirePlAccess(false);
             $year = (int)($input['year'] ?? 0);

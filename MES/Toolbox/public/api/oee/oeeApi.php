@@ -96,16 +96,25 @@ try {
                     $partParams[] = '%[[]TEAM_OVERRIDE: ' . $team . ']%';
                 }
 
+                $scrapModelFilter = $model !== null ? " AND r2.model = ?" : "";
                 $scrapSql = "
                     SELECT i.sap_no, SUM(t.quantity) AS scrap_qty
                     FROM " . TRANSACTIONS_TABLE . " t WITH (NOLOCK)
                     JOIN " . ITEMS_TABLE . " i WITH (NOLOCK) ON t.parameter_id = i.item_id
                     LEFT JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON t.to_location_id = l.location_id
-                    LEFT JOIN " . ROUTES_TABLE . " r WITH (NOLOCK) ON t.parameter_id = r.item_id AND l.production_line = r.line
+                    OUTER APPLY (
+                        SELECT TOP 1 r2.model
+                        FROM " . ROUTES_TABLE . " r2 WITH (NOLOCK)
+                        WHERE r2.item_id = t.parameter_id AND r2.line = l.production_line
+                        {$scrapModelFilter}
+                    ) r
                     LEFT JOIN " . USERS_TABLE . " u WITH (NOLOCK) ON t.created_by_user_id = u.id
                     WHERE " . implode(' AND ', $partCond) . "
                     GROUP BY i.sap_no
                 ";
+                if ($model !== null) {
+                    array_unshift($partParams, $model);
+                }
                 $scrapStmt = $pdo->prepare($scrapSql);
                 $scrapStmt->execute($partParams);
                 $scrapItems = $scrapStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
@@ -274,7 +283,7 @@ try {
             }
 
             $partSql = "
-                SELECT TOP 200
+                SELECT TOP 1000
                     i.part_no,
                     ISNULL(l.production_line, 'N/A') AS production_line,
                     ISNULL(r.model, 'N/A') AS model,
@@ -379,16 +388,25 @@ try {
                 $partParams[] = '%[[]TEAM_OVERRIDE: ' . $team . ']%';
             }
 
+            $qtyModelFilter = $model !== null ? " AND r2.model = ?" : "";
             $qtySql = "
                 SELECT
                     SUM(CASE WHEN t.transaction_type = 'PRODUCTION_FG' THEN t.quantity ELSE 0 END) AS FG,
                     SUM(CASE WHEN t.transaction_type = 'PRODUCTION_SCRAP' THEN t.quantity ELSE 0 END) AS Scrap
                 FROM " . TRANSACTIONS_TABLE . " t WITH (NOLOCK)
                 LEFT JOIN " . LOCATIONS_TABLE . " l WITH (NOLOCK) ON t.to_location_id = l.location_id
-                LEFT JOIN " . ROUTES_TABLE . " r WITH (NOLOCK) ON t.parameter_id = r.item_id AND l.production_line = r.line
+                OUTER APPLY (
+                    SELECT TOP 1 r2.model
+                    FROM " . ROUTES_TABLE . " r2 WITH (NOLOCK)
+                    WHERE r2.item_id = t.parameter_id AND r2.line = l.production_line
+                    {$qtyModelFilter}
+                ) r
                 LEFT JOIN " . USERS_TABLE . " u WITH (NOLOCK) ON t.created_by_user_id = u.id
                 WHERE " . implode(' AND ', $partCond) . "
             ";
+            if ($model !== null) {
+                array_unshift($partParams, $model);
+            }
             $qtyStmt = $pdo->prepare($qtySql);
             $qtyStmt->execute($partParams);
             $qtyData = $qtyStmt->fetch(PDO::FETCH_ASSOC) ?: [];

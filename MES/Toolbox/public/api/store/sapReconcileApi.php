@@ -23,7 +23,7 @@ function sapRecJson(bool $ok, $data, string $message = '', int $code = 200): voi
 function sapRecVerifyCsrf(): void {
     $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? $_POST['csrf_token'] ?? '';
     $sessionToken = $_SESSION['csrf_token'] ?? '';
-    if ($sessionToken !== '' && !hash_equals($sessionToken, (string)$token)) {
+    if ($sessionToken === '' || !hash_equals($sessionToken, (string)$token)) {
         sapRecJson(false, null, 'Invalid CSRF token', 403);
     }
 }
@@ -69,7 +69,7 @@ function handleGetDiff(PDO $pdo): void {
                 MAX(I.part_no) AS part_no,
                 MAX(I.part_description) AS part_description,
                 MAX(ISNULL(I.material_type, 'OTHER')) AS material_type,
-                MAX(ISNULL(I.Cost_Total, 0)) AS unit_cost,
+                MAX(COALESCE(NULLIF(I.StandardPrice, 0), NULLIF(I.Cost_Total, 0), 0)) AS unit_cost,
                 SUM(ISNULL(O.quantity, 0)) AS mes_qty
             FROM dbo.ITEMS I WITH (NOLOCK)
             LEFT JOIN dbo.INVENTORY_ONHAND O WITH (NOLOCK) ON O.parameter_id = I.item_id AND ISNULL(O.stock_type, 'UNRESTRICTED') = 'UNRESTRICTED'
@@ -198,9 +198,11 @@ function handleApplyCutoff(PDO $pdo, array $payload): void {
     $stmtUpd  = $pdo->prepare("UPDATE dbo.INVENTORY_ONHAND SET quantity = ?, last_updated = GETDATE() WHERE parameter_id = ? AND location_id = ? AND ISNULL(stock_type, 'UNRESTRICTED') = 'UNRESTRICTED'");
     $stmtIns  = $pdo->prepare("INSERT INTO dbo.INVENTORY_ONHAND (parameter_id, location_id, stock_type, quantity, last_updated) VALUES (?, ?, 'UNRESTRICTED', ?, GETDATE())");
     $stmtTx   = $pdo->prepare(
-        "INSERT INTO dbo.STOCK_TRANSACTIONS (parameter_id, quantity, transaction_type, transaction_timestamp, from_location_id, reference_id, created_by_user_id, notes)
-         VALUES (?, ?, 'ADJUSTMENT', GETDATE(), ?, ?, ?, ?)"
+        "INSERT INTO dbo.STOCK_TRANSACTIONS (parameter_id, quantity, transaction_type, movement_code, stock_type, transaction_timestamp, from_location_id, to_location_id, reference_id, created_by_user_id, notes, is_reversed)
+         VALUES (?, ?, 'ADJUSTMENT', ?, 'UNRESTRICTED', GETDATE(), ?, ?, ?, ?, ?, 0)"
     );
+    $defaultStoreLocId = (int)($payload['default_location_id'] ?? 1008);
+    if ($defaultStoreLocId <= 0) $defaultStoreLocId = 1008;
 
     $pdo->beginTransaction();
     foreach ($sapNos as $rawSap) {
@@ -219,8 +221,11 @@ function handleApplyCutoff(PDO $pdo, array $payload): void {
 
         if (count($locs) === 0) {
             if (abs($targetQty) > 0.001) {
-                $stmtIns->execute([$itemId, 1, $targetQty]);
-                $stmtTx->execute([$itemId, $targetQty, 1, $refId, $userId ?: null, "Cut-off reconcile to SAP ({$sapNo})"]);
+                $movCode = $targetQty > 0 ? '701' : '702';
+                $fromLoc = $targetQty < 0 ? $defaultStoreLocId : null;
+                $toLoc   = $targetQty > 0 ? $defaultStoreLocId : null;
+                $stmtIns->execute([$itemId, $defaultStoreLocId, $targetQty]);
+                $stmtTx->execute([$itemId, $targetQty, $movCode, $fromLoc, $toLoc, $refId, $userId ?: null, "Cut-off reconcile to SAP ({$sapNo})"]);
                 $updated++;
             }
             continue;
@@ -233,8 +238,11 @@ function handleApplyCutoff(PDO $pdo, array $payload): void {
             $newQty = ($idx === 0) ? $targetQty : 0.0;
             $delta = $newQty - $curQty;
             if (abs($delta) > 0.001) {
+                $movCode = $delta > 0 ? '701' : '702';
+                $fromLoc = $delta < 0 ? $locId : null;
+                $toLoc   = $delta > 0 ? $locId : null;
                 $stmtUpd->execute([$newQty, $itemId, $locId]);
-                $stmtTx->execute([$itemId, $delta, $locId, $refId, $userId ?: null, "Cut-off reconcile to SAP ({$sapNo})"]);
+                $stmtTx->execute([$itemId, $delta, $movCode, $fromLoc, $toLoc, $refId, $userId ?: null, "Cut-off reconcile to SAP ({$sapNo})"]);
             }
         }
         $updated++;

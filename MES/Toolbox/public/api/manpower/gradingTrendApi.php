@@ -28,22 +28,28 @@ try {
     ];
     $gradeCol = $colMap[$dim] ?? 'G.grade_overall';
 
+    $gradeExpr = ($dim === 'overall')
+        ? "COALESCE(NULLIF({$gradeCol}, ''), G.grade)"
+        : "NULLIF({$gradeCol}, '')";
+
+    $currentMonth = date('Y-m');
     $startMonth = date('Y-m', strtotime('-' . ($months - 1) . ' months'));
     $sql = "
         SELECT TOP (2000)
             G.evaluation_period,
             E.line,
             COUNT(*) AS total,
-            SUM(CASE WHEN COALESCE(NULLIF({$gradeCol}, ''), G.grade) = 'A' THEN 1 ELSE 0 END) AS count_a,
-            SUM(CASE WHEN COALESCE(NULLIF({$gradeCol}, ''), G.grade) = 'B' THEN 1 ELSE 0 END) AS count_b,
-            SUM(CASE WHEN COALESCE(NULLIF({$gradeCol}, ''), G.grade) = 'C' THEN 1 ELSE 0 END) AS count_c,
-            SUM(CASE WHEN COALESCE(NULLIF({$gradeCol}, ''), G.grade) = 'D' THEN 1 ELSE 0 END) AS count_d
+            SUM(CASE WHEN {$gradeExpr} = 'A' THEN 1 ELSE 0 END) AS count_a,
+            SUM(CASE WHEN {$gradeExpr} = 'B' THEN 1 ELSE 0 END) AS count_b,
+            SUM(CASE WHEN {$gradeExpr} = 'C' THEN 1 ELSE 0 END) AS count_c,
+            SUM(CASE WHEN {$gradeExpr} = 'D' THEN 1 ELSE 0 END) AS count_d
         FROM dbo.EMPLOYEE_GRADES G WITH (NOLOCK)
-        INNER JOIN dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK) ON G.emp_id = E.emp_id
+        INNER JOIN dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK) ON G.emp_id = E.emp_id COLLATE Thai_CI_AS
         WHERE LEN(G.evaluation_period) = 7
-          AND G.evaluation_period >= ?
+          AND G.evaluation_period BETWEEN ? AND ?
+          AND {$gradeExpr} IS NOT NULL
     ";
-    $params = [$startMonth];
+    $params = [$startMonth, $currentMonth];
 
     if ($line !== 'ALL' && $line !== '') {
         $sql .= ' AND E.line = ?';
@@ -84,8 +90,11 @@ try {
         $gradeDist[$p]['D'] += $d;
     }
 
-    $periodList = array_keys($periods);
-    sort($periodList);
+    // Build continuous calendar month sequence so empty months and MoM delta stay accurate
+    $periodList = [];
+    for ($m = $months - 1; $m >= 0; $m--) {
+        $periodList[] = date('Y-m', strtotime("-{$m} months"));
+    }
     $lineList = array_keys($allLines);
     sort($lineList);
 

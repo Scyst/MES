@@ -26,8 +26,9 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Filters
+  // Filters (default locationType = 'STORE' to match Legacy Store Inventory Dashboard)
   const [search, setSearch] = useState('');
+  const [locationType, setLocationType] = useState('STORE');
   const [materialType, setMaterialType] = useState('ALL');
   const [hideZero, setHideZero] = useState(false);
   const [page, setPage] = useState(1);
@@ -45,6 +46,7 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
         page,
         limit,
         search,
+        locationType,
         materialType,
         hideZero
       });
@@ -80,7 +82,7 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
 
   useEffect(() => {
     fetchData();
-  }, [page, materialType, hideZero]);
+  }, [page, locationType, materialType, hideZero]);
 
   const [isExporting, setIsExporting] = useState(false);
 
@@ -95,10 +97,11 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
       const exportRows = items.map((item, idx) => {
         const partCode = item.part_no || item.item_code || item.item_no || `ITEM-${idx + 1}`;
         const onhand = parseFloat(item.available_qty ?? item.onhand_qty ?? item.quantity ?? 0);
-        const safety = parseFloat(item.safety_stock ?? item.min_qty ?? 0);
+        const safety = parseFloat(item.safety_stock ?? item.min_stock ?? item.min_qty ?? 0);
         const price = parseFloat(item.unit_price ?? item.standard_cost ?? item.price ?? 0);
-        const totalItemVal = parseFloat(item.total_cost ?? (onhand * price));
-        const isLow = safety > 0 && onhand < safety;
+        const totalItemVal = parseFloat(item.total_value ?? (onhand * price));
+        const isOut = onhand <= 0;
+        const isLow = !isOut && safety > 0 && onhand <= safety;
 
         return {
           'ลำดับ': idx + 1,
@@ -106,14 +109,14 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
           'SAP No': item.sap_no || '',
           'รายละเอียดชิ้นงาน (Description)': item.part_description || item.description || '-',
           'หมวดหมู่วัตถุดิบ': item.material_type || 'RM',
-          'พิกัดคลัง (Location)': item.location_name || 'STORE',
+          'พิกัดคลัง (Location)': item.location_name || locationType,
           'โซน (Zone)': item.zone_name || '-',
           'ยอดคงคลัง (Onhand)': onhand,
           'หน่วยนับ (Unit)': item.unit || 'PCS',
           'Safety Stock': safety > 0 ? safety : '-',
           'ราคาต่อหน่วย (฿)': price > 0 ? price : 0,
-          'มูลค่ารวม (฿)': totalItemVal > 0 ? totalItemVal : 0,
-          'สถานะ': isLow ? '⚠️ ต่ำกว่าจุดปลอดภัย (Low Stock)' : 'ปกติ (Normal)'
+          'มูลค่ารวม (฿)': totalItemVal,
+          'สถานะ': isOut ? 'หมด/ติดลบ (Out of Stock)' : (isLow ? 'ต่ำกว่าจุดปลอดภัย (Low Stock)' : 'ปกติ (Normal)')
         };
       });
 
@@ -239,6 +242,24 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
 
         {/* Action Controls */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth whitespace-nowrap flex-nowrap py-0.5 md:py-0 flex-shrink-0">
+          {/* Location Type Selector (Defaults to STORE to match Legacy) */}
+          <select
+            value={locationType}
+            onChange={(e) => {
+              setLocationType(e.target.value);
+              setPage(1);
+            }}
+            title="เลือกกลุ่มคลังจัดเก็บ"
+            className="text-xs h-8 px-2.5 py-0.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 font-semibold flex-shrink-0"
+          >
+            <option value="STORE">คลัง Store เท่านั้น (STORE)</option>
+            <option value="ALL">ทุกคลังทั้งโรงงาน (ALL)</option>
+            <option value="WIP">พื้นที่ผลิต (WIP)</option>
+            <option value="FG">สินค้าสำเร็จรูป (FG)</option>
+            <option value="WAREHOUSE">คลัง Warehouse</option>
+            <option value="MAINTENANCE">คลังอะไหล่ (PE/MT)</option>
+          </select>
+
           {/* Material Category Selector */}
           <select
             value={materialType}
@@ -347,7 +368,8 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
                     {items.map((item, idx) => {
                       const onhand = parseFloat(item.available_qty ?? item.onhand_qty ?? item.quantity ?? 0);
                       const safety = parseFloat(item.safety_stock ?? item.min_stock ?? 0);
-                      const isLow = safety > 0 && onhand <= safety;
+                      const isOut = onhand <= 0;
+                      const isLow = !isOut && safety > 0 && onhand <= safety;
                       const price = parseFloat(item.unit_price ?? item.StandardPrice ?? 0);
                       const totalItemVal = parseFloat(item.total_value ?? (onhand * price));
                       const partCode = item.part_no || item.item_no || item.sap_no;
@@ -384,7 +406,7 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
                             )}
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono font-black text-sm">
-                            <span className={isLow ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100'}>
+                            <span className={isOut ? 'text-red-600 dark:text-red-400' : (isLow ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100')}>
                               {onhand.toLocaleString()}
                             </span>
                             <span className="text-[10px] text-slate-400 font-normal ml-1">
@@ -397,8 +419,8 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
                           <td className="py-2.5 px-3 text-right font-mono text-slate-600 dark:text-slate-400">
                             {price > 0 ? `฿${price.toFixed(2)}` : '-'}
                           </td>
-                          <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                            {totalItemVal > 0 ? `฿${totalItemVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
+                          <td className={`py-2.5 px-4 text-right font-mono font-bold ${totalItemVal < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                            {Math.abs(totalItemVal) > 0.001 ? `฿${totalItemVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             <button
