@@ -928,12 +928,76 @@ export default function SafetyAndLotoTab({ isOffline = false }) {
               </div>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => {
+                  const legacyBase = (import.meta.env.BASE_URL || '/iot-toolbox/sandbox-b9/Toolbox/').replace(/\/Toolbox\/?$/, '/MES/MES');
+                  const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                  if (printMode === 'machine') {
+                    localStorage.setItem('print_machines_data', JSON.stringify(printableMachines));
+                    window.open(`${legacyBase}/page/PE/visual_board_print.php`, '_blank');
+                  } else {
+                    const cards = printableEmployees.map((emp) => {
+                      const empId = emp.emp_id || '';
+                      const name = emp.name_th || emp.name || '';
+                      const photoUrl = emp.profile_picture || `../../../assets/img/employees/${empId}.jpg`;
+                      const photoHtml = `<img style="width: 100%; height: 100%; object-fit: cover;" src="${esc(photoUrl)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"><i class="fas fa-lock cg-loto-icon" style="display:none;"></i>`;
+                      return {
+                        id: empId,
+                        html: `<div class="cg-card-loto"><div class="cg-loto-header">LOCKOUT / TAGOUT</div><div class="cg-loto-body"><div class="cg-loto-left" style="padding: 0; justify-content: space-between;"><div style="flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden;">${photoHtml}</div><div class="cg-loto-danger" style="margin-top: 0; border-radius: 0; width: 100%; padding: 4px 0;">ห้ามเดินเครื่อง</div></div><div class="cg-loto-right"><div class="cg-loto-line" style="border-bottom: 1.5px solid #ef4444; padding-bottom: 5px;">ช่าง: ${esc(name) || '................................'}</div><div class="cg-loto-line" style="border-bottom: 1.5px dotted #ef4444; color: #64748b; font-weight: 500; margin-top: 8px;">รหัส: ${esc(empId) || '................................'}</div><div class="cg-loto-line" style="border: none; margin-bottom: 0; color: #64748b; font-weight: 500;">วันที่: .................. เวลา: ..................</div></div></div></div>`,
+                      };
+                    });
+                    localStorage.setItem('print_cards_data', JSON.stringify(cards));
+                    window.open(`${legacyBase}/page/PE/card_print.php`, '_blank');
+                  }
+                }}
                 disabled={printMode === 'machine' ? printableMachines.length === 0 : printableEmployees.length === 0}
                 className="min-h-[44px] px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold inline-flex items-center gap-2 disabled:opacity-40"
               >
                 <Printer className="w-4 h-4" /> สั่งพิมพ์เอกสาร ({printMode === 'machine' ? printableMachines.length : printableEmployees.length})
               </button>
+              {printMode !== 'machine' && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const legacyBase = (import.meta.env.BASE_URL || '/iot-toolbox/sandbox-b9/Toolbox/').replace(/\/Toolbox\/?$/, '/MES/MES');
+                      const cards = [
+                        { id: 1, html: '<div class="cg-card-status cg-status-green"><i class="fas fa-check-circle"></i><div class="cg-card-status-text"><h2>ปกติ</h2><p>NORMAL</p></div></div>' },
+                        { id: 2, html: '<div class="cg-card-status cg-status-yellow"><i class="fas fa-exclamation-triangle"></i><div class="cg-card-status-text"><h2>ระวัง</h2><p>WARNING</p></div></div>' },
+                        { id: 3, html: '<div class="cg-card-status cg-status-red"><i class="fas fa-times-circle"></i><div class="cg-card-status-text"><h2>หยุดเครื่อง</h2><p>STOP / DANGER</p></div></div>' },
+                      ];
+                      localStorage.setItem('print_cards_data', JSON.stringify(cards));
+                      window.open(`${legacyBase}/page/PE/card_print.php`, '_blank');
+                    }}
+                    className="min-h-[44px] px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Printer className="w-3.5 h-3.5" /> พิมพ์บัตร Status (ชุด 3 สี)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={printableEmployees.length === 0}
+                    onClick={() => {
+                      const legacyBase = (import.meta.env.BASE_URL || '/iot-toolbox/sandbox-b9/Toolbox/').replace(/\/Toolbox\/?$/, '/MES/MES');
+                      const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                      const cards = printableEmployees.map((emp) => {
+                        const empId = emp.emp_id || '';
+                        const name = emp.name_th || emp.name || '';
+                        const dept = emp.line || emp.department_api || '';
+                        const photoUrl = emp.profile_picture || `../../../assets/img/employees/${empId}.jpg`;
+                        const photoHtml = `<img src="${esc(photoUrl)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"><i class="fas fa-user" style="display:none; font-size:32pt; color:#94a3b8;"></i>`;
+                        return {
+                          id: empId,
+                          html: `<div class="cg-card-operator"><div class="cg-op-left"><div class="cg-op-header"><i class="fas fa-user-hard-hat"></i> OPERATOR</div><div class="cg-op-photo">${photoHtml}</div></div><div class="cg-op-right"><div class="cg-op-line-label">ชื่อ-นามสกุล</div><div class="cg-op-line">${esc(name) || '................................'}</div><div class="cg-op-line-label">รหัสพนักงาน</div><div class="cg-op-line">${esc(empId) || '................................'}</div><div class="cg-op-line-label">แผนก / ไลน์</div><div class="cg-op-line" style="border: none; margin-bottom: 0;">${esc(dept) || '................................'}</div></div></div>`,
+                        };
+                      });
+                      localStorage.setItem('print_cards_data', JSON.stringify(cards));
+                      window.open(`${legacyBase}/page/PE/card_print.php`, '_blank');
+                    }}
+                    className="min-h-[44px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-40"
+                  >
+                    <Printer className="w-3.5 h-3.5" /> พิมพ์บัตร Operator ({printableEmployees.length})
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
