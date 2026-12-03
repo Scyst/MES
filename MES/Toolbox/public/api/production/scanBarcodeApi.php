@@ -60,6 +60,7 @@ function handleScanGetProduct(PDO $pdo, array $input): void {
           AND (UPPER(LTRIM(RTRIM(ISNULL(barcode, '')))) = ?
                OR UPPER(LTRIM(RTRIM(ISNULL(sap_no, '')))) = ?
                OR UPPER(LTRIM(RTRIM(ISNULL(part_no, '')))) = ?)
+        ORDER BY CASE WHEN material_type = 'FG' THEN 0 ELSE 1 END, item_id ASC
     ");
     $stmt->execute([$barcode, $barcode, $barcode]);
     $item = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -82,11 +83,15 @@ function handleScanGetLogs(PDO $pdo, array $input): void {
         $startDt = "{$date} 20:00:00";
         $endDt = "{$nextDate} 07:59:59";
     } else {
-        $startDt = "{$date} 00:00:00";
-        $endDt = "{$date} 23:59:59";
+        $nextDate = date('Y-m-d', strtotime($date . ' +1 day'));
+        $startDt = "{$date} 08:00:00";
+        $endDt = "{$nextDate} 07:59:59";
     }
 
-    $conds = ["s." . COL_LOG_LOGDATE . " BETWEEN ? AND ?"];
+    $conds = [
+        "s." . COL_LOG_LOGDATE . " BETWEEN ? AND ?",
+        "LOWER(ISNULL(s." . COL_LOG_LOTREF . ", '')) NOT LIKE '%test%'",
+    ];
     $params = [$startDt, $endDt];
 
     if ($locationId !== '') {
@@ -101,7 +106,7 @@ function handleScanGetLogs(PDO $pdo, array $input): void {
 
     $whereSql = 'WHERE ' . implode(' AND ', $conds);
     $sql = "
-        SELECT TOP 500
+        SELECT TOP 1000
             s.transaction_id,
             s." . COL_LOG_BARCODE . " AS barcode_no,
             s." . COL_LOG_SAP . " AS sap_no,
@@ -116,7 +121,12 @@ function handleScanGetLogs(PDO $pdo, array $input): void {
             i.part_no,
             i.part_description
         FROM " . SCAN_LOGS_TABLE . " s WITH (NOLOCK)
-        LEFT JOIN " . ITEMS_TABLE . " i WITH (NOLOCK) ON s." . COL_LOG_SAP . " = i.sap_no
+        OUTER APPLY (
+            SELECT TOP 1 part_no, part_description
+            FROM " . ITEMS_TABLE . " WITH (NOLOCK)
+            WHERE (barcode = s." . COL_LOG_BARCODE . " OR sap_no = s." . COL_LOG_SAP . ")
+            ORDER BY CASE WHEN material_type = 'FG' THEN 0 ELSE 1 END, item_id ASC
+        ) i
         {$whereSql}
         ORDER BY s." . COL_LOG_LOGDATE . " DESC, s.transaction_id DESC
     ";
@@ -170,6 +180,7 @@ function handleSaveScan(PDO $pdo, array $input, array $currentUser): void {
           AND (UPPER(LTRIM(RTRIM(ISNULL(barcode, '')))) = ?
                OR UPPER(LTRIM(RTRIM(ISNULL(sap_no, '')))) = ?
                OR UPPER(LTRIM(RTRIM(ISNULL(part_no, '')))) = ?)
+        ORDER BY CASE WHEN material_type = 'FG' THEN 0 ELSE 1 END, item_id ASC
     ");
     $itemStmt->execute([$barcode, $barcode, $barcode]);
     $item = $itemStmt->fetch(PDO::FETCH_ASSOC);
@@ -340,12 +351,20 @@ function handleSaveScan(PDO $pdo, array $input, array $currentUser): void {
         }
 
         if ($prodType === 'SCRAP') {
-            buildScrapRequisition($pdo, $itemId, 1.0, $locationId, (int)$currentUser['id'], "Replacement: Scan Scrap {$barcode}", $stockTxnId ?: null);
+            $updatedReq = 0;
+            if (!empty($existingTxn) && $stockTxnId > 0) {
+                $updReq = $pdo->prepare("UPDATE dbo.STOCK_TRANSFER_ORDERS SET quantity = ISNULL(quantity, 0) + 1 WHERE status = 'PENDING' AND CHARINDEX('[TXN:' + CAST(? AS VARCHAR(20)) + ']', notes) > 0");
+                $updReq->execute([$stockTxnId]);
+                $updatedReq = $updReq->rowCount();
+            }
+            if ($updatedReq === 0) {
+                buildScrapRequisition($pdo, $itemId, 1.0, $locationId, (int)$currentUser['id'], "Replacement: Scan Scrap {$barcode}", $stockTxnId ?: null);
+            }
         }
 
         if ($jobNo !== '') {
             $jobCol = $prodType === 'FG' ? 'actual_qty' : ($prodType === 'HOLD' ? 'hold_qty' : 'scrap_qty');
-            $pdo->prepare("UPDATE dbo.PRODUCTION_JOBS SET {$jobCol} = ISNULL({$jobCol}, 0) + 1 WHERE job_no = ? AND status = 'RUNNING'")
+            $pdo->prepare("UPDATE dbo.PRODUCTION_JOBS SET {$jobCol} = ISNULL({$jobCol}, 0) + 1 WHERE job_no = ?")
                 ->execute([$jobNo]);
         }
 

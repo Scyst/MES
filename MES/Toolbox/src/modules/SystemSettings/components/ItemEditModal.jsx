@@ -56,7 +56,7 @@ export default function ItemEditModal({
         strokes_per_part: item.strokes_per_part || 1,
         min_stock: item.min_stock !== undefined ? item.min_stock : '',
         max_stock: item.max_stock !== undefined ? item.max_stock : '',
-        is_active: item.is_active !== undefined ? (item.is_active ? 1 : 0) : 1,
+        is_active: item.is_active !== undefined && item.is_active !== null ? (Number(item.is_active) === 1 ? 1 : 0) : 1,
 
         // Logistics
         CTN: item.CTN || '',

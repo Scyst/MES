@@ -66,47 +66,7 @@ try {
 
         // ─────────────────────────────────────────────
         case 'update_my_info':
-            // Basic fields
-            $phone     = isset($input['phone'])      ? trim($input['phone'])      : null;
-            $bio       = isset($input['bio'])         ? trim($input['bio'])        : null;
-            $lang      = isset($input['preferred_lang'])   ? trim($input['preferred_lang'])   : null;
-            $theme     = isset($input['theme_preference']) ? trim($input['theme_preference']) : null;
-            
-            // New fields (Contact & Social)
-            $line_id   = isset($input['social_line_id']) ? trim($input['social_line_id']) : null;
-            $facebook  = isset($input['social_facebook']) ? trim($input['social_facebook']) : null;
-            $commute   = isset($input['commute_method']) ? trim($input['commute_method']) : null;
-            $vehicle   = isset($input['vehicle_registration']) ? trim($input['vehicle_registration']) : null;
-            $emergName = isset($input['emergency_contact_name']) ? trim($input['emergency_contact_name']) : null;
-            $emergPhone= isset($input['emergency_contact_phone']) ? trim($input['emergency_contact_phone']) : null;
-            $emergRel  = isset($input['emergency_contact_relation']) ? trim($input['emergency_contact_relation']) : null;
-            $address   = isset($input['current_address']) ? trim($input['current_address']) : null;
-
-            // New fields (Personal & Welfare)
-            $dob       = !empty($input['date_of_birth']) ? trim($input['date_of_birth']) : null;
-            $marital   = isset($input['marital_status']) ? trim($input['marital_status']) : null;
-            $children  = isset($input['children_count']) && $input['children_count'] !== '' ? (int)$input['children_count'] : 0;
-            $shirt     = isset($input['shirt_size']) ? trim($input['shirt_size']) : null;
-            $shoe      = isset($input['shoe_size']) ? trim($input['shoe_size']) : null;
-
-            // Validation
-            if ($phone !== null && $phone !== '' && !preg_match('/^[0-9+\-\s()]{7,20}$/', $phone)) {
-                throw new Exception('รูปแบบเบอร์โทรศัพท์ไม่ถูกต้อง');
-            }
-            if ($emergPhone !== null && $emergPhone !== '' && !preg_match('/^[0-9+\-\s()]{7,20}$/', $emergPhone)) {
-                throw new Exception('รูปแบบเบอร์โทรศัพท์ฉุกเฉินไม่ถูกต้อง');
-            }
-            if ($lang !== null && !in_array($lang, ['th', 'en'], true)) {
-                throw new Exception('ภาษาที่ระบุไม่รองรับ');
-            }
-            if ($theme !== null && !in_array($theme, ['light', 'dark'], true)) {
-                throw new Exception('ธีมที่ระบุไม่รองรับ');
-            }
-            if ($bio !== null && mb_strlen($bio) > 500) {
-                throw new Exception('คำแนะนำตัวต้องไม่เกิน 500 ตัวอักษร');
-            }
-
-            // Fetch old profile for audit trail
+            // Fetch existing profile first so partial updates (e.g. Theme/Lang tab) never wipe omitted columns
             $oldStmt = $pdo->prepare("
                 SELECT phone, bio, preferred_lang, theme_preference,
                        social_line_id, social_facebook,
@@ -118,7 +78,47 @@ try {
                 WHERE id = ?
             ");
             $oldStmt->execute([$currentId]);
-            $oldProfile = $oldStmt->fetch(PDO::FETCH_ASSOC);
+            $oldProfile = $oldStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+            // Basic fields (preserve old value when key is omitted from payload)
+            $phone     = array_key_exists('phone', $input)            ? trim((string)$input['phone'])            : ($oldProfile['phone'] ?? null);
+            $bio       = array_key_exists('bio', $input)              ? trim((string)$input['bio'])              : ($oldProfile['bio'] ?? null);
+            $lang      = array_key_exists('preferred_lang', $input)   ? trim((string)$input['preferred_lang'])   : ($oldProfile['preferred_lang'] ?? null);
+            $theme     = array_key_exists('theme_preference', $input) ? trim((string)$input['theme_preference']) : ($oldProfile['theme_preference'] ?? null);
+
+            // New fields (Contact & Social)
+            $line_id   = array_key_exists('social_line_id', $input)             ? trim((string)$input['social_line_id'])             : ($oldProfile['social_line_id'] ?? null);
+            $facebook  = array_key_exists('social_facebook', $input)            ? trim((string)$input['social_facebook'])            : ($oldProfile['social_facebook'] ?? null);
+            $commute   = array_key_exists('commute_method', $input)             ? trim((string)$input['commute_method'])             : ($oldProfile['commute_method'] ?? null);
+            $vehicle   = array_key_exists('vehicle_registration', $input)       ? trim((string)$input['vehicle_registration'])       : ($oldProfile['vehicle_registration'] ?? null);
+            $emergName = array_key_exists('emergency_contact_name', $input)     ? trim((string)$input['emergency_contact_name'])     : ($oldProfile['emergency_contact_name'] ?? null);
+            $emergPhone= array_key_exists('emergency_contact_phone', $input)    ? trim((string)$input['emergency_contact_phone'])    : ($oldProfile['emergency_contact_phone'] ?? null);
+            $emergRel  = array_key_exists('emergency_contact_relation', $input) ? trim((string)$input['emergency_contact_relation']) : ($oldProfile['emergency_contact_relation'] ?? null);
+            $address   = array_key_exists('current_address', $input)            ? trim((string)$input['current_address'])            : ($oldProfile['current_address'] ?? null);
+
+            // New fields (Personal & Welfare)
+            $dob       = array_key_exists('date_of_birth', $input)  ? (!empty($input['date_of_birth']) ? trim((string)$input['date_of_birth']) : null) : ($oldProfile['date_of_birth'] ?? null);
+            $marital   = array_key_exists('marital_status', $input) ? trim((string)$input['marital_status']) : ($oldProfile['marital_status'] ?? null);
+            $children  = array_key_exists('children_count', $input) ? ($input['children_count'] !== '' && $input['children_count'] !== null ? (int)$input['children_count'] : 0) : (int)($oldProfile['children_count'] ?? 0);
+            $shirt     = array_key_exists('shirt_size', $input)     ? trim((string)$input['shirt_size'])     : ($oldProfile['shirt_size'] ?? null);
+            $shoe      = array_key_exists('shoe_size', $input)      ? trim((string)$input['shoe_size'])      : ($oldProfile['shoe_size'] ?? null);
+
+            // Validation
+            if ($phone !== null && $phone !== '' && !preg_match('/^[0-9+\-\s()]{7,20}$/', $phone)) {
+                throw new Exception('รูปแบบเบอร์โทรศัพท์ไม่ถูกต้อง');
+            }
+            if ($emergPhone !== null && $emergPhone !== '' && !preg_match('/^[0-9+\-\s()]{7,20}$/', $emergPhone)) {
+                throw new Exception('รูปแบบเบอร์โทรศัพท์ฉุกเฉินไม่ถูกต้อง');
+            }
+            if ($lang !== null && $lang !== '' && !in_array($lang, ['th', 'en'], true)) {
+                throw new Exception('ภาษาที่ระบุไม่รองรับ');
+            }
+            if ($theme !== null && $theme !== '' && !in_array($theme, ['light', 'dark'], true)) {
+                throw new Exception('ธีมที่ระบุไม่รองรับ');
+            }
+            if ($bio !== null && mb_strlen($bio) > 500) {
+                throw new Exception('คำแนะนำตัวต้องไม่เกิน 500 ตัวอักษร');
+            }
 
             // Execute Update via Raw SQL
             $stmt = $pdo->prepare("

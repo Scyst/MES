@@ -19,7 +19,11 @@ import OperatorMultiSelect from '../components/OperatorMultiSelect';
 import MachineSelectField from '../components/MachineSelectField';
 import { playScanTone } from '../utils/thermalPrinter';
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => {
+  const now = new Date();
+  if (now.getHours() < 8) now.setDate(now.getDate() - 1);
+  return now.toLocaleDateString('en-CA');
+};
 
 const SCAN_TYPES = [
   {

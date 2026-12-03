@@ -21,12 +21,11 @@ export default function DocumentCenterPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentFolderPath = searchParams.get('folder') || '';
 
-  // Permissions: admin, creator, qc, supervisor, or permission code manage_documents
+  // Permissions: admin, creator, qc, or explicit PBAC permission manage_documents
   const canManage = Boolean(
     user?.role === 'admin' ||
     user?.role === 'creator' ||
     user?.role === 'qc' ||
-    user?.role === 'supervisor' ||
     user?.permissions?.includes('manage_documents')
   );
 

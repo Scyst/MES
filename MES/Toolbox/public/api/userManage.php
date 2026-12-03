@@ -290,6 +290,16 @@ try {
                     }
                 }
 
+                if ($targetId && array_key_exists('expires_at', $input)) {
+                    $expVal = !empty($input['expires_at']) ? $input['expires_at'] : null;
+                    $pdo->prepare("UPDATE " . USERS_TABLE . " SET expires_at = ? WHERE id = ?")->execute([$expVal, $targetId]);
+                }
+
+                if ($targetId && !empty($input['account_type'])) {
+                    $accType = trim((string)$input['account_type']);
+                    $pdo->prepare("UPDATE " . USERS_TABLE . " SET account_type = ? WHERE id = ?")->execute([$accType, $targetId]);
+                }
+
                 writeLog($pdo, 'CREATE_USER', 'USER_MANAGE', $username, null, [
                     'id' => $targetId,
                     'username' => $username,

@@ -37,7 +37,7 @@ const PARAMETER_METRICS = [
   { key: 'EC_DI', name: 'DI Water: EC (ความนำไฟฟ้าน้ำ DI)', tank: 'บ่อ 9 (DI Rinse)', min: null, max: 300.0, unit: 'µS/cm' },
   { key: 'pH_DI', name: 'DI Water: pH (กรด-ด่างน้ำ DI)', tank: 'บ่อ 9 (DI Rinse)', min: 5.0, max: 8.0, unit: '' },
   { key: 'bake_oven_temp', name: 'เตาอบสี Bake Oven Temp', tank: 'เตาอบสี (Bake Oven)', min: 175.0, max: 220.0, unit: '°C' },
-  { key: 'dry_oven_temp', name: 'เตาอบแห้ง Dry Oven Temp', tank: 'เตาอบแห้ง (Dry Oven)', min: 140.0, max: 160.0, unit: '°C' },
+  { key: 'dry_oven_temp', name: 'เตาอบแห้ง Dry Oven Temp', tank: 'เตาอบแห้ง (Dry Oven)', min: 175.0, max: 220.0, unit: '°C' },
   { key: 'conveyor_speed', name: 'ความเร็วสายพาน Conveyor Speed', tank: 'สายพานลำเลียง (Line)', min: 2.5, max: 5.0, unit: 'm/min' },
 ];
 
@@ -79,7 +79,7 @@ function CustomTooltip({ active, payload, label }) {
 
 export default function PaintChemAnalyticsModal({ isOpen, onClose }) {
   const [dateFrom, setDateFrom] = useState('2026-10-01');
-  const [dateTo, setDateTo] = useState(new Date().toISOString().slice(0, 10));
+  const [dateTo, setDateTo] = useState(() => new Date().toLocaleDateString('en-CA'));
   const [shift, setShift] = useState('');
   const [activeTab, setActiveTab] = useState('degrease_sc');
   const [viewMode, setViewMode] = useState('chart'); // 'chart' | 'table'
@@ -136,16 +136,20 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose }) {
   };
 
   const handleSetPreset = (preset) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString('en-CA');
     if (preset === 'THIS_MONTH') {
-      setDateFrom('2026-10-01');
-      setDateTo('2026-10-31');
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const lastD = String(new Date(y, now.getMonth() + 1, 0).getDate()).padStart(2, '0');
+      setDateFrom(`${y}-${m}-01`);
+      setDateTo(`${y}-${m}-${lastD}`);
     } else if (preset === '7_DAYS') {
-      const d7 = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+      const d7 = new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA');
       setDateFrom(d7);
       setDateTo(today);
     } else if (preset === '30_DAYS') {
-      const d30 = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+      const d30 = new Date(Date.now() - 30 * 86400000).toLocaleDateString('en-CA');
       setDateFrom(d30);
       setDateTo(today);
     }

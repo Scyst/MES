@@ -24,9 +24,10 @@ export default function MoveModal({ item, isOpen, onClose, folderTree = [], onSu
       setLoading(true);
       setError('');
 
+      const trimmedCat = targetCategory.trim();
       const res = await documentCenterApi.updateDocument({
         document_id: item.id,
-        category: targetCategory.trim(),
+        category: trimmedCat === 'All Files (Root)' ? '' : trimmedCat,
         description: description.trim(),
       });
 

@@ -63,7 +63,7 @@ try {
     $manpowerEmployeesTable = defined('MANPOWER_EMPLOYEES_TABLE') ? MANPOWER_EMPLOYEES_TABLE : 'MANPOWER_EMPLOYEES';
     $currentUser = $_SESSION['user'] ?? null;
 
-    $canManage = hasRole(['admin', 'creator', 'qc', 'supervisor']) || hasPermission('manage_documents');
+    $canManage = hasRole(['admin', 'creator', 'qc']) || hasPermission('manage_documents');
 
     switch ($action) {
         // ==========================================
@@ -712,7 +712,7 @@ try {
                 }
             }
 
-            $allIdsToDelete = array_unique(array_merge($docIds, $extraIdsToDelete));
+            $allIdsToDelete = array_values(array_unique(array_merge($docIds, $extraIdsToDelete)));
             $allPlaceholders = implode(',', array_fill(0, count($allIdsToDelete), '?'));
 
             $sqlDelete = "DELETE FROM dbo.{$documentsTable} WHERE id IN ($allPlaceholders)";

@@ -38,7 +38,7 @@ try {
                 JOIN dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK) ON L.emp_id = E.emp_id
                 LEFT JOIN dbo.MANPOWER_SHIFTS S WITH (NOLOCK) ON ISNULL(L.shift_id, E.default_shift_id) = S.shift_id
                 WHERE L.log_date = ?
-                  " . ($shift !== 'ALL' ? "AND S.shift_name = ?" : '') . "
+                  " . ($shift !== 'ALL' ? "AND (S.shift_name = ? OR S.shift_name IS NULL)" : '') . "
                 GROUP BY ISNULL(L.actual_line, E.line)
             ";
             $mpStmt = $pdo->prepare($mpSql);
@@ -67,8 +67,8 @@ try {
                     I.sku,
                     I.part_description,
                     I.min_stock,
-                    CAST(ISNULL(P.original_planned_quantity, 0) AS FLOAT) AS plan_qty,
-                    CAST(ISNULL(P.adjusted_planned_quantity, ISNULL(P.original_planned_quantity, 0)) AS FLOAT) AS adj_qty,
+                    CAST(ISNULL(P.original_planned_quantity, 0) + ISNULL(P.carry_over_quantity, 0) AS FLOAT) AS plan_qty,
+                    CAST(ISNULL(P.adjusted_planned_quantity, ISNULL(P.original_planned_quantity, 0) + ISNULL(P.carry_over_quantity, 0)) AS FLOAT) AS adj_qty,
                     CAST(ISNULL((
                         SELECT SUM(T.quantity)
                         FROM dbo.STOCK_TRANSACTIONS T WITH (NOLOCK)
@@ -119,6 +119,7 @@ try {
                 FROM dbo.SALES_ORDERS S WITH (NOLOCK)
                 LEFT JOIN dbo.ITEMS I WITH (NOLOCK) ON S.sku = I.sku
                 WHERE S.loading_date BETWEEN ? AND ?
+                  AND ISNULL(S.is_loading_done, 0) = 0
                 ORDER BY S.loading_date ASC, S.po_number ASC
             ";
             $loadStmt = $pdo->prepare($loadSql);
@@ -141,7 +142,7 @@ try {
             $shortages = $pdo->query($shortageSql)->fetchAll(PDO::FETCH_ASSOC);
 
             // 5. Saved DAILY_MEETINGS record
-            $meetingShift = ($shift === 'ALL') ? 'DAY' : $shift;
+            $meetingShift = $shift;
             $meetStmt = $pdo->prepare("
                 SELECT TOP 1
                     meeting_id,
@@ -214,9 +215,9 @@ try {
         case 'save_meeting':
             requirePlanningAccess(true);
             $date = parsePlanningDate($input['meeting_date'] ?? ($input['date'] ?? null), date('Y-m-d'));
-            $shift = strtoupper(trim((string)($input['shift'] ?? 'DAY')));
-            if (!in_array($shift, ['DAY', 'NIGHT'], true)) {
-                $shift = 'DAY';
+            $shift = strtoupper(trim((string)($input['shift'] ?? 'ALL')));
+            if (!in_array($shift, ['DAY', 'NIGHT', 'ALL'], true)) {
+                $shift = 'ALL';
             }
             $meetingType = trim((string)($input['meeting_type'] ?? 'MORNING_BRIEF'));
             $meetingTime = trim((string)($input['meeting_time'] ?? '08:00'));

@@ -69,8 +69,8 @@ function buildExtrasBySlot(logs = []) {
 
 export default function PaintChemEntryPage() {
   const { user } = useAuth();
-  const canUnlock = user?.permissions?.includes('unlock_paint_chem') || user?.role === 'admin' || user?.role === 'creator';
-  const [date, setDate]           = useState(new Date().toISOString().slice(0, 10));
+  const canUnlock = user?.permissions?.includes('unlock_paint_chem') || ['admin', 'creator', 'superadmin'].includes(String(user?.role || '').toLowerCase());
+  const [date, setDate]           = useState(() => new Date().toLocaleDateString('en-CA'));
   const [shift, setShift]         = useState(detectCurrentShift());
   const [selectedSlot, setSlot]   = useState(() => detectCurrentSlot(detectCurrentShift()));
   const [slotExtras, setSlotExtras] = useState(EMPTY_EXTRAS);

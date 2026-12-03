@@ -28,7 +28,7 @@ export default function DailyPlanningPage() {
 
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [date, setDate] = useState(getTodayIso);
-  const [shift, setShift] = useState('DAY');
+  const [shift, setShift] = useState('ALL');
   const [loading, setLoading] = useState(false);
   const [savingMeeting, setSavingMeeting] = useState(false);
 
@@ -151,7 +151,7 @@ export default function DailyPlanningPage() {
     if (!canEdit || !isOnline) return;
     setSavingMeeting(true);
     try {
-      const targetShift = shift === 'ALL' ? 'DAY' : shift;
+      const targetShift = shift || 'ALL';
       const res = await planningApi.saveMeeting({
         meeting_date: date,
         shift: targetShift,
