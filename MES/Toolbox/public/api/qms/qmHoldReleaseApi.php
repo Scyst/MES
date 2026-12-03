@@ -39,7 +39,7 @@ try {
                 SELECT TOP (50)
                     t.transaction_id,
                     t.parameter_id AS item_id,
-                    t.location_id,
+                    COALESCE(t.to_location_id, t.from_location_id) AS location_id,
                     t.transaction_type,
                     t.movement_code,
                     t.stock_type,
@@ -53,7 +53,7 @@ try {
                     COALESCE(NULLIF(u.fullname, ''), u.username, '-') AS actor_name
                 FROM dbo.STOCK_TRANSACTIONS t WITH (NOLOCK)
                 LEFT JOIN dbo.ITEMS i WITH (NOLOCK) ON t.parameter_id = i.item_id
-                LEFT JOIN dbo.LOCATIONS l WITH (NOLOCK) ON t.location_id = l.location_id
+                LEFT JOIN dbo.LOCATIONS l WITH (NOLOCK) ON COALESCE(t.to_location_id, t.from_location_id) = l.location_id
                 LEFT JOIN dbo." . USERS_TABLE . " u WITH (NOLOCK) ON t.created_by_user_id = u.id
                 WHERE t.movement_code IN ('321', '551')
                   AND t.transaction_type IN ('QI_RELEASE', 'QI_SCRAP_551')
@@ -163,13 +163,14 @@ try {
             $noteText = "[E-SIGN:{$actor}] {$reason} (from {$sourceType})";
             $stmtTxn = $pdo->prepare("
                 INSERT INTO dbo.STOCK_TRANSACTIONS (
-                    parameter_id, location_id, transaction_type, movement_code, stock_type,
+                    parameter_id, from_location_id, to_location_id, transaction_type, movement_code, stock_type,
                     quantity, reference_id, notes, created_by_user_id, transaction_timestamp
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, GETDATE())
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, GETDATE())
             ");
             $stmtTxn->execute([
                 $itemId,
                 $locationId,
+                $disposition === 'RELEASE_321' ? $locationId : null,
                 $txnType,
                 $movementCode,
                 $targetStockType,
