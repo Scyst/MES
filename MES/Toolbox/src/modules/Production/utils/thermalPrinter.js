@@ -128,18 +128,21 @@ export async function disconnectUsbPrinter() {
   }
 }
 
-export async function sendZplBatchToUsb(labels) {
+export async function sendRawZplToUsb(zplPayload) {
   if (!isUsbPrinterConnected()) {
     throw new Error('ยังไม่ได้เชื่อมต่อเครื่องพิมพ์ USB Thermal');
   }
   const encoder = new TextEncoder();
   const writer = serialPort.writable.getWriter();
   try {
-    const zplPayload = labels.map((label) => buildZplLabel(label)).join('\n');
-    await writer.write(encoder.encode(zplPayload));
+    await writer.write(encoder.encode(String(zplPayload || '')));
   } finally {
     writer.releaseLock();
   }
+}
+
+export async function sendZplBatchToUsb(labels) {
+  return sendRawZplToUsb(labels.map((label) => buildZplLabel(label)).join('\n'));
 }
 
 export function printSheetElementHtml(containerHtml, title = 'WIP/FG Tag 4x2') {

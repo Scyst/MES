@@ -1,10 +1,32 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import JsBarcode from 'jsbarcode';
 import { QRCodeSVG } from 'qrcode.react';
 import { parseUuidParts } from '../utils/thermalPrinter';
 
+function Code128BarcodeSvg({ value }) {
+  const svgRef = useRef(null);
+
+  useEffect(() => {
+    if (!svgRef.current || !value) return;
+    try {
+      JsBarcode(svgRef.current, String(value), {
+        format: 'CODE128',
+        displayValue: false,
+        margin: 0,
+        width: 1.5,
+        height: 28,
+      });
+    } catch {
+      // Ignore invalid Code128 characters
+    }
+  }, [value]);
+
+  return <svg ref={svgRef} style={{ maxWidth: '100%', height: '28px', marginTop: '2px' }} />;
+}
+
 /**
  * Offscreen HTML print sheet renderer matching legacy page/production/label_printer.php (4" x 2" borderless).
- * Uses short scan_id_display for fast low-density QR scanning (level="L", 100px).
+ * Renders BOTH 1D Code128 barcode (JsBarcode) and low-density QR Code (scan_id_display, level="L", 100px).
  */
 export const PrintableTagSheet = React.forwardRef(function PrintableTagSheet({ labels = [] }, ref) {
   return (
@@ -42,7 +64,7 @@ export const PrintableTagSheet = React.forwardRef(function PrintableTagSheet({ l
                   </tr>
                 </tbody>
               </table>
-              <div className="tag-barcode-txt">*{scanId}*</div>
+              <Code128BarcodeSvg value={scanId} />
             </div>
             <div className="tag-right">
               <QRCodeSVG value={scanId} size={100} level="L" includeMargin={false} />

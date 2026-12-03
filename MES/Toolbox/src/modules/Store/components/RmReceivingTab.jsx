@@ -9,11 +9,15 @@ import * as XLSX from 'xlsx';
 import { QRCodeSVG } from 'qrcode.react';
 import { storeApi } from '../../../shared/services/storeApi';
 import { storeOfflineEngine } from '../utils/storeOfflineEngine';
+import { buildRmZpl, printRmTagElementHtml } from '../utils/rmTagPrinter';
+import { isUsbPrinterConnected, sendRawZplToUsb } from '../../Production/utils/thermalPrinter';
 
 export default function RmReceivingTab() {
-  // Filters & State
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const firstDayOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
+  // Filters & State (local Bangkok date)
+  const formatLocalYmd = (d) => d.toLocaleDateString('en-CA');
+  const nowLocal = new Date();
+  const todayStr = formatLocalYmd(nowLocal);
+  const firstDayOfMonth = formatLocalYmd(new Date(nowLocal.getFullYear(), nowLocal.getMonth(), 1));
 
   const [startDate, setStartDate] = useState(firstDayOfMonth);
   const [endDate, setEndDate] = useState(todayStr);
@@ -50,6 +54,7 @@ export default function RmReceivingTab() {
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printTagsData, setPrintTagsData] = useState([]);
   const [loadingPrint, setLoadingPrint] = useState(false);
+  const printTagsRef = useRef(null);
 
   // Load Tags List
   const fetchTags = async (targetPage = page) => {
@@ -250,14 +255,22 @@ export default function RmReceivingTab() {
   };
 
   const handlePrintSubmit = async () => {
-    // Call update print status
     try {
+      if (isUsbPrinterConnected() && printTagsData.length > 0) {
+        const zplPayload = printTagsData.map((t) => buildRmZpl(t)).join('\n');
+        await sendRawZplToUsb(zplPayload);
+      } else if (printTagsRef.current) {
+        printRmTagElementHtml(printTagsRef.current.innerHTML);
+      } else {
+        window.print();
+      }
       await storeApi.updatePrintStatus(selectedSerials);
-      window.print();
       fetchTags(page);
     } catch (err) {
-      console.error('Update print count error:', err);
-      window.print();
+      console.error('Print error:', err);
+      if (printTagsRef.current) {
+        printRmTagElementHtml(printTagsRef.current.innerHTML);
+      }
     }
   };
 
@@ -927,59 +940,119 @@ export default function RmReceivingTab() {
                   <span>กำลังเตรียมแบบแท็กสำหรับพิมพ์...</span>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3" id="printable-tags-area">
-                  {printTagsData.map((item) => (
-                    <div
-                      key={item.serial_no}
-                      className="p-3.5 rounded-xl border-2 border-slate-800 bg-white text-black font-sans text-xs flex flex-col justify-between shadow-sm"
-                      style={{ minHeight: '190px' }}
-                    >
-                      {/* Tag Header */}
-                      <div className="border-b-2 border-black pb-1.5 mb-2 flex items-start justify-between">
-                        <div>
-                          <div className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">
-                            SNC FORMER - RM TAG
+                <div ref={printTagsRef} className="flex flex-col items-center gap-4 py-2" id="printable-tags-area">
+                  {printTagsData.map((item) => {
+                    const safeSerial = item.serial_no ? String(item.serial_no).replace(/[^a-zA-Z0-9-]/g, '') : 'unknown';
+                    const displayDesc = item.part_description || item.description_ref || '';
+                    const displayDate = String(item.received_date || item.created_at || '').slice(0, 10);
+                    return (
+                      <div
+                        key={item.serial_no}
+                        className="tag-card relative flex flex-row items-center bg-white text-black border border-dashed border-slate-400 rounded shadow-sm overflow-hidden"
+                        style={{
+                          width: '4in',
+                          height: '2in',
+                          padding: '2mm 2mm 2mm 6mm',
+                          fontFamily: 'Arial, sans-serif',
+                          boxSizing: 'border-box',
+                        }}
+                      >
+                        <div className="micro-text micro-top" style={{ position: 'absolute', top: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 7, color: '#999', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>{safeSerial}</div>
+                        <div className="micro-text micro-bottom" style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 7, color: '#999', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>{safeSerial}</div>
+                        <div className="micro-text micro-left" style={{ position: 'absolute', left: 8, top: '50%', transform: 'translate(-50%, -50%) rotate(-90deg)', fontSize: 7, color: '#999', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>{safeSerial}</div>
+                        <div className="micro-text micro-right" style={{ position: 'absolute', right: -2, top: '50%', transform: 'translate(50%, -50%) rotate(90deg)', fontSize: 7, color: '#999', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>{safeSerial}</div>
+
+                        <div className="tag-details" style={{ width: '75%', paddingRight: 4, display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%' }}>
+                          <div className="t-title" style={{ fontSize: 18, fontWeight: 'bold', lineHeight: 1.2, marginBottom: 2 }}>
+                            {item.item_no || item.part_no}
                           </div>
-                          <div className="text-sm font-black tracking-tight">{item.part_no || item.item_no}</div>
+                          <div className="t-sub" style={{ fontSize: 11, fontWeight: 'bold', lineHeight: 1.2, marginBottom: 2 }}>
+                            {item.category || ''}
+                          </div>
+                          <div
+                            className="t-desc"
+                            style={{
+                              fontSize: 11,
+                              lineHeight: 1.2,
+                              marginBottom: 4,
+                              borderBottom: '1px solid #000',
+                              paddingBottom: 4,
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            {displayDesc}
+                          </div>
+                          <table className="t-table" style={{ width: '100%', fontSize: 11, lineHeight: 1.15 }}>
+                            <tbody>
+                              <tr>
+                                <td style={{ width: '55%', padding: '2px 0' }}>
+                                  <b>QTY:</b>{' '}
+                                  <span className="t-hl" style={{ fontSize: 16, fontWeight: 'bold', lineHeight: 0.8, display: 'inline-block' }}>
+                                    {Number(item.qty_per_pallet ?? item.qty ?? 0).toLocaleString()}
+                                  </span>
+                                </td>
+                                <td style={{ width: '45%', padding: '2px 0' }}>
+                                  <b>Inv:</b>{' '}
+                                  <span className="t-trunc" style={{ maxWidth: 110, display: 'inline-block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
+                                    {item.warehouse_no || item.wh || ''}
+                                  </span>
+                                </td>
+                              </tr>
+                              <tr>
+                                <td style={{ padding: '2px 5px 2px 0' }}>
+                                  <b>PO:</b>{' '}
+                                  <span className="t-trunc" style={{ maxWidth: 115, display: 'inline-block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
+                                    {item.po_number || ''}
+                                  </span>
+                                </td>
+                                <td style={{ padding: '2px 0' }}>
+                                  <b>Pallet:</b>{' '}
+                                  <span className="t-trunc" style={{ maxWidth: 100, display: 'inline-block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
+                                    {item.pallet_no || ''}
+                                  </span>
+                                </td>
+                              </tr>
+                              <tr>
+                                <td style={{ padding: '2px 5px 2px 0' }}>
+                                  <b>CTN:</b>{' '}
+                                  <span className="t-trunc" style={{ maxWidth: 110, display: 'inline-block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
+                                    {item.ctn_number || ''}
+                                  </span>
+                                </td>
+                                <td style={{ padding: '2px 0' }}>
+                                  <b>Week:</b>{' '}
+                                  <span className="t-trunc" style={{ maxWidth: 100, display: 'inline-block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
+                                    {item.week_no || ''}
+                                  </span>
+                                </td>
+                              </tr>
+                              <tr>
+                                <td style={{ padding: '2px 5px 2px 0' }}>
+                                  <b>Date:</b> {displayDate}
+                                </td>
+                                <td style={{ padding: '2px 0' }}>
+                                  <b>Remark:</b>{' '}
+                                  <span className="t-trunc" style={{ maxWidth: 90, display: 'inline-block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
+                                    {item.remark || '-'}
+                                  </span>
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
                         </div>
-                        <div className="text-right">
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 border border-black rounded">
-                            {item.warehouse_no || 'STORE'}
-                          </span>
+
+                        <div className="tag-qr" style={{ width: '26%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                          <QRCodeSVG value={String(item.serial_no || '')} size={85} level="M" includeMargin={false} />
+                          <div className="t-serial" style={{ fontSize: 11, fontWeight: 'bold', marginTop: 5, textAlign: 'center', wordBreak: 'break-all' }}>
+                            {item.serial_no || '-'}
+                          </div>
                         </div>
                       </div>
-
-                      {/* Tag Body */}
-                      <div className="flex items-center justify-between gap-2 my-auto">
-                        <div className="flex-1 space-y-1">
-                          <div className="text-[11px] font-bold line-clamp-2 leading-tight">
-                            {item.part_description}
-                          </div>
-                          <div className="text-xs">
-                            <span className="text-slate-500">Qty: </span>
-                            <span className="text-base font-black font-mono">{Number(item.qty || 0).toLocaleString()}</span> PCS
-                          </div>
-                          <div className="text-[10px] text-slate-600 font-mono">
-                            PO: {item.po_number || '-'} | Pallet: {item.pallet_no || '-'}
-                          </div>
-                          <div className="text-[10px] text-slate-500">
-                            Date: {item.received_date || new Date().toISOString().slice(0, 10)}
-                          </div>
-                        </div>
-
-                        {/* QR Code */}
-                        <div className="p-1 border border-slate-300 rounded bg-white flex-shrink-0">
-                          <QRCodeSVG value={item.serial_no} size={84} level="M" />
-                        </div>
-                      </div>
-
-                      {/* Tag Footer */}
-                      <div className="border-t border-dashed border-black pt-1.5 mt-2 flex items-center justify-between font-mono text-[11px] font-black">
-                        <span>{item.serial_no}</span>
-                        <span className="text-[9px] font-sans font-normal text-slate-500">FIFO TAG</span>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
