@@ -89,7 +89,7 @@ try {
             // 3. Hourly / Daily Trend Breakdown
             $isSingleDay = ($startDate === $endDate);
 
-            $peakCond = "(s.log_hour BETWEEN 9 AND 21 AND DATEPART(WEEKDAY, s.log_date) <> 1 AND ISNULL(cal.is_holiday, 0) = 0)";
+            $peakCond = "(s.log_hour BETWEEN 9 AND 21 AND DATEPART(WEEKDAY, s.log_date) <> 1 AND ISNULL(cal.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY'))";
 
             if ($isSingleDay) {
                 // Hourly breakdown (0-23 hr)
