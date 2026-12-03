@@ -328,10 +328,13 @@ export default function CasesNcrCarClaimTab({ isOnline }) {
   };
 
   const printDoc = (docType, detail = null) => {
-    const labelMap = { ncr: 'NCR Report', car: 'CAR 8D Report', claim: 'Customer Claim Report' };
-    const title = detail?.car_no ? `${detail.car_no} - ${labelMap[docType]}` : `Blank ${labelMap[docType]}`;
-    const ok = openQmsPrintWindow({ title, bodyHtml: buildCasePrintHtml(docType, detail) });
-    if (!ok) toast.error('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาต Pop-up');
+    const fileMap = { ncr: 'print_ncr.php', car: 'print_car.php', claim: 'print_claim.php' };
+    const file = fileMap[docType];
+    if (!file) return;
+    const legacyBase = (import.meta.env.BASE_URL || '/iot-toolbox/sandbox-b9/Toolbox/').replace(/\/Toolbox\/?$/, '/MES/MES');
+    const query = detail?.case_id ? `id=${encodeURIComponent(detail.case_id)}` : 'mode=blank';
+    const win = window.open(`${legacyBase}/page/QMS/${file}?${query}`, '_blank');
+    if (!win) toast.error('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาต Pop-up');
   };
 
   const kpiCards = [

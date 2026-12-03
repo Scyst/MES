@@ -191,22 +191,22 @@ export default function ConcessionTab({ isOnline }) {
     }
   };
 
+  const getLegacyQmsBase = () =>
+    (import.meta.env.BASE_URL || '/iot-toolbox/sandbox-b9/Toolbox/').replace(/\/Toolbox\/?$/, '/MES/MES');
+
   const handlePrintBlank = () => {
-    openQmsPrintWindow({ title: 'Blank Concession Form', bodyHtml: buildConcessionPrintHtml([]) });
+    const win = window.open(`${getLegacyQmsBase()}/page/QMS/print_concession.php?mode=blank`, '_blank');
+    if (!win) toast.error('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาต Pop-up');
   };
 
-  const handleBulkPrint = async () => {
+  const handleBulkPrint = () => {
     if (selectedIds.length === 0) {
       toast.warning('กรุณาเลือกรายการที่ต้องการพิมพ์อย่างน้อย 1 รายการ');
       return;
     }
-    try {
-      const res = await qmsConcessionApi.getBulk(selectedIds);
-      const list = Array.isArray(res.data) ? res.data : [];
-      openQmsPrintWindow({ title: `Concession Print (${list.length})`, bodyHtml: buildConcessionPrintHtml(list) });
-    } catch (err) {
-      toast.error(err.message || 'ไม่สามารถเตรียมข้อมูลพิมพ์ได้');
-    }
+    const idsParam = selectedIds.map((id) => encodeURIComponent(id)).join(',');
+    const win = window.open(`${getLegacyQmsBase()}/page/QMS/print_concession.php?ids=${idsParam}`, '_blank');
+    if (!win) toast.error('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาต Pop-up');
   };
 
   return (
@@ -584,7 +584,10 @@ export default function ConcessionTab({ isOnline }) {
               <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex flex-wrap justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => openQmsPrintWindow({ title: `${detail.request_no} - Concession`, bodyHtml: buildConcessionPrintHtml([detail]) })}
+                  onClick={() => {
+                    const win = window.open(`${getLegacyQmsBase()}/page/QMS/print_concession.php?id=${encodeURIComponent(detail.id)}`, '_blank');
+                    if (!win) toast.error('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาต Pop-up');
+                  }}
                   className="min-h-[42px] px-4 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <Printer className="w-4 h-4 text-blue-600" /> พิมพ์ A4 / PDF

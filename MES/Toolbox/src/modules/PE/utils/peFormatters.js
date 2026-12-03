@@ -138,7 +138,14 @@ function escapePrintHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
-export function printWorkOrderSheet(wo, partsUsed = []) {
+export function printWorkOrderSheet(wo) {
+  const woId = wo?.wo_id ?? wo?.id;
+  if (!woId) return;
+  const legacyBase = (import.meta.env.BASE_URL || '/iot-toolbox/sandbox-b9/Toolbox/').replace(/\/Toolbox\/?$/, '/MES/MES');
+  window.open(`${legacyBase}/page/PE/api/generate_wo_pdf.php?wo_id=${encodeURIComponent(woId)}`, '_blank');
+}
+
+export function _legacyUnusedPrintWorkOrderSheet(wo, partsUsed = []) {
   const win = window.open('', '_blank', 'width=900,height=720');
   if (!win) return;
 

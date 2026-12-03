@@ -60,37 +60,40 @@ function escapeZplText(value) {
 }
 
 /**
- * Generates ZPL-II for a 4" x 2" label (812 x 406 dots @ 203 DPI).
+ * Generates ZPL-II for a 4.00" x 2.00" label (812 x 406 dots @ 203 DPI).
+ * Calibrated 1:1 against legacy page/production/script/thermalPrinter.js (Honeywell PC42E-T / Zebra).
  */
 export function buildZplLabel(label) {
-  const sapNo = escapeZplText(label.sap_no);
-  const partNo = escapeZplText(label.part_no);
-  const desc = escapeZplText(label.part_description).slice(0, 44);
-  const qty = Math.floor(Number(label.quantity) || 0);
-  const lotDisplay = escapeZplText(label.scan_id_display || parseUuidParts(label.transfer_uuid).displayLot);
-  const loc = escapeZplText(label.from_location_name || label.location_name || '-');
+  const parts = parseUuidParts(label.transfer_uuid);
+  const partNo = escapeZplText(label.part_no || 'UNKNOWN').slice(0, 30);
+  const sapNo = escapeZplText(label.sap_no || '-').slice(0, 20);
+  const desc = escapeZplText(label.description || label.part_description || '');
+  const qty = String(Math.floor(Number(label.quantity) || 0));
   const prodDate = escapeZplText(String(label.prod_date || '-').slice(0, 10));
-  const remark = escapeZplText(label.notes || label.remark || '').slice(0, 38);
-  const qrPayload = escapeZplText(label.qr_url || buildTransferQrUrl(label.transfer_uuid));
+  const manualLot = escapeZplText(label.manual_lot || parts.parentLot || '-').slice(0, 20);
+  const locName = escapeZplText(label.location_name || label.from_location_name || '-').slice(0, 20);
+  const remark = escapeZplText(label.remark || label.notes || '-').slice(0, 25);
+  const scanId = escapeZplText(label.scan_id_display || `${manualLot}/${label.serial_no || parts.serial || '001'}`).slice(0, 30);
 
   return [
     '^XA',
-    '^CI28',
     '^PW812',
     '^LL406',
-    '^FO20,18^GB772,370,2^FS',
-    '^FO28,28^A0N,26,26^FDSNC FORMER (WIP/FG TAG)^FS',
-    `^FO540,28^A0N,24,24^FDLOT: ${lotDisplay}^FS`,
-    '^FO20,62^GB772,2,2^FS',
-    `^FO32,76^A0N,38,38^FDPART: ${partNo}^FS`,
-    `^FO32,122^A0N,26,26^FDSAP: ${sapNo} | LOC: ${loc}^FS`,
-    `^FO32,158^A0N,22,22^FD${desc}^FS`,
-    '^FO20,192^GB520,2,2^FS',
-    `^FO32,208^A0N,44,44^FDQTY: ${qty} PCS^FS`,
-    `^FO32,268^A0N,24,24^FDMFG DATE: ${prodDate}^FS`,
-    `^FO32,304^A0N,22,22^FDUUID: ${escapeZplText(label.transfer_uuid)}^FS`,
-    `^FO32,340^A0N,20,20^FDNOTE: ${remark || '-'}^FS`,
-    `^FO575,92^BQN,2,5^FDQA,${qrPayload}^FS`,
+    '^PON',
+    '^LH0,0',
+    `^FO30,70^A0N,36,36^FD${partNo}^FS`,
+    `^FO30,112^A0N,24,24^FD${sapNo}^FS`,
+    `^FO30,140^A0N,18,16^FB470,2,0,L^FD${desc}^FS`,
+    '^FO30,165^GB470,2,2^FS',
+    '^FO30,182^A0N,20,18^FDQTY:^FS',
+    `^FO85,178^A0N,26,24^FD${qty}^FS`,
+    `^FO280,182^A0N,20,18^FDDate: ${prodDate}^FS`,
+    `^FO30,216^A0N,20,18^FDLot: ${manualLot}^FS`,
+    `^FO280,216^A0N,20,18^FDLoc: ${locName}^FS`,
+    `^FO30,248^A0N,20,18^FDRemark: ${remark}^FS`,
+    `^FO280,248^A0N,20,18^FDTag: ${scanId}^FS`,
+    `^FO30,280^BY2,2,54^BCN,54,N,N,N^FD${scanId}^FS`,
+    `^FO550,36^BQN,2,9^FDQA,${scanId}^FS`,
     '^XZ',
   ].join('\n');
 }
@@ -157,47 +160,32 @@ export function printSheetElementHtml(containerHtml, title = 'WIP/FG Tag 4x2') {
 <meta charset="utf-8" />
 <title>${title}</title>
 <style>
-  @page { size: 4in 2in; margin: 0; }
-  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  @page { size: 4in 2in landscape; margin: 0; }
+  * { box-sizing: border-box; font-family: Arial, 'Segoe UI', Tahoma, sans-serif; }
   body { margin: 0; padding: 0; background: #fff; color: #000; }
   .tag-page {
     width: 4in;
     height: 2in;
-    padding: 0.1in;
-    border: 1px solid #000;
+    padding: 0.1in 0.12in;
     page-break-after: always;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     justify-content: space-between;
+    align-items: stretch;
+    gap: 6px;
     overflow: hidden;
   }
   .tag-page:last-child { page-break-after: auto; }
-  .tag-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1.5px solid #000;
-    padding-bottom: 3px;
-    font-size: 9.5pt;
-    font-weight: 800;
-  }
-  .tag-body {
-    display: flex;
-    justify-content: space-between;
-    align-items: stretch;
-    gap: 8px;
-    flex: 1;
-    padding-top: 4px;
-  }
-  .tag-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+  .tag-left { width: 70%; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
   .tag-part { font-size: 13pt; font-weight: 900; line-height: 1.1; word-break: break-all; }
-  .tag-sub { font-size: 8.5pt; font-weight: 600; color: #222; }
-  .tag-desc { font-size: 7.5pt; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tag-qty-row { display: flex; align-items: baseline; gap: 10px; border-top: 1px solid #888; padding-top: 3px; }
-  .tag-qty { font-size: 16pt; font-weight: 900; }
-  .tag-meta { font-size: 7.5pt; color: #333; line-height: 1.25; }
-  .tag-qr { width: 1.15in; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .tag-uuid { font-size: 6.5pt; font-family: monospace; text-align: center; word-break: break-all; margin-top: 2px; }
+  .tag-sap { font-size: 9pt; font-weight: 700; color: #111; }
+  .tag-desc { font-size: 7.5pt; color: #222; line-height: 1.2; max-height: 2.4em; overflow: hidden; border-bottom: 1.5px solid #000; padding-bottom: 3px; margin-bottom: 3px; }
+  .tag-meta-tbl { width: 100%; border-collapse: collapse; font-size: 7.5pt; }
+  .tag-meta-tbl td { padding: 1px 2px; vertical-align: baseline; }
+  .tag-qty { font-size: 11pt; font-weight: 900; }
+  .tag-barcode-txt { font-size: 7pt; font-family: monospace; letter-spacing: 0.5px; margin-top: 2px; }
+  .tag-right { width: 30%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .tag-scan-id { font-size: 7pt; font-family: monospace; font-weight: 700; text-align: center; word-break: break-all; margin-top: 3px; }
 </style>
 </head>
 <body>${containerHtml}</body>

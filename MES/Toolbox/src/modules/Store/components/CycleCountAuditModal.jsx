@@ -101,8 +101,20 @@ export default function CycleCountAuditModal({ isOpen, onClose, locations = [] }
     XLSX.writeFile(wb, `ISO_IATF_CycleCount_Audit_${startDate}_to_${endDate}.xlsx`);
   };
 
-  // Print Official ISO 9001 / IATF 16949 Certificate in a dedicated print window
+  // Print Official ISO 9001 / IATF 16949 Certificate using exact legacy PHP certificate form
   const handlePrintOfficialCertificate = () => {
+    const legacyBase = (import.meta.env.BASE_URL || '/iot-toolbox/sandbox-b9/Toolbox/').replace(/\/Toolbox\/?$/, '/MES/MES');
+    const qs = new URLSearchParams({
+      start_date: startDate || '',
+      end_date: endDate || '',
+      location_id: locationId || 'ALL',
+      status: statusFilter || 'ALL',
+      search: searchQuery || '',
+    });
+    window.open(`${legacyBase}/page/storeManagement/print_cycle_count_audit.php?${qs.toString()}`, '_blank');
+  };
+
+  const _legacyUnusedHandlePrintOfficialCertificate = () => {
     const ov = healthOverall || {};
     const itemIra = ov.ira_item_pct !== undefined && ov.ira_item_pct !== null ? Number(ov.ira_item_pct).toFixed(2) : 'N/A';
     const valIra = ov.ira_value_pct !== undefined && ov.ira_value_pct !== null ? Number(ov.ira_value_pct).toFixed(2) : 'N/A';
