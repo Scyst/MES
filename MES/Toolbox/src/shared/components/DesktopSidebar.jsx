@@ -234,6 +234,21 @@ export default function DesktopSidebar({ isMobileOpen = false, onCloseMobile }) 
   }, [navMode]);
 
   useEffect(() => {
+    const handleExternalNavMode = (e) => {
+      if (e?.detail === 'isa95' || e?.detail === 'operational') {
+        setNavMode(e.detail);
+      }
+    };
+    window.addEventListener('mesNavModeChanged', handleExternalNavMode);
+    return () => window.removeEventListener('mesNavModeChanged', handleExternalNavMode);
+  }, []);
+
+  const handleSetNavMode = (mode) => {
+    setNavMode(mode);
+    window.dispatchEvent(new CustomEvent('mesNavModeChanged', { detail: mode }));
+  };
+
+  useEffect(() => {
     if (!user?.id) {
       setIs5sCommittee(false);
       return;
@@ -308,7 +323,7 @@ export default function DesktopSidebar({ isMobileOpen = false, onCloseMobile }) 
       <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold">
         <button
           type="button"
-          onClick={() => setNavMode('operational')}
+          onClick={() => handleSetNavMode('operational')}
           className={`flex-1 py-1 px-2 rounded-md transition-all cursor-pointer truncate ${
             navMode === 'operational'
               ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-2xs'
@@ -320,7 +335,7 @@ export default function DesktopSidebar({ isMobileOpen = false, onCloseMobile }) 
         </button>
         <button
           type="button"
-          onClick={() => setNavMode('isa95')}
+          onClick={() => handleSetNavMode('isa95')}
           className={`flex-1 py-1 px-2 rounded-md transition-all cursor-pointer inline-flex items-center justify-center gap-1 truncate ${
             navMode === 'isa95'
               ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-2xs'

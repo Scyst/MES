@@ -6,7 +6,7 @@ import {
   ShieldAlert, Wrench, HeartPulse, ChevronRight,
   Settings, Users, DollarSign, FileText, Zap, Sun, Calendar, Rocket,
   Video, Cuboid, Star, FlaskConical, GraduationCap, Search, X, Filter, Network,
-  CheckCircle2, Award, CalendarDays
+  CheckCircle2, Award, CalendarDays, Layers
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { dailyLogApi } from '../../../shared/services/dailyLogApi';
@@ -71,6 +71,116 @@ const SectionLabel = ({ label, subLabel, borderColor, textColor, count }) => (
   </div>
 );
 
+const ISA95_DOMAINS = [
+  {
+    key: 'pp',
+    shortTab: 'PP · ผลิต',
+    label: 'PP · PRODUCTION & PLAN',
+    subLabel: 'การผลิต วางแผน และหน้าไลน์',
+    borderColor: 'bg-blue-500',
+    textColor: 'text-blue-600 dark:text-blue-400',
+    activeTabClass: 'bg-blue-600 text-white',
+    routes: [
+      '/oee', '/planning', '/paint-chem', '/production',
+      '/iot-toolbox/sandbox-b9/MobileApp/index.html',
+      '/production?tab=queue', '/scan-barcode', '/production?tab=printer',
+      '/iot-toolbox/sandbox-b9/MES/MES/page/productionCopy/productionUI.php',
+    ],
+  },
+  {
+    key: 'mm',
+    shortTab: 'MM · คลัง',
+    label: 'MM · WAREHOUSE & EWM',
+    subLabel: 'คลังสินค้า รับเข้า และเบิกจ่าย',
+    borderColor: 'bg-orange-500',
+    textColor: 'text-orange-600 dark:text-orange-400',
+    activeTabClass: 'bg-orange-600 text-white',
+    routes: [
+      '/inbound-hub', '/store', '/store?tab=cycle-count', '/store?tab=kds',
+      '/store?tab=receiving', '/store?tab=scrap', '/requisition', '/forklift',
+    ],
+  },
+  {
+    key: 'cofi',
+    shortTab: 'CO/FI · ต้นทุน',
+    label: 'CO/FI · COST & FINANCE',
+    subLabel: 'ต้นทุน การเงิน และออกบิล',
+    borderColor: 'bg-emerald-500',
+    textColor: 'text-emerald-700 dark:text-emerald-400',
+    activeTabClass: 'bg-emerald-600 text-white',
+    routes: ['/management', '/daily-pl', '/auto-invoice'],
+  },
+  {
+    key: 'qm',
+    shortTab: 'QM · คุณภาพ',
+    label: 'QM · QUALITY & DOCS',
+    subLabel: 'คุณภาพ 5ส และศูนย์เอกสาร ISO',
+    borderColor: 'bg-red-500',
+    textColor: 'text-red-600 dark:text-red-400',
+    activeTabClass: 'bg-red-600 text-white',
+    routes: ['/qms', '/accessories-inspection', '/audit-5s', '/documents'],
+  },
+  {
+    key: 'pm',
+    shortTab: 'PM · ซ่อมบำรุง',
+    label: 'PM · MAINTENANCE & IIOT',
+    subLabel: 'ซ่อมบำรุง เครื่องจักร และ Digital Twin',
+    borderColor: 'bg-amber-500',
+    textColor: 'text-amber-600 dark:text-amber-400',
+    activeTabClass: 'bg-amber-600 text-white',
+    routes: [
+      '/pe', '/pe/request', '/pe/tech',
+      '/iot-toolbox/sandbox-b9/MES/MES/page/digitalTwin/digitalTwin.html',
+    ],
+  },
+  {
+    key: 'sdt',
+    shortTab: 'SD/TM · ขนส่ง',
+    label: 'SD/TM · SALES & LOGISTICS',
+    subLabel: 'ขาย ส่งมอบ โหลดตู้ และขนส่ง',
+    borderColor: 'bg-cyan-500',
+    textColor: 'text-cyan-600 dark:text-cyan-400',
+    activeTabClass: 'bg-cyan-600 text-white',
+    routes: [
+      '/sales', '/sales?tab=shipping', '/loading-report',
+      '/loading-report?tab=tracking', '/fleet-log', '/transport',
+    ],
+  },
+  {
+    key: 'hcm',
+    shortTab: 'HCM/EHS · บุคลากร',
+    label: 'HCM/EHS · PEOPLE & SAFETY',
+    subLabel: 'กำลังคน ความปลอดภัย และพัฒนาทักษะ',
+    borderColor: 'bg-indigo-500',
+    textColor: 'text-indigo-600 dark:text-indigo-400',
+    activeTabClass: 'bg-indigo-600 text-white',
+    routes: [
+      '/profile', '/planner', '/learning', '/manpower',
+      '/manpower/grading', '/mood-report', '/area-access', '/cctv-downloader',
+    ],
+  },
+  {
+    key: 'esg',
+    shortTab: 'ESG · พลังงาน',
+    label: 'ESG · ENERGY & UTILITY',
+    subLabel: 'พลังงาน ค่าไฟ TOU และสาธารณูปโภค',
+    borderColor: 'bg-teal-500',
+    textColor: 'text-teal-600 dark:text-teal-400',
+    activeTabClass: 'bg-teal-600 text-white',
+    routes: ['/utility'],
+  },
+  {
+    key: 'mdm',
+    shortTab: 'MDM/GRC · ระบบ',
+    label: 'MDM/GRC · CORE & ADMIN',
+    subLabel: 'ตั้งค่าระบบ สิทธิ์ และพิมพ์เขียว',
+    borderColor: 'bg-purple-500',
+    textColor: 'text-purple-600 dark:text-purple-400',
+    activeTabClass: 'bg-purple-600 text-white',
+    routes: ['/system-settings', '/system-settings?tab=holidays', '/admin/users', '/blueprint'],
+  },
+];
+
 export default function HomeDashboard() {
   const [data, setData] = useState({
     monthlyData: {},
@@ -89,6 +199,35 @@ export default function HomeDashboard() {
   // PC / Desktop Productivity States
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [navMode, setNavMode] = useState(() => {
+    try {
+      return localStorage.getItem('mes_sidebar_view_mode') === 'isa95' ? 'isa95' : 'operational';
+    } catch {
+      return 'operational';
+    }
+  });
+
+  useEffect(() => {
+    const handleExternalNavMode = (e) => {
+      if (e?.detail === 'isa95' || e?.detail === 'operational') {
+        setNavMode(e.detail);
+        setSelectedCategory('all');
+      }
+    };
+    window.addEventListener('mesNavModeChanged', handleExternalNavMode);
+    return () => window.removeEventListener('mesNavModeChanged', handleExternalNavMode);
+  }, []);
+
+  const handleSetNavMode = (mode) => {
+    setNavMode(mode);
+    setSelectedCategory('all');
+    try {
+      localStorage.setItem('mes_sidebar_view_mode', mode);
+    } catch {
+      // ignore storage errors
+    }
+    window.dispatchEvent(new CustomEvent('mesNavModeChanged', { detail: mode }));
+  };
 
   const { user: authUser } = useAuth();
 
@@ -322,6 +461,17 @@ export default function HomeDashboard() {
     );
   }, [searchQuery, allAccessibleServices]);
 
+  // ISA-95 Domain grouping derived from accessible services
+  const isa95Sections = useMemo(() => {
+    const byRoute = new Map(allAccessibleServices.map(s => [s.to, s]));
+    return ISA95_DOMAINS
+      .map(domain => ({
+        ...domain,
+        items: domain.routes.map(r => byRoute.get(r)).filter(Boolean),
+      }))
+      .filter(domain => domain.items.length > 0);
+  }, [allAccessibleServices]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
@@ -472,9 +622,45 @@ export default function HomeDashboard() {
               )}
             </div>
 
-            {/* Quick Status / Total Indicator */}
-            <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap pl-1">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">{allAccessibleServices.length}</span> บริการที่ใช้งานได้
+            {/* View Mode Toggle + Quick Status */}
+            <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+              {user.role !== 'trainee' && (
+                <div
+                  className="flex items-center gap-1 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold"
+                  role="group"
+                  aria-label="มุมมองการจัดกลุ่มโมดูล"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleSetNavMode('operational')}
+                    className={`py-1.5 px-2.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                      navMode === 'operational'
+                        ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-2xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                    title="จัดกลุ่มตามลักษณะการใช้งานหน้างาน"
+                  >
+                    การใช้งาน
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSetNavMode('isa95')}
+                    className={`py-1.5 px-2.5 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap ${
+                      navMode === 'isa95'
+                        ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-2xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                    title="จัดกลุ่มตามมาตรฐานสากล SAP S/4HANA & ISA-95"
+                  >
+                    <Layers size={12} className="shrink-0" />
+                    <span>สากล ISA-95</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">{allAccessibleServices.length}</span> บริการที่ใช้งานได้
+              </div>
             </div>
           </div>
 
@@ -499,78 +685,103 @@ export default function HomeDashboard() {
                 </span>
               </button>
 
-              <button
-                onClick={() => setSelectedCategory('common')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedCategory === 'common'
-                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
-                }`}
-              >
-                <span>ส่วนกลาง</span>
-                <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.common}</span>
-              </button>
+              {navMode === 'isa95' ? (
+                isa95Sections.map(domain => (
+                  <button
+                    key={domain.key}
+                    onClick={() => setSelectedCategory(domain.key)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                      selectedCategory === domain.key
+                        ? `${domain.activeTabClass} shadow-2xs`
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
+                    }`}
+                  >
+                    <span>{domain.shortTab}</span>
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                      selectedCategory === domain.key
+                        ? 'bg-white/20 text-white'
+                        : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
+                    }`}>
+                      {domain.items.length}
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <>
+                  <button
+                    onClick={() => setSelectedCategory('common')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                      selectedCategory === 'common'
+                        ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
+                    }`}
+                  >
+                    <span>ส่วนกลาง</span>
+                    <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.common}</span>
+                  </button>
 
-              <button
-                onClick={() => setSelectedCategory('production')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedCategory === 'production'
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
-                }`}
-              >
-                <span>การผลิต</span>
-                <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.production}</span>
-              </button>
+                  <button
+                    onClick={() => setSelectedCategory('production')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                      selectedCategory === 'production'
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
+                    }`}
+                  >
+                    <span>การผลิต</span>
+                    <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.production}</span>
+                  </button>
 
-              <button
-                onClick={() => setSelectedCategory('warehouse')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedCategory === 'warehouse'
-                    ? 'bg-orange-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
-                }`}
-              >
-                <span>คลังสินค้า</span>
-                <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.warehouse}</span>
-              </button>
+                  <button
+                    onClick={() => setSelectedCategory('warehouse')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                      selectedCategory === 'warehouse'
+                        ? 'bg-orange-600 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
+                    }`}
+                  >
+                    <span>คลังสินค้า</span>
+                    <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.warehouse}</span>
+                  </button>
 
-              <button
-                onClick={() => setSelectedCategory('quality')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedCategory === 'quality'
-                    ? 'bg-red-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
-                }`}
-              >
-                <span>คุณภาพ & PE</span>
-                <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.quality}</span>
-              </button>
+                  <button
+                    onClick={() => setSelectedCategory('quality')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                      selectedCategory === 'quality'
+                        ? 'bg-red-600 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
+                    }`}
+                  >
+                    <span>คุณภาพ & PE</span>
+                    <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.quality}</span>
+                  </button>
 
-              <button
-                onClick={() => setSelectedCategory('executive')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedCategory === 'executive'
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
-                }`}
-              >
-                <span>บริหารจัดการ</span>
-                <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.executive}</span>
-              </button>
+                  <button
+                    onClick={() => setSelectedCategory('executive')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                      selectedCategory === 'executive'
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
+                    }`}
+                  >
+                    <span>บริหารจัดการ</span>
+                    <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.executive}</span>
+                  </button>
 
-              {categoryCounts.admin > 0 && (
-                <button
-                  onClick={() => setSelectedCategory('admin')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-                    selectedCategory === 'admin'
-                      ? 'bg-purple-600 text-white'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
-                  }`}
-                >
-                  <span>จัดการระบบ</span>
-                  <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.admin}</span>
-                </button>
+                  {categoryCounts.admin > 0 && (
+                    <button
+                      onClick={() => setSelectedCategory('admin')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                        selectedCategory === 'admin'
+                          ? 'bg-purple-600 text-white'
+                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
+                      }`}
+                    >
+                      <span>จัดการระบบ</span>
+                      <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-500 px-1.5 py-0.2 rounded-full">{categoryCounts.admin}</span>
+                    </button>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -607,59 +818,99 @@ export default function HomeDashboard() {
         )}
 
         {/* View Mode 2: Specific Category Tab Selected */}
-        {!isSearching && selectedCategory !== 'all' && (
-          <section className="space-y-3">
-            <SectionLabel
-              label={
-                selectedCategory === 'common' ? 'COMMON SERVICES' :
-                selectedCategory === 'production' ? 'PRODUCTION' :
-                selectedCategory === 'warehouse' ? 'WAREHOUSE & LOGISTICS' :
-                selectedCategory === 'quality' ? 'QUALITY & MAINTENANCE' :
-                selectedCategory === 'executive' ? 'EXECUTIVE & MANAGEMENT' :
-                selectedCategory === 'admin' ? 'SYSTEM ADMINISTRATION' : 'SERVICES'
-              }
-              subLabel="โมดูลในหมวดหมู่นี้"
-              borderColor={
-                selectedCategory === 'common' ? 'bg-slate-400' :
-                selectedCategory === 'production' ? 'bg-blue-500' :
-                selectedCategory === 'warehouse' ? 'bg-orange-500' :
-                selectedCategory === 'quality' ? 'bg-red-500' :
-                selectedCategory === 'executive' ? 'bg-emerald-500' :
-                selectedCategory === 'admin' ? 'bg-purple-500' : 'bg-slate-400'
-              }
-              textColor={
-                selectedCategory === 'common' ? 'text-slate-600 dark:text-slate-400' :
-                selectedCategory === 'production' ? 'text-blue-600 dark:text-blue-400' :
-                selectedCategory === 'warehouse' ? 'text-orange-600 dark:text-orange-400' :
-                selectedCategory === 'quality' ? 'text-red-600 dark:text-red-400' :
-                selectedCategory === 'executive' ? 'text-emerald-600 dark:text-emerald-400' :
-                selectedCategory === 'admin' ? 'text-purple-600 dark:text-purple-400' : 'text-slate-600'
-              }
-              count={
-                selectedCategory === 'common' ? accessibleCommon.length :
-                selectedCategory === 'production' ? accessibleProduction.length :
-                selectedCategory === 'warehouse' ? accessibleWarehouse.length :
-                selectedCategory === 'quality' ? accessibleQuality.length :
-                selectedCategory === 'executive' ? accessibleExecutive.length :
-                selectedCategory === 'admin' ? accessibleAdmin.length : 0
-              }
-            />
+        {!isSearching && selectedCategory !== 'all' && (() => {
+          if (navMode === 'isa95') {
+            const activeDomain = isa95Sections.find(d => d.key === selectedCategory);
+            if (!activeDomain) return null;
+            return (
+              <section className="space-y-3">
+                <SectionLabel
+                  label={activeDomain.label}
+                  subLabel={activeDomain.subLabel}
+                  borderColor={activeDomain.borderColor}
+                  textColor={activeDomain.textColor}
+                  count={activeDomain.items.length}
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+                  {activeDomain.items.map(svc => <ServiceCard key={svc.title} {...svc} />)}
+                </div>
+              </section>
+            );
+          }
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
-              {(
-                selectedCategory === 'common' ? accessibleCommon :
-                selectedCategory === 'production' ? accessibleProduction :
-                selectedCategory === 'warehouse' ? accessibleWarehouse :
-                selectedCategory === 'quality' ? accessibleQuality :
-                selectedCategory === 'executive' ? accessibleExecutive :
-                selectedCategory === 'admin' ? accessibleAdmin : []
-              ).map(svc => <ServiceCard key={svc.title} {...svc} />)}
-            </div>
-          </section>
-        )}
+          return (
+            <section className="space-y-3">
+              <SectionLabel
+                label={
+                  selectedCategory === 'common' ? 'COMMON SERVICES' :
+                  selectedCategory === 'production' ? 'PRODUCTION' :
+                  selectedCategory === 'warehouse' ? 'WAREHOUSE & LOGISTICS' :
+                  selectedCategory === 'quality' ? 'QUALITY & MAINTENANCE' :
+                  selectedCategory === 'executive' ? 'EXECUTIVE & MANAGEMENT' :
+                  selectedCategory === 'admin' ? 'SYSTEM ADMINISTRATION' : 'SERVICES'
+                }
+                subLabel="โมดูลในหมวดหมู่นี้"
+                borderColor={
+                  selectedCategory === 'common' ? 'bg-slate-400' :
+                  selectedCategory === 'production' ? 'bg-blue-500' :
+                  selectedCategory === 'warehouse' ? 'bg-orange-500' :
+                  selectedCategory === 'quality' ? 'bg-red-500' :
+                  selectedCategory === 'executive' ? 'bg-emerald-500' :
+                  selectedCategory === 'admin' ? 'bg-purple-500' : 'bg-slate-400'
+                }
+                textColor={
+                  selectedCategory === 'common' ? 'text-slate-600 dark:text-slate-400' :
+                  selectedCategory === 'production' ? 'text-blue-600 dark:text-blue-400' :
+                  selectedCategory === 'warehouse' ? 'text-orange-600 dark:text-orange-400' :
+                  selectedCategory === 'quality' ? 'text-red-600 dark:text-red-400' :
+                  selectedCategory === 'executive' ? 'text-emerald-600 dark:text-emerald-400' :
+                  selectedCategory === 'admin' ? 'text-purple-600 dark:text-purple-400' : 'text-slate-600'
+                }
+                count={
+                  selectedCategory === 'common' ? accessibleCommon.length :
+                  selectedCategory === 'production' ? accessibleProduction.length :
+                  selectedCategory === 'warehouse' ? accessibleWarehouse.length :
+                  selectedCategory === 'quality' ? accessibleQuality.length :
+                  selectedCategory === 'executive' ? accessibleExecutive.length :
+                  selectedCategory === 'admin' ? accessibleAdmin.length : 0
+                }
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+                {(
+                  selectedCategory === 'common' ? accessibleCommon :
+                  selectedCategory === 'production' ? accessibleProduction :
+                  selectedCategory === 'warehouse' ? accessibleWarehouse :
+                  selectedCategory === 'quality' ? accessibleQuality :
+                  selectedCategory === 'executive' ? accessibleExecutive :
+                  selectedCategory === 'admin' ? accessibleAdmin : []
+                ).map(svc => <ServiceCard key={svc.title} {...svc} />)}
+              </div>
+            </section>
+          );
+        })()}
 
         {/* View Mode 4: All Categories (High-Density Multi-Column Responsive Grid) */}
-        {!isSearching && selectedCategory === 'all' && (
+        {!isSearching && selectedCategory === 'all' && navMode === 'isa95' && (
+          <div className="space-y-5">
+            {isa95Sections.map(domain => (
+              <section key={domain.key}>
+                <SectionLabel
+                  label={domain.label}
+                  subLabel={domain.subLabel}
+                  borderColor={domain.borderColor}
+                  textColor={domain.textColor}
+                  count={domain.items.length}
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+                  {domain.items.map(svc => <ServiceCard key={svc.title} {...svc} />)}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+
+        {!isSearching && selectedCategory === 'all' && navMode === 'operational' && (
           <div className="space-y-5">
 
             {/* Common Services */}
