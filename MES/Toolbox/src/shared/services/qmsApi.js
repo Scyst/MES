@@ -9,6 +9,7 @@ const QMS_CASES_ENDPOINT = `${BASE}api/qms/qmsCasesApi.php`;
 const QMS_CONCESSION_ENDPOINT = `${BASE}api/qms/concessionApi.php`;
 const QMS_SCHEDULE_ENDPOINT = `${BASE}api/qms/qaScheduleApi.php`;
 const QMS_UPLOAD_ENDPOINT = `${BASE}api/qms/qmsUploadApi.php`;
+const QMS_HOLD_ENDPOINT = `${BASE}api/qms/qmHoldReleaseApi.php`;
 
 /**
  * Resolves QMS / Concession attachment path via authenticated PHP image reader.
@@ -82,4 +83,9 @@ export const qmsScheduleApi = {
   assignInspector: (id, qaInspector) => apiPost(QMS_SCHEDULE_ENDPOINT, { action: 'assign_inspector', id, qa_inspector: qaInspector }),
   bulkUpdateTicket: (payload) => apiPost(QMS_SCHEDULE_ENDPOINT, { action: 'bulk_update_ticket', ...payload }),
   updatePoDetails: (payload) => apiPost(QMS_SCHEDULE_ENDPOINT, { action: 'update_po_details', ...payload }),
+};
+
+export const qmsHoldReleaseApi = {
+  list: () => apiGet(QMS_HOLD_ENDPOINT, { action: 'list' }),
+  release: (payload) => apiPost(QMS_HOLD_ENDPOINT, { action: 'release', ...payload }),
 };

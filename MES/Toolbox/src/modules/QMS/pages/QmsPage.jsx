@@ -1,15 +1,17 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ShieldAlert, FileSignature, CalendarCheck, CalendarRange, WifiOff, RefreshCw } from 'lucide-react';
+import { ShieldAlert, FileSignature, CalendarCheck, CalendarRange, ShieldCheck, WifiOff, RefreshCw } from 'lucide-react';
 
 const CasesNcrCarClaimTab = lazy(() => import('../components/CasesNcrCarClaimTab'));
 const ConcessionTab = lazy(() => import('../components/ConcessionTab'));
 const QaPlannerCalendarTab = lazy(() => import('../components/QaPlannerCalendarTab'));
 const QaScheduleTab = lazy(() => import('../components/QaScheduleTab'));
+const QmHoldReleaseTab = lazy(() => import('../components/QmHoldReleaseTab'));
 
 const TABS = [
   { id: 'cases', label: 'NCR / CAR 8D & Claim', icon: ShieldAlert },
   { id: 'concession', label: 'Concession Request', icon: FileSignature },
+  { id: 'qm_hold', label: 'QM Hold Release (321/551)', icon: ShieldCheck },
   { id: 'planner', label: 'QA/QC Planner', icon: CalendarCheck },
   { id: 'schedule', label: 'QA/QC Schedule', icon: CalendarRange },
 ];
@@ -109,6 +111,7 @@ export default function QmsPage() {
       <Suspense fallback={<div className="p-10 text-center text-sm text-slate-500 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">กำลังโหลดโมดูลย่อย QMS...</div>}>
         {activeTab === 'cases' && <CasesNcrCarClaimTab key={`cases-${refreshTick}`} isOnline={isOnline} />}
         {activeTab === 'concession' && <ConcessionTab key={`concession-${refreshTick}`} isOnline={isOnline} />}
+        {activeTab === 'qm_hold' && <QmHoldReleaseTab key={`qm-hold-${refreshTick}`} isOnline={isOnline} />}
         {activeTab === 'planner' && <QaPlannerCalendarTab key={`planner-${refreshTick}`} isOnline={isOnline} />}
         {activeTab === 'schedule' && <QaScheduleTab key={`schedule-${refreshTick}`} isOnline={isOnline} />}
       </Suspense>
