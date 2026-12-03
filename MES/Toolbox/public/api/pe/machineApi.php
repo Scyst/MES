@@ -277,7 +277,7 @@ try {
             }
 
             $pdo->beginTransaction();
-            $pdo->prepare("UPDATE " . PE_MACHINES_TABLE . " SET is_active = 0, updated_at = GETDATE() WHERE machine_id = ?")->execute([$id]);
+            $pdo->prepare("UPDATE " . PE_MACHINES_TABLE . " SET is_active = 0, status = 'Inactive', updated_at = GETDATE() WHERE machine_id = ?")->execute([$id]);
             $pdo->prepare("INSERT INTO " . PE_MACHINE_HISTORY_TABLE . " (machine_id, event_type, event_detail, performed_by) VALUES (?, 'Deleted', 'Soft deleted from PE registry', ?)")
                 ->execute([$id, $actor]);
             writeLog($pdo, 'DELETE', 'PE_MACHINES', $id, $oldRow, ['is_active' => 0], "Soft deleted machine {$oldRow['machine_code']}");
@@ -298,7 +298,7 @@ try {
             }
 
             $pdo->beginTransaction();
-            $pdo->prepare("UPDATE " . PE_MACHINES_TABLE . " SET is_active = 1, updated_at = GETDATE() WHERE machine_id = ?")->execute([$id]);
+            $pdo->prepare("UPDATE " . PE_MACHINES_TABLE . " SET is_active = 1, status = 'Active', updated_at = GETDATE() WHERE machine_id = ?")->execute([$id]);
             $pdo->prepare("INSERT INTO " . PE_MACHINE_HISTORY_TABLE . " (machine_id, event_type, event_detail, performed_by) VALUES (?, 'Restored', 'Restored to active registry', ?)")
                 ->execute([$id, $actor]);
             writeLog($pdo, 'UPDATE', 'PE_MACHINES', $id, $oldRow, ['is_active' => 1], "Restored machine {$oldRow['machine_code']}");

@@ -68,9 +68,17 @@ export const formatDecimal = (val, decimals = 2) => {
 };
 
 export const ceilCbm = (val, cbmDecimals = 2) => {
-  const d = Math.max(0, Math.min(6, Number(cbmDecimals) || 2));
+  const parsed = Number(cbmDecimals);
+  const d = Math.max(0, Math.min(6, Number.isFinite(parsed) ? parsed : 2));
   const factor = 10 ** d;
   return Math.ceil(Math.round(Number(val || 0) * factor * 10000) / 10000) / factor;
+};
+
+export const roundDecimal = (val, decimals = 2) => {
+  const parsed = Number(decimals);
+  const d = Math.max(0, Math.min(6, Number.isFinite(parsed) ? parsed : 2));
+  const factor = 10 ** d;
+  return Math.round((Number(val || 0) + Number.EPSILON) * factor) / factor;
 };
 
 const ONES = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN', 'NINETEEN'];

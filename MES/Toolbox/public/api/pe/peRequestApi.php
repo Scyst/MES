@@ -84,6 +84,10 @@ try {
             if ($endTimeRaw !== '') {
                 $effEndDate = $endDateRaw ?? $logDate;
                 $endDateTime = parsePeDateTimeOrNull("{$effEndDate} {$endTimeRaw}");
+                if ($endDateRaw === null && strtotime($endDateTime) < strtotime($startDateTime)) {
+                    $effEndDate = date('Y-m-d', strtotime($logDate . ' +1 day'));
+                    $endDateTime = parsePeDateTimeOrNull("{$effEndDate} {$endTimeRaw}");
+                }
                 if (strtotime($endDateTime) < strtotime($startDateTime)) {
                     throw new InvalidArgumentException('เวลาสิ้นสุดต้องไม่น้อยกว่าเวลาที่เริ่มหยุดเครื่อง');
                 }

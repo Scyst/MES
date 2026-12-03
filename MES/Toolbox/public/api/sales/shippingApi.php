@@ -42,9 +42,17 @@ function mergeShippingRow(PDO $pdo, string $poVal, array $fieldsToSet): void {
             $insertCols[] = 'team';
             $insertVals[] = "ISNULL(NULLIF(LTRIM(RTRIM(ISNULL(S.team, ''))), ''), 'Team1')";
         } elseif ($col === 'loading_date') {
-            $updateSets[] = 'T.loading_date = COALESCE(S.loading_date, T.loading_date)';
+            $updateSets[] = 'T.loading_date = CASE WHEN T.loading_date IS NOT NULL AND T.loading_date < CAST(GETDATE() AS DATE) THEN T.loading_date ELSE COALESCE(S.loading_date, T.loading_date) END';
             $insertCols[] = 'loading_date';
             $insertVals[] = 'S.loading_date';
+        } elseif ($col === 'remark') {
+            $updateSets[] = "T.remark = CASE WHEN NULLIF(LTRIM(RTRIM(ISNULL(T.remark, ''))), '') IS NOT NULL THEN T.remark ELSE S.remark END";
+            $insertCols[] = 'remark';
+            $insertVals[] = 'S.remark';
+        } elseif ($col === 'inspect_type') {
+            $updateSets[] = "T.inspect_type = COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(T.inspect_type, ''))), ''), NULLIF(LTRIM(RTRIM(ISNULL(S.inspect_type, ''))), ''), T.inspect_type)";
+            $insertCols[] = 'inspect_type';
+            $insertVals[] = 'S.inspect_type';
         } elseif ($col === 'inspection_result') {
             $updateSets[] = "T.inspection_result = CASE
                 WHEN UPPER(LTRIM(RTRIM(ISNULL(T.inspection_result, '')))) IN ('PASS', 'FAIL')

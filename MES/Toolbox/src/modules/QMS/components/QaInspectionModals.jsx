@@ -79,6 +79,9 @@ export function QaInspectionModal({ po, qcUsers, isOnline, toast, onClose, onSav
     setStatus(nextSt);
     if (nextSt === 'WAITING') {
       setResult('PENDING');
+    } else if (nextSt === 'IN_PROGRESS') {
+      setResult('PENDING');
+      if (!actualDate) setActualDate(formatLocalYmd());
     } else if (nextSt === 'DONE' && result === 'PENDING') {
       setResult('PASS');
       if (!actualDate) setActualDate(formatLocalYmd());
@@ -91,6 +94,8 @@ export function QaInspectionModal({ po, qcUsers, isOnline, toast, onClose, onSav
     if (nextRes === 'PASS' || nextRes === 'FAIL') {
       setStatus('DONE');
       if (!actualDate) setActualDate(formatLocalYmd());
+    } else if (nextRes === 'PENDING' && status === 'DONE') {
+      setStatus('IN_PROGRESS');
     }
   };
 

@@ -33,7 +33,7 @@ try {
 
     switch ($action) {
         case 'get_onhand': {
-            $sql = "SELECT TOP 500
+            $sql = "SELECT TOP (5000)
                         i.item_id, i.item_code, i.item_name, i.description, i.uom,
                         i.unit_price, i.image_path, i.supplier,
                         l.location_id, l.location_name,
@@ -284,9 +284,9 @@ try {
             $txStmt = $pdo->prepare(
                 "SELECT transaction_id, item_id, location_id, quantity, transaction_type, pe_wo_id, ref_job_id
                  FROM dbo.MT_TRANSACTIONS WITH (UPDLOCK, ROWLOCK)
-                 WHERE transaction_id = ? AND transaction_type = 'ISSUE'"
+                 WHERE transaction_id = ? AND (pe_wo_id = ? OR ref_job_id = ?) AND transaction_type = 'ISSUE'"
             );
-            $txStmt->execute([$txId]);
+            $txStmt->execute([$txId, $woId, $woId]);
             $tx = $txStmt->fetch(PDO::FETCH_ASSOC);
             if (!$tx) {
                 throw new InvalidArgumentException('ไม่พบรายการเบิกอะไหล่ในระบบ');

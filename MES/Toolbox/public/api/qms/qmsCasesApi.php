@@ -82,7 +82,7 @@ try {
                     cl.cost_estimation,
                     cl.closed_at
                 FROM dbo.QMS_CASES c WITH (NOLOCK)
-                JOIN dbo.QMS_NCR n WITH (NOLOCK) ON c.case_id = n.case_id
+                LEFT JOIN dbo.QMS_NCR n WITH (NOLOCK) ON c.case_id = n.case_id
                 LEFT JOIN dbo.QMS_CAR car WITH (NOLOCK) ON c.case_id = car.case_id
                 LEFT JOIN dbo.QMS_CLAIM cl WITH (NOLOCK) ON c.case_id = cl.case_id
                 LEFT JOIN dbo.USERS u WITH (NOLOCK) ON c.created_by = u.id
@@ -165,7 +165,7 @@ try {
                     cl.std_wi,
                     cl.std_others
                 FROM dbo.QMS_CASES c WITH (NOLOCK)
-                JOIN dbo.QMS_NCR n WITH (NOLOCK) ON c.case_id = n.case_id
+                LEFT JOIN dbo.QMS_NCR n WITH (NOLOCK) ON c.case_id = n.case_id
                 LEFT JOIN dbo.QMS_CAR car WITH (NOLOCK) ON c.case_id = car.case_id
                 LEFT JOIN dbo.QMS_CLAIM cl WITH (NOLOCK) ON c.case_id = cl.case_id
                 LEFT JOIN dbo.USERS u WITH (NOLOCK) ON c.created_by = u.id
@@ -210,12 +210,12 @@ try {
             $lines = $pdo->query(
                 "SELECT TOP (200) location_id, location_name
                  FROM dbo.LOCATIONS WITH (NOLOCK)
-                 WHERE location_type = 'LINE' AND is_active = 1
+                 WHERE location_type IN ('WIP', 'FG', 'SEMI') AND is_active = 1
                  ORDER BY location_name"
             )->fetchAll(PDO::FETCH_ASSOC);
 
             $items = $pdo->query(
-                "SELECT TOP (600) part_no, part_description AS name
+                "SELECT TOP (5000) part_no, part_description AS name
                  FROM dbo.ITEMS WITH (NOLOCK)
                  WHERE is_active = 1
                  ORDER BY part_no"

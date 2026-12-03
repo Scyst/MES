@@ -46,11 +46,23 @@ export default function AutoInvoicePage() {
 
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({ all: 0, pending: 0, exported: 0, invoiced: 0, paid: 0, voided: 0 });
-  const [exchangeRate, setExchangeRate] = useState(32);
+  const [exchangeRate, setExchangeRate] = useState(35);
 
   const [dateType, setDateType] = useState('created_at');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    return `${y}-${m}-01`;
+  });
+  const [endDate, setEndDate] = useState(() => {
+    const now = new Date();
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const y = lastDay.getFullYear();
+    const m = String(lastDay.getMonth() + 1).padStart(2, '0');
+    const d = String(lastDay.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  });
   const [statusFilter, setStatusFilter] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');

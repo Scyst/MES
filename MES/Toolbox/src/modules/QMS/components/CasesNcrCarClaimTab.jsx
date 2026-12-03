@@ -639,6 +639,7 @@ export default function CasesNcrCarClaimTab({ isOnline }) {
                     className="w-full min-h-[44px] px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"
                   >
                     <option value="">-- ไม่ระบุ --</option>
+                    <option value="Incoming">Incoming</option>
                     {masterData.lines.map((l) => (
                       <option key={l.location_id} value={l.location_name}>{l.location_name}</option>
                     ))}

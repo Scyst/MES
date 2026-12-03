@@ -62,7 +62,7 @@ function resolveAccessoriesQueryWindow(array $input): array {
     if ($resultFilter === 'ok') {
         $where[] = "LOWER(RESULT) = 'ok'";
     } elseif ($resultFilter === 'alarm') {
-        $where[] = "LOWER(RESULT) <> 'ok'";
+        $where[] = "ISNULL(LOWER(RESULT), '') <> 'ok'";
     }
     if ($search !== '') {
         $where[] = "(MODEL LIKE ? OR IMAGE LIKE ?)";
@@ -133,7 +133,7 @@ try {
             $sumStmt = $pdo->prepare("
                 SELECT COUNT(*) AS total_count,
                        SUM(CASE WHEN LOWER(RESULT) = 'ok' THEN 1 ELSE 0 END) AS ok_count,
-                       SUM(CASE WHEN LOWER(RESULT) <> 'ok' THEN 1 ELSE 0 END) AS alarm_count,
+                       SUM(CASE WHEN ISNULL(LOWER(RESULT), '') <> 'ok' THEN 1 ELSE 0 END) AS alarm_count,
                        AVG(CAST(ELAPSED_S AS FLOAT)) AS avg_elapsed_s
                 FROM dbo.ACCESSORIES_INSPECTION_LOG WITH (NOLOCK)
                 WHERE {$whereSql}
@@ -146,7 +146,7 @@ try {
                        DATEPART(HOUR, TIME_STAMP) AS hour_num,
                        COUNT(*) AS total_count,
                        SUM(CASE WHEN LOWER(RESULT) = 'ok' THEN 1 ELSE 0 END) AS ok_count,
-                       SUM(CASE WHEN LOWER(RESULT) <> 'ok' THEN 1 ELSE 0 END) AS alarm_count
+                       SUM(CASE WHEN ISNULL(LOWER(RESULT), '') <> 'ok' THEN 1 ELSE 0 END) AS alarm_count
                 FROM dbo.ACCESSORIES_INSPECTION_LOG WITH (NOLOCK)
                 WHERE {$whereSql}
                 GROUP BY LEFT(CONVERT(VARCHAR(19), TIME_STAMP, 120), 13), DATEPART(HOUR, TIME_STAMP)
@@ -255,6 +255,7 @@ try {
             }
 
             $candidates = [
+                dirname(__DIR__, 4) . '/uploads/accessories_inspection/' . $file,
                 __DIR__ . '/../../../MES/MES/uploads/accessories_inspection/' . $file,
                 __DIR__ . '/../../uploads/accessories_inspection/' . $file,
                 __DIR__ . '/../../../MES/MES/page/AccessoriesInspection/img/' . $file,

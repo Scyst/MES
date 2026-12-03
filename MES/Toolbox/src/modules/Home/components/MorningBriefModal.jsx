@@ -23,7 +23,7 @@ const SUGGESTED_PROMPTS = [
 export default function MorningBriefModal({ isOpen, onClose, initialData }) {
   const [data, setData] = useState(initialData);
   const [loading, setLoading] = useState(false);
-  const [selectedTeam, setSelectedTeam] = useState('ALL');
+  const [selectedTeam, setSelectedTeam] = useState('TEAM 1');
   const [selectedDate, setSelectedDate] = useState(initialData?.raw_date || '');
   const [dontShowToday, setDontShowToday] = useState(false);
 
@@ -132,6 +132,7 @@ export default function MorningBriefModal({ isOpen, onClose, initialData }) {
 
   const handleDateChange = (e) => {
     const date = e.target.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     setSelectedDate(date);
     fetchBrief(selectedTeam, date);
   };
@@ -452,7 +453,20 @@ export default function MorningBriefModal({ isOpen, onClose, initialData }) {
                       </div>
                       <div className="text-red-500">
                         <h4 className="text-xl sm:text-2xl font-bold mb-0">{data.mp_leave}</h4>
-                        <small className="font-medium text-xs">ขาด/ลา</small>
+                        <small className="font-medium text-xs block">ขาด+ลา</small>
+                        <div className="mt-1 flex flex-wrap items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold">
+                          <span className="px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-100">
+                            ขาด {data.mp_absent ?? 0}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-100">
+                            ลา {data.mp_leave_only ?? 0}
+                          </span>
+                          {(data.mp_holiday ?? 0) > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                              หยุด/รอ {data.mp_holiday}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>

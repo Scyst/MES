@@ -292,6 +292,13 @@ try {
                 $trendMap[$d] = ['date' => $d, 'online_seconds' => 0, 'offline_seconds' => 0, 'output' => 0, 'defects' => 0, 'expected_output' => 0];
             }
             $machineMap = [];
+            $hasTelemetry = [];
+
+            foreach ($prodRows as $pr) {
+                if ($pr['tx_type'] === 'TELEMETRY_STROKE') {
+                    $hasTelemetry[(string)$pr['machine_code']] = true;
+                }
+            }
 
             foreach ($prodRows as $pr) {
                 $mc = (string)$pr['machine_code'];
@@ -306,10 +313,8 @@ try {
                     if (isset($trendMap[$d])) $trendMap[$d]['output'] += $net;
                     $machineMap[$mc]['output'] += $net;
                 } elseif ($pr['tx_type'] === 'PRODUCTION_FG') {
-                    if ($machineMap[$mc]['output'] == 0 && isset($trendMap[$d])) {
-                        $trendMap[$d]['output'] += $qty;
-                    }
-                    if ($machineMap[$mc]['output'] == 0) {
+                    if (empty($hasTelemetry[$mc])) {
+                        if (isset($trendMap[$d])) $trendMap[$d]['output'] += $qty;
                         $machineMap[$mc]['output'] += $qty;
                     }
                 } else {

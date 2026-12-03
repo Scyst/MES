@@ -111,13 +111,23 @@ export const apiGet = (url, params, options = {}) => request({ ...options, metho
 
 export const apiPost = (url, data, options = {}) => request({ ...options, method: 'post', url, data });
 
-/** Posts as application/x-www-form-urlencoded (legacy PHP endpoints reading $_POST). */
-export const apiPostForm = (url, fields, options = {}) =>
-  request({
+/** Posts as application/x-www-form-urlencoded (or raw multipart FormData when files are attached). */
+export const apiPostForm = (url, fields, options = {}) => {
+  if (typeof FormData !== 'undefined' && fields instanceof FormData) {
+    return request({
+      ...options,
+      method: 'post',
+      url,
+      data: fields,
+      headers: { ...(options.headers || {}) },
+    });
+  }
+  return request({
     ...options,
     method: 'post',
     url,
     data: new URLSearchParams(fields),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(options.headers || {}) },
   });
+};
 

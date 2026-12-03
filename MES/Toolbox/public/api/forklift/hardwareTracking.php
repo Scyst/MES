@@ -52,7 +52,7 @@ function parseOptionalBssid($raw): ?string {
     if ($clean === '') {
         return null;
     }
-    return substr($clean, 0, 20);
+    return strtoupper(substr($clean, 0, 20));
 }
 
 function parseOptionalRssi($raw): int {

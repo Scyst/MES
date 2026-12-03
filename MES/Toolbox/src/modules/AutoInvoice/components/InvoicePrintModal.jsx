@@ -66,22 +66,32 @@ export default function InvoicePrintModal({ invoiceId, initialDocType = 'CI', on
   const cDec = bundle?.cbm_decimals ?? 2;
 
   const isCi = docType === 'CI';
-  const totals = details.reduce(
-    (acc, d) => {
-      const qty = Number(d.qty_carton ?? d.qty ?? 0);
-      const price = Number(d.unit_price ?? d.price ?? 0);
-      const lineAmt = Number(d.line_total ?? qty * price);
-      const nw = Number(d.net_weight ?? d.nw ?? 0);
-      const gw = Number(d.gross_weight ?? d.gw ?? 0);
-      const cbm = Number(d.cbm ?? 0);
-      return {
-        qty: acc.qty + qty,
-        amount: acc.amount + lineAmt,
-        nw: acc.nw + nw,
-        gw: acc.gw + gw,
-        cbm: acc.cbm + cbm,
-      };
-    },
+  const normalizedDetails = details.map((d) => {
+    const qtyRaw = Number(d.qty_carton ?? d.qty ?? 0);
+    const priceRaw = Number(d.unit_price ?? d.price ?? 0);
+    const lineAmtRaw = Number(d.line_total ?? qtyRaw * priceRaw);
+    const nwRaw = Number(d.net_weight ?? d.nw ?? 0);
+    const gwRaw = Number(d.gross_weight ?? d.gw ?? 0);
+    const cbmRaw = Number(d.cbm ?? 0);
+    return {
+      ...d,
+      _qty: Math.round((qtyRaw + Number.EPSILON) * (10 ** qDec)) / (10 ** qDec),
+      _price: priceRaw,
+      _lineAmt: Math.round((lineAmtRaw + Number.EPSILON) * (10 ** aDec)) / (10 ** aDec),
+      _nw: Math.round((nwRaw + Number.EPSILON) * (10 ** wDec)) / (10 ** wDec),
+      _gw: Math.round((gwRaw + Number.EPSILON) * (10 ** wDec)) / (10 ** wDec),
+      _cbm: ceilCbm(cbmRaw, cDec),
+    };
+  });
+
+  const totals = normalizedDetails.reduce(
+    (acc, d) => ({
+      qty: acc.qty + d._qty,
+      amount: acc.amount + d._lineAmt,
+      nw: acc.nw + d._nw,
+      gw: acc.gw + d._gw,
+      cbm: acc.cbm + d._cbm,
+    }),
     { qty: 0, amount: 0, nw: 0, gw: 0, cbm: 0 },
   );
 
@@ -149,11 +159,15 @@ export default function InvoicePrintModal({ invoiceId, initialDocType = 'CI', on
         ) : (
           <div className="mx-auto max-w-[820px] rounded-xl bg-white p-8 text-[11px] leading-snug text-slate-900 shadow-2xl print:rounded-none print:p-2 print:shadow-none">
             <div className="border-b-2 border-slate-900 pb-3 text-center">
-              <div className="text-base font-extrabold tracking-wide">
-                SNC FORMER PUBLIC COMPANY LIMITED
+              <div className="text-base font-extrabold tracking-wide text-[#c00000]">
+                SNC CREATIVITY ANTHOLOGY COMPANY LIMITED
               </div>
-              <div className="text-[10px] text-slate-700">
-                333/3 MOO 6, BANGPRIENG, BANGBO, SAMUTPRAKARN 10560 THAILAND
+              <div className="text-[10px] text-[#002060]">
+                88/11,21-24,28,78,81,87,89,98-99,333,555,777,888,999 MOO 2 MAKHAMKOO DISTRICT,
+                AMPHUR NIKOMPATTANA, RAYONG 21180 THAILAND
+              </div>
+              <div className="text-[10px] text-[#002060]">
+                TEL:(038) 026-750-8 FAX:(038) 026-759 · TAX NO. 0115555018001
               </div>
               <div className="mt-2 text-lg font-extrabold tracking-wider underline">
                 {isCi ? 'COMMERCIAL INVOICE' : 'PACKING LIST'}
@@ -221,13 +235,13 @@ export default function InvoicePrintModal({ invoiceId, initialDocType = 'CI', on
                 </tr>
               </thead>
               <tbody>
-                {details.map((d, idx) => {
-                  const qty = Number(d.qty_carton ?? d.qty ?? 0);
-                  const price = Number(d.unit_price ?? d.price ?? 0);
-                  const lineAmt = Number(d.line_total ?? qty * price);
-                  const nw = Number(d.net_weight ?? d.nw ?? 0);
-                  const gw = Number(d.gross_weight ?? d.gw ?? 0);
-                  const cbm = Number(d.cbm ?? 0);
+                {normalizedDetails.map((d, idx) => {
+                  const qty = d._qty;
+                  const price = d._price;
+                  const lineAmt = d._lineAmt;
+                  const nw = d._nw;
+                  const gw = d._gw;
+                  const cbm = d._cbm;
 
                   return (
                     <tr key={idx}>
@@ -297,7 +311,7 @@ export default function InvoicePrintModal({ invoiceId, initialDocType = 'CI', on
                         {formatDecimal(totals.gw, wDec)}
                       </td>
                       <td className="border border-slate-400 px-1.5 py-1.5 text-right font-mono">
-                        {formatDecimal(ceilCbm(totals.cbm, cDec), cDec)}
+                        {formatDecimal(totals.cbm, cDec)}
                       </td>
                     </>
                   )}
@@ -317,7 +331,7 @@ export default function InvoicePrintModal({ invoiceId, initialDocType = 'CI', on
                 <div>BOOKING NO.: {shipping.booking_no || '-'}</div>
               </div>
               <div className="text-center">
-                <div className="font-bold">SNC FORMER PUBLIC COMPANY LIMITED</div>
+                <div className="font-bold">SNC CREATIVITY ANTHOLOGY COMPANY LIMITED</div>
                 <img
                   src={getCompanyStampUrl()}
                   alt="Company Stamp"

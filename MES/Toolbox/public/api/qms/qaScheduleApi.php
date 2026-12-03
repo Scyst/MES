@@ -303,7 +303,7 @@ try {
                     inspection_date, inspection_status, inspection_result, ticket_number
                 FROM dbo.SALES_ORDERS WITH (NOLOCK)
                 WHERE {$where}
-                ORDER BY loading_date ASC, id DESC
+                ORDER BY loading_date DESC, id DESC
             ";
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);

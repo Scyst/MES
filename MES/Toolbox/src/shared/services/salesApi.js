@@ -14,7 +14,7 @@ export const salesOrdersApi = {
   createSingle: (payload) => apiPost(SALES_ENDPOINT, { action: 'create_single', ...payload }),
   updateCell: (id, field, value) => apiPost(SALES_ENDPOINT, { action: 'update_cell', id, field, value }),
   updateCheck: (id, field, checked) => apiPost(SALES_ENDPOINT, { action: 'update_check', id, field, checked }),
-  reorderItems: (orderedIds) => apiPost(SALES_ENDPOINT, { action: 'reorder_items', orderedIds }),
+  reorderItems: (orderedIds, offset = 0) => apiPost(SALES_ENDPOINT, { action: 'reorder_items', orderedIds, offset }),
   importJson: (rows) => apiPost(SALES_ENDPOINT, { action: 'import_json', data: rows }, { timeout: 60000 }),
   deleteSingle: (id) => apiPost(SALES_ENDPOINT, { action: 'delete_single', id }),
 };

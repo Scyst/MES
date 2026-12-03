@@ -165,16 +165,23 @@ export default function InvoiceEditModal({ invoiceId = null, isOffline, onClose,
       setDetails((cur) =>
         cur.map((line, idx) => {
           if (idx !== index) return line;
-          const qty = Number(line.qty || 0);
+          const nextQty = Number(line.qty || 0) > 0 ? Number(line.qty) : Number(item.CTN || 1);
+          const baseNw = item.net_weight != null ? Number(item.net_weight) : (line._baseNw ?? null);
+          const baseGw = item.gross_weight != null ? Number(item.gross_weight) : (line._baseGw ?? null);
+          const baseCbm = item.cbm != null ? Number(item.cbm) : (line._baseCbm ?? null);
           return {
             ...line,
             sku: item.sku || line.sku,
-            product_type: item.invoice_product_type || line.product_type,
+            qty: nextQty,
+            product_type: item.invoice_product_type || line.product_type || 'TOOL CABINET',
             description: item.invoice_description || item.part_description || line.description,
             price: item.Price_USD != null ? Number(item.Price_USD) : line.price,
-            nw: item.net_weight != null && qty > 0 ? Number((Number(item.net_weight) * qty).toFixed(4)) : line.nw,
-            gw: item.gross_weight != null && qty > 0 ? Number((Number(item.gross_weight) * qty).toFixed(4)) : line.gw,
-            cbm: item.cbm != null && qty > 0 ? Number((Number(item.cbm) * qty).toFixed(4)) : line.cbm,
+            _baseNw: baseNw,
+            _baseGw: baseGw,
+            _baseCbm: baseCbm,
+            nw: baseNw != null && nextQty > 0 ? Number((baseNw * nextQty).toFixed(4)) : line.nw,
+            gw: baseGw != null && nextQty > 0 ? Number((baseGw * nextQty).toFixed(4)) : line.gw,
+            cbm: baseCbm != null && nextQty > 0 ? Number((baseCbm * nextQty).toFixed(4)) : line.cbm,
           };
         }),
       );
@@ -185,7 +192,21 @@ export default function InvoiceEditModal({ invoiceId = null, isOffline, onClose,
   };
 
   const updateLine = (idx, field, val) => {
-    setDetails((cur) => cur.map((item, i) => (i === idx ? { ...item, [field]: val } : item)));
+    setDetails((cur) =>
+      cur.map((item, i) => {
+        if (i !== idx) return item;
+        const updated = { ...item, [field]: val };
+        if (field === 'qty') {
+          const nextQty = Number(val || 0);
+          if (nextQty > 0) {
+            if (item._baseNw != null) updated.nw = Number((item._baseNw * nextQty).toFixed(4));
+            if (item._baseGw != null) updated.gw = Number((item._baseGw * nextQty).toFixed(4));
+            if (item._baseCbm != null) updated.cbm = Number((item._baseCbm * nextQty).toFixed(4));
+          }
+        }
+        return updated;
+      }),
+    );
   };
 
   const totalAmount = details.reduce((sum, d) => sum + Number(d.qty || 0) * Number(d.price || 0), 0);

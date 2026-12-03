@@ -446,7 +446,7 @@ function handleForecastRm(PDO $pdo, array $input): void {
     }
 
     $stmtOrders = $pdo->prepare(
-        "SELECT TOP (500) s.id, s.po_number, s.sku, ISNULL(s.quantity, 0) AS quantity, s.custom_order, i.item_id AS fg_item_id
+        "SELECT TOP (5000) s.id, s.po_number, s.sku, ISNULL(s.quantity, 0) AS quantity, s.custom_order, i.item_id AS fg_item_id
          FROM " . SO_TABLE . " s WITH (NOLOCK)
          LEFT JOIN " . ITEMS_MASTER_TABLE . " i WITH (NOLOCK) ON s.sku = i.sku OR s.sku = i.part_no
          {$where}
@@ -574,13 +574,14 @@ try {
         case 'reorder_items':
             requireSalesAccess(true);
             $orderedIds = $input['orderedIds'] ?? [];
+            $offset = max(0, (int)($input['offset'] ?? 0));
             if (!is_array($orderedIds) || empty($orderedIds)) {
                 salesJsonError('ไม่พบลำดับรายการ', 400);
             }
             $pdo->beginTransaction();
             $stmtOrd = $pdo->prepare('UPDATE ' . SO_TABLE . ' SET custom_order = ?, updated_at = GETDATE() WHERE id = ?');
             foreach ($orderedIds as $idx => $id) {
-                $stmtOrd->execute([$idx + 1, (int)$id]);
+                $stmtOrd->execute([$offset + $idx + 1, (int)$id]);
             }
             $pdo->commit();
             writeLog($pdo, 'REORDER', 'SALES_ORDER', 'BATCH_' . count($orderedIds), null, ['count' => count($orderedIds)], 'Reordered sales orders');

@@ -404,7 +404,7 @@ try {
                 $stmt->execute([$kw, $kw]);
             } else {
                 $stmt = $pdo->query("
-                    SELECT TOP (500) emp_id, name_th, ISNULL(position, '') AS position, ISNULL(line, '') AS line
+                    SELECT TOP (5000) emp_id, name_th, ISNULL(position, '') AS position, ISNULL(line, '') AS line
                     FROM " . MANPOWER_EMPLOYEES_TABLE . " WITH (NOLOCK)
                     WHERE is_active = 1
                     ORDER BY CASE WHEN emp_id LIKE 'V-%' THEN 0 ELSE 1 END, emp_id ASC

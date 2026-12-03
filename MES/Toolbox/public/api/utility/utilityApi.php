@@ -61,7 +61,7 @@ try {
         // GET DASHBOARD (Real-time Status, Period Costs, Trends)
         // ----------------------------------------------------
         case 'get_dashboard': {
-            $defaultDate = date('Y-m-d');
+            $defaultDate = date('Y-m-d', strtotime('-8 hours'));
             $startDate = $_REQUEST['startDate'] ?? $defaultDate;
             $endDate = $_REQUEST['endDate'] ?? $defaultDate;
 
@@ -89,17 +89,20 @@ try {
             // 3. Hourly / Daily Trend Breakdown
             $isSingleDay = ($startDate === $endDate);
 
+            $peakCond = "(s.log_hour BETWEEN 9 AND 21 AND DATEPART(WEEKDAY, s.log_date) <> 1 AND ISNULL(cal.is_holiday, 0) = 0)";
+
             if ($isSingleDay) {
                 // Hourly breakdown (0-23 hr)
                 $sqlElec = "SELECT s.log_hour AS label_key,
-                                   SUM(CASE WHEN s.log_hour BETWEEN 9 AND 21 THEN s.consumption ELSE 0 END) AS peak_kwh,
-                                   SUM(CASE WHEN s.log_hour NOT BETWEEN 9 AND 21 THEN s.consumption ELSE 0 END) AS offpeak_kwh,
+                                   SUM(CASE WHEN {$peakCond} THEN s.consumption ELSE 0 END) AS peak_kwh,
+                                   SUM(CASE WHEN NOT {$peakCond} THEN s.consumption ELSE 0 END) AS offpeak_kwh,
                                    SUM(s.consumption) AS val_usage,
-                                   SUM(CASE WHEN s.log_hour BETWEEN 9 AND 21 THEN s.calculated_cost ELSE 0 END) AS peak_cost,
-                                   SUM(CASE WHEN s.log_hour NOT BETWEEN 9 AND 21 THEN s.calculated_cost ELSE 0 END) AS offpeak_cost,
+                                   SUM(CASE WHEN {$peakCond} THEN s.calculated_cost ELSE 0 END) AS peak_cost,
+                                   SUM(CASE WHEN NOT {$peakCond} THEN s.calculated_cost ELSE 0 END) AS offpeak_cost,
                                    SUM(s.calculated_cost) AS val_cost
                             FROM dbo.UTILITY_HOURLY_SUMMARY s WITH (NOLOCK)
                             JOIN dbo.UTILITY_METERS m WITH (NOLOCK) ON s.meter_id = m.meter_id
+                            LEFT JOIN dbo.MANPOWER_CALENDAR cal WITH (NOLOCK) ON cal.calendar_date = s.log_date
                             WHERE s.log_date = :sd AND m.utility_type = 'ELECTRIC' AND m.meter_name != 'MDB'
                             GROUP BY s.log_hour ORDER BY s.log_hour";
                 $stmtElec = $pdo->prepare($sqlElec);
@@ -117,14 +120,15 @@ try {
             } else {
                 // Daily breakdown across date range
                 $sqlElec = "SELECT CONVERT(VARCHAR, s.log_date, 23) AS label_key,
-                                   SUM(CASE WHEN s.log_hour BETWEEN 9 AND 21 THEN s.consumption ELSE 0 END) AS peak_kwh,
-                                   SUM(CASE WHEN s.log_hour NOT BETWEEN 9 AND 21 THEN s.consumption ELSE 0 END) AS offpeak_kwh,
+                                   SUM(CASE WHEN {$peakCond} THEN s.consumption ELSE 0 END) AS peak_kwh,
+                                   SUM(CASE WHEN NOT {$peakCond} THEN s.consumption ELSE 0 END) AS offpeak_kwh,
                                    SUM(s.consumption) AS val_usage,
-                                   SUM(CASE WHEN s.log_hour BETWEEN 9 AND 21 THEN s.calculated_cost ELSE 0 END) AS peak_cost,
-                                   SUM(CASE WHEN s.log_hour NOT BETWEEN 9 AND 21 THEN s.calculated_cost ELSE 0 END) AS offpeak_cost,
+                                   SUM(CASE WHEN {$peakCond} THEN s.calculated_cost ELSE 0 END) AS peak_cost,
+                                   SUM(CASE WHEN NOT {$peakCond} THEN s.calculated_cost ELSE 0 END) AS offpeak_cost,
                                    SUM(s.calculated_cost) AS val_cost
                             FROM dbo.UTILITY_HOURLY_SUMMARY s WITH (NOLOCK)
                             JOIN dbo.UTILITY_METERS m WITH (NOLOCK) ON s.meter_id = m.meter_id
+                            LEFT JOIN dbo.MANPOWER_CALENDAR cal WITH (NOLOCK) ON cal.calendar_date = s.log_date
                             WHERE s.log_date BETWEEN :sd AND :ed AND m.utility_type = 'ELECTRIC' AND m.meter_name != 'MDB'
                             GROUP BY s.log_date ORDER BY s.log_date";
                 $stmtElec = $pdo->prepare($sqlElec);

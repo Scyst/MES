@@ -289,7 +289,7 @@ function handleBookForklift(PDO $pdo, array $req, array $currentUser): void {
     if ($type === 'INSTANT') {
         $upd = $pdo->prepare(
             "UPDATE dbo.FORKLIFTS
-             SET status = 'IN_USE', last_location = ?, current_battery = ?, last_updated = GETDATE()
+             SET status = 'IN_USE', last_location = ?, current_battery = ?
              WHERE id = ?"
         );
         $upd->execute([$location, $startBattery, $forkliftId]);
@@ -332,13 +332,13 @@ function handleStartJob(PDO $pdo, array $req): void {
     $pdo->beginTransaction();
     $pdo->prepare(
         "UPDATE dbo.FORKLIFT_BOOKINGS
-         SET status = 'ACTIVE', usage_details = ?, start_battery = ?, start_time = GETDATE()
+         SET status = 'ACTIVE', usage_details = ?, start_battery = ?, start_time = COALESCE(start_time, GETDATE())
          WHERE booking_id = ?"
     )->execute([$usage, $startBattery, $bookingId]);
 
     $pdo->prepare(
         "UPDATE dbo.FORKLIFTS
-         SET status = 'IN_USE', last_location = ?, current_battery = ?, last_updated = GETDATE()
+         SET status = 'IN_USE', last_location = ?, current_battery = ?
          WHERE id = ?"
     )->execute([$location, $startBattery, $forkliftId]);
 
@@ -383,7 +383,7 @@ function handleReturnForklift(PDO $pdo, array $req, array $currentUser, bool $ca
 
     $pdo->prepare(
         "UPDATE dbo.FORKLIFTS
-         SET status = ?, current_battery = ?, last_location = ?, last_updated = GETDATE()
+         SET status = ?, current_battery = ?, last_location = ?
          WHERE id = ?"
     )->execute([$flStatus, $battery, $location, $forkliftId]);
 
@@ -545,6 +545,7 @@ function handleGetTrackingHistory(PDO $pdo, array $req): void {
                 SELECT TOP ({$limit}) id, forklift_id, location_type, last_location, lat, lng, indoor_x, indoor_y, current_battery, recorded_at
                 FROM dbo.FORKLIFT_HISTORY_LOGS
                 WHERE forklift_id = ?
+                  AND (lat IS NOT NULL OR indoor_x IS NOT NULL)
                 ORDER BY recorded_at DESC, id DESC
              ) AS recent_pts
              ORDER BY recorded_at ASC, id ASC"
@@ -557,6 +558,7 @@ function handleGetTrackingHistory(PDO $pdo, array $req): void {
                 SELECT TOP ({$limit}) id, forklift_id, location_type, last_location, lat, lng, indoor_x, indoor_y, current_battery, recorded_at
                 FROM dbo.FORKLIFT_HISTORY_LOGS
                 WHERE forklift_id = ?
+                  AND (lat IS NOT NULL OR indoor_x IS NOT NULL)
                   AND recorded_at >= DATEADD(MINUTE, -?, GETDATE())
                 ORDER BY recorded_at DESC, id DESC
              ) AS window_pts
@@ -679,11 +681,11 @@ function handleSaveZone(PDO $pdo, array $req, bool $canManage): void {
     $zoneName = validateTextParam($req['zone_name'] ?? '', 100, 'ชื่อโซน (Zone Name)', true);
     $svgX = validateBoundedInt($req['svg_x'] ?? -1, 0, 1000, 'พิกัด X (0-1000)');
     $svgY = validateBoundedInt($req['svg_y'] ?? -1, 0, 1000, 'พิกัด Y (0-1000)');
-    $bssid1 = validateTextParam($req['bssid_1'] ?? '', 20, 'BSSID #1 (AP หลัก)', true);
+    $bssid1 = strtoupper(validateTextParam($req['bssid_1'] ?? '', 20, 'BSSID #1 (AP หลัก)', true));
     $rssi1 = validateBoundedInt($req['rssi_1'] ?? -50, -120, 0, 'สัญญาณ RSSI #1');
-    $bssid2 = validateTextParam($req['bssid_2'] ?? '', 20, 'BSSID #2');
+    $bssid2 = strtoupper(validateTextParam($req['bssid_2'] ?? '', 20, 'BSSID #2'));
     $rssi2 = ($bssid2 !== '') ? validateBoundedInt($req['rssi_2'] ?? -100, -120, 0, 'สัญญาณ RSSI #2') : -100;
-    $bssid3 = validateTextParam($req['bssid_3'] ?? '', 20, 'BSSID #3');
+    $bssid3 = strtoupper(validateTextParam($req['bssid_3'] ?? '', 20, 'BSSID #3'));
     $rssi3 = ($bssid3 !== '') ? validateBoundedInt($req['rssi_3'] ?? -100, -120, 0, 'สัญญาณ RSSI #3') : -100;
 
     $bssid2Val = $bssid2 !== '' ? $bssid2 : null;

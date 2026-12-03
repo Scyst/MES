@@ -166,7 +166,7 @@ export default function SalesOrdersTab({ isReadOnly, isOffline }) {
     if (isReadOnly || isOffline || rows.length === 0) return;
     setSavingReorder(true);
     try {
-      await salesOrdersApi.reorderItems(rows.map((r) => r.id));
+      await salesOrdersApi.reorderItems(rows.map((r) => r.id), (page - 1) * pageSize);
       toast.success('บันทึกลำดับการผลิตเรียบร้อย');
       setReorderMode(false);
       await loadOrders();

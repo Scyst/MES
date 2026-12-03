@@ -79,7 +79,10 @@ try {
             // --- [1] Manpower Data ---
             $mpQuery = "SELECT COUNT(L.emp_id) as total,
                 SUM(CASE WHEN L.status IN ('PRESENT', 'LATE') THEN 1 ELSE 0 END) as present,
-                SUM(CASE WHEN L.status IN ('SICK', 'BUSINESS', 'VACATION', 'LEAVE', 'ABSENT', 'HOLIDAY') THEN 1 ELSE 0 END) as leave_count
+                SUM(CASE WHEN L.status = 'ABSENT' THEN 1 ELSE 0 END) as absent_count,
+                SUM(CASE WHEN L.status IN ('SICK', 'BUSINESS', 'VACATION', 'LEAVE') THEN 1 ELSE 0 END) as leave_only_count,
+                SUM(CASE WHEN L.status IN ('HOLIDAY', 'WAITING') THEN 1 ELSE 0 END) as holiday_count,
+                SUM(CASE WHEN L.status IN ('SICK', 'BUSINESS', 'VACATION', 'LEAVE', 'ABSENT') THEN 1 ELSE 0 END) as leave_count
                 FROM MANPOWER_DAILY_LOGS L WITH (NOLOCK) 
                 LEFT JOIN MANPOWER_EMPLOYEES E WITH (NOLOCK) ON L.emp_id = E.emp_id
                 LEFT JOIN MANPOWER_TEAM_SETTINGS TS WITH (NOLOCK) ON E.department_api = TS.department_api
@@ -178,9 +181,12 @@ try {
             $morningBrief = [
                 'date_text' => date('d/m/Y', strtotime($yesterday)),
                 'raw_date' => $yesterday,
-                'mp_total' => $mp['total'] ?? 0,
-                'mp_present' => $mp['present'] ?? 0,
-                'mp_leave' => $mp['leave_count'] ?? 0,
+                'mp_total' => (int)($mp['total'] ?? 0),
+                'mp_present' => (int)($mp['present'] ?? 0),
+                'mp_leave' => (int)($mp['leave_count'] ?? 0),
+                'mp_absent' => (int)($mp['absent_count'] ?? 0),
+                'mp_leave_only' => (int)($mp['leave_only_count'] ?? 0),
+                'mp_holiday' => (int)($mp['holiday_count'] ?? 0),
                 'dlot_total' => number_format($cost['total_dlot'], 0),
                 'dl_daily' => number_format($cost['daily_dl'], 0),
                 'ot_total' => number_format($cost['total_ot'], 0),

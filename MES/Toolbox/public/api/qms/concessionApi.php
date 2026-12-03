@@ -227,9 +227,9 @@ try {
                 : [];
             $paths = !empty($saved)
                 ? [
-                    $saved[0]['path'] ?? null,
-                    $saved[1]['path'] ?? null,
-                    $saved[2]['path'] ?? null,
+                    $saved[0]['path'] ?? $oldData['attached_image_1'],
+                    $saved[1]['path'] ?? $oldData['attached_image_2'],
+                    $saved[2]['path'] ?? $oldData['attached_image_3'],
                 ]
                 : [
                     $oldData['attached_image_1'],

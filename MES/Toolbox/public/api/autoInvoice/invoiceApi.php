@@ -183,9 +183,12 @@ try {
             }
             $detailsJson = json_encode($details, JSON_UNESCAPED_UNICODE);
 
+            $importSp = (defined('IS_DEVELOPMENT') && IS_DEVELOPMENT)
+                ? 'dbo.sp_Finance_ImportInvoice_TEST'
+                : 'dbo.sp_Finance_ImportInvoice';
             $stmt = $pdo->prepare(
-                'EXEC dbo.sp_Finance_ImportInvoice
-                    @invoice_no = ?, @report_id = ?, @customer_json = ?, @shipping_json = ?, @details_json = ?, @user_id = ?, @remark = ?'
+                "EXEC {$importSp}
+                    @invoice_no = ?, @report_id = ?, @customer_json = ?, @shipping_json = ?, @details_json = ?, @user_id = ?, @remark = ?"
             );
             $stmt->execute([$invoiceNo, $reportId, $customerJson, $shippingJson, $detailsJson, $userId, $remark]);
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -271,7 +274,7 @@ try {
 
         case 'get_exchange_rate':
             $rate = $pdo->query('SELECT TOP 1 exchange_rate FROM dbo.MANPOWER_CALENDAR WITH (NOLOCK) WHERE exchange_rate IS NOT NULL ORDER BY calendar_date DESC')->fetchColumn();
-            invJsonSuccess(['exchangeRate' => number_format($rate ? (float)$rate : 32.00, 2, '.', '')]);
+            invJsonSuccess(['exchangeRate' => number_format($rate ? (float)$rate : 35.00, 2, '.', '')]);
             break;
 
         case 'update_status':

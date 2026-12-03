@@ -137,8 +137,12 @@ function buildFleetFilterWhere(array $req): array {
 
     $vehicle = trim((string)($req['vehicle_type'] ?? 'ALL'));
     if ($vehicle !== '' && $vehicle !== 'ALL') {
-        $where .= " AND f.vehicle_type = ? ";
-        $params[] = $vehicle;
+        if ($vehicle === 'UNKNOWN') {
+            $where .= " AND (f.vehicle_type IS NULL OR LTRIM(RTRIM(f.vehicle_type)) = '' OR f.vehicle_type = 'UNKNOWN') ";
+        } else {
+            $where .= " AND f.vehicle_type = ? ";
+            $params[] = $vehicle;
+        }
     }
 
     $search = trim((string)($req['search'] ?? ''));
@@ -272,7 +276,7 @@ function handleGetLogs(PDO $pdo, array $req): void {
     $stmt->execute();
     $logs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    $vehicleOptionsStmt = $pdo->query("SELECT DISTINCT ISNULL(NULLIF(LTRIM(RTRIM(vehicle_type)), ''), 'OTHER') AS vehicle_type FROM dbo.LOGISTICS_FLEET_LOGS WITH (NOLOCK) ORDER BY vehicle_type ASC");
+    $vehicleOptionsStmt = $pdo->query("SELECT DISTINCT ISNULL(NULLIF(LTRIM(RTRIM(vehicle_type)), ''), 'UNKNOWN') AS vehicle_type FROM dbo.LOGISTICS_FLEET_LOGS WITH (NOLOCK) ORDER BY vehicle_type ASC");
     $vehicleOptions = array_column($vehicleOptionsStmt->fetchAll(PDO::FETCH_ASSOC), 'vehicle_type');
 
     $totalRows = $kpi['total'];

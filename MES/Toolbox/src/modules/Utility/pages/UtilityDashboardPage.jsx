@@ -11,10 +11,15 @@ import MetersTable from '../components/MetersTable';
 import TouSettingsModal from '../components/TouSettingsModal';
 
 export default function UtilityDashboardPage() {
-  const getTodayStr = () => {
-    const d = new Date();
-    return d.toISOString().split('T')[0];
+  const formatLocalYmd = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   };
+
+  const getProductionDateObj = () => new Date(Date.now() - 8 * 3600 * 1000);
+  const getTodayStr = () => formatLocalYmd(getProductionDateObj());
 
   const [startDate, setStartDate] = useState(getTodayStr());
   const [endDate, setEndDate] = useState(getTodayStr());
@@ -71,26 +76,26 @@ export default function UtilityDashboardPage() {
 
   // Quick Preset Handlers
   const handlePreset = (type) => {
-    const now = new Date();
+    const now = getProductionDateObj();
     if (type === 'today') {
-      const t = getTodayStr();
+      const t = formatLocalYmd(now);
       setStartDate(t);
       setEndDate(t);
     } else if (type === 'yesterday') {
       const y = new Date(now);
       y.setDate(y.getDate() - 1);
-      const yStr = y.toISOString().split('T')[0];
+      const yStr = formatLocalYmd(y);
       setStartDate(yStr);
       setEndDate(yStr);
     } else if (type === 'last7') {
       const past = new Date(now);
       past.setDate(past.getDate() - 6);
-      setStartDate(past.toISOString().split('T')[0]);
-      setEndDate(now.toISOString().split('T')[0]);
+      setStartDate(formatLocalYmd(past));
+      setEndDate(formatLocalYmd(now));
     } else if (type === 'thisMonth') {
       const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-      setStartDate(firstDay.toISOString().split('T')[0]);
-      setEndDate(now.toISOString().split('T')[0]);
+      setStartDate(formatLocalYmd(firstDay));
+      setEndDate(formatLocalYmd(now));
     }
   };
 
@@ -135,7 +140,7 @@ export default function UtilityDashboardPage() {
       `"${m.meter_name}"`,
       `"${m.utility_type}"`,
       `"${m.production_line || '-'}"`,
-      m.realtime_kw != null ? m.realtime_kw : '',
+      (m.utility_type === 'LPG' ? m.flow_rate : (m.power_kw ?? m.realtime_kw)) ?? '',
       m.power_factor != null ? m.power_factor : '',
       `"${m.status}"`,
       m.period_usage != null ? m.period_usage : 0,
