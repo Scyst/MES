@@ -48,7 +48,7 @@ export default function CalendarWidget({ monthlyData = {}, unreadDates = [], tod
       </div>
       
       <div className="flex-1 flex flex-col border border-slate-200/90 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 overflow-hidden shadow-2xs">
-        <div className="grid grid-cols-7 text-center text-[11px] font-bold text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-750 py-2 border-b border-slate-100 dark:border-slate-700">
+        <div className="grid grid-cols-7 text-center text-[11px] font-bold text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-900/70 py-2 border-b border-slate-100 dark:border-slate-700">
           <div className="text-rose-500 dark:text-rose-400">อา</div>
           <div>จ</div>
           <div>อ</div>
@@ -57,7 +57,7 @@ export default function CalendarWidget({ monthlyData = {}, unreadDates = [], tod
           <div>ศ</div>
           <div className="text-blue-500 dark:text-blue-400">ส</div>
         </div>
-        <div className="grid grid-cols-7 gap-1 p-1.5 sm:p-2 bg-slate-50/30 dark:bg-slate-850/50 flex-1 auto-rows-fr">
+        <div className="grid grid-cols-7 gap-1 p-1.5 sm:p-2 bg-slate-50/30 dark:bg-slate-900/40 flex-1 auto-rows-fr">
           {blankDays.map((_, i) => (
             <div key={`blank-${i}`} className="min-h-[48px] sm:min-h-[52px] border border-transparent"></div>
           ))}
@@ -73,7 +73,7 @@ export default function CalendarWidget({ monthlyData = {}, unreadDates = [], tod
                 className={`relative flex flex-col justify-between p-1.5 sm:p-2 border rounded-xl cursor-pointer transition-all min-h-[48px] sm:min-h-[52px]
                   ${isToday 
                     ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-900/30 font-bold shadow-2xs ring-1 ring-blue-400/40' 
-                    : 'border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-slate-800 hover:border-blue-400 dark:hover:border-blue-500 hover:bg-slate-50 dark:hover:bg-slate-750 hover:shadow-2xs'}
+                    : 'border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-slate-800 hover:border-blue-400 dark:hover:border-blue-500 hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:shadow-2xs'}
                   ${hasUnread ? 'ring-2 ring-rose-400 animate-pulse' : ''}
                 `}
               >
@@ -100,7 +100,7 @@ export default function CalendarWidget({ monthlyData = {}, unreadDates = [], tod
       {modalOpen && selectedDate && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
           <div className="bg-white dark:bg-slate-800 rounded-xl w-full max-w-xs shadow-xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-700">
-            <div className="p-3.5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-850">
+            <div className="p-3.5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900/70">
               <h5 className="font-bold text-sm text-slate-800 dark:text-slate-100">วันที่ {selectedDate}</h5>
               <button 
                 onClick={() => setModalOpen(false)}

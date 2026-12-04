@@ -333,7 +333,7 @@ export default function CctvDownloaderPage() {
                 type="button"
                 disabled={previewBusy || !isOnline}
                 onClick={handlePreviewSnapshot}
-                className="min-h-[44px] px-3 rounded-xl border border-blue-300 text-blue-600 hover:bg-blue-50 text-xs font-bold flex items-center gap-1 shrink-0"
+                className="min-h-[44px] px-3 rounded-xl border border-blue-300 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 text-xs font-bold flex items-center gap-1 shrink-0"
               >
                 <Eye size={15} />
                 <span className="hidden sm:inline">{previewBusy ? 'กำลังดึง...' : 'ทดสอบภาพ'}</span>
@@ -358,7 +358,7 @@ export default function CctvDownloaderPage() {
               type="button"
               disabled={!isOnline}
               onClick={() => setLinkModalOpen(true)}
-              className="min-h-[44px] px-3.5 rounded-xl border border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs sm:text-sm font-bold flex items-center gap-1.5"
+              className="min-h-[44px] px-3.5 rounded-xl border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-xs sm:text-sm font-bold flex items-center gap-1.5"
             >
               <Link2 size={16} /> <span>Link Loading Report</span>
             </button>

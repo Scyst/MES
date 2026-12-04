@@ -600,11 +600,11 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
         </div>
       </div>
 
-      {/* Floating Action Button (FAB) - Barcode Scanner (offset clear of AI Copilot pill) */}
+      {/* Floating Action Button (FAB) - Barcode Scanner (stacked cleanly above AI Copilot pill) */}
       <button
         type="button"
         onClick={() => setIsScannerOpen(true)}
-        className="fixed bottom-20 sm:bottom-6 right-20 sm:right-40 z-40 w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-xl shadow-blue-600/40 flex items-center justify-center cursor-pointer transition-transform hover:scale-105 active:scale-95 touch-manipulation border-2 border-white/30"
+        className="fixed bottom-36 sm:bottom-20 right-4 sm:right-6 z-40 w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-xl shadow-blue-600/40 flex items-center justify-center cursor-pointer transition-transform hover:scale-105 active:scale-95 touch-manipulation border-2 border-white/30"
         title="สแกนเนอร์บาร์โค้ด (Barcode Scanner)"
       >
         <QrCode className="w-5 h-5 sm:w-6 sm:h-6" />

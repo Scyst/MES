@@ -392,7 +392,7 @@ export default function PaintChemEntryPage() {
       {/* Action Bar */}
       {!isReadOnly && (
         <div className="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-4 py-3 z-40 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-          <div className="w-full px-2 sm:pr-44 flex gap-3 justify-center md:justify-end">
+          <div className="w-full px-2 sm:pr-64 flex gap-3 justify-center md:justify-end">
             <button
               type="button"
               onClick={handleSave}
@@ -406,7 +406,7 @@ export default function PaintChemEntryPage() {
               type="button"
               onClick={handleSubmit}
               disabled={submitting || !isOnline || !header?.header_id}
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold py-2.5 px-6 min-h-[44px] rounded-lg transition-colors disabled:opacity-50"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold py-2.5 px-6 min-h-[44px] rounded-lg transition-colors disabled:opacity-50"
             >
               {submitting ? <Loader2 size={18} className="animate-spin" /> : <SendHorizonal size={18} />}
               ปิดกะ

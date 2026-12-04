@@ -353,49 +353,49 @@ export default function HomeDashboard() {
   ], []);
 
   const productionServices = useMemo(() => [
-    { title: 'PAINT Chemical', desc: 'ระบบบันทึกเคมีสี (Check Sheet)', icon: FlaskConical, colorClass: 'bg-blue-100 text-blue-700', to: '/paint-chem' },
-    { title: 'Production Entry', desc: 'บันทึกผลผลิตประจำวัน', icon: Boxes, colorClass: 'bg-blue-100 text-blue-600', to: '/production' },
-    { title: 'Mobile Entry', desc: 'ลงยอดผ่านมือถือ (New)', icon: Smartphone, colorClass: 'bg-blue-100 text-blue-600', to: '/iot-toolbox/sandbox-b9/MobileApp/index.html' },
-    { title: 'Live Job Queue', desc: 'ระบบจัดการคิวงานหน้าไลน์ (KDS)', icon: ListOrdered, colorClass: 'bg-blue-100 text-blue-600', to: '/production?tab=queue' },
-    { title: 'Scan Barcode', desc: 'ระบบสแกนบาร์โค้ด', icon: Barcode, colorClass: 'bg-blue-100 text-blue-600', to: '/scan-barcode' },
-    { title: 'Tag Printer', desc: 'พิมพ์แท็กส่งงาน (WIP/FG)', icon: Printer, colorClass: 'bg-blue-100 text-blue-600', to: '/production?tab=printer' },
-    { title: 'Stop Causes', desc: 'แจ้งซ่อม/บันทึกเครื่องจักรหยุด', icon: Ban, colorClass: 'bg-blue-100 text-blue-600', to: '/pe/request' },
+    { title: 'PAINT Chemical', desc: 'ระบบบันทึกเคมีสี (Check Sheet)', icon: FlaskConical, colorClass: 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300', to: '/paint-chem' },
+    { title: 'Production Entry', desc: 'บันทึกผลผลิตประจำวัน', icon: Boxes, colorClass: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300', to: '/production' },
+    { title: 'Mobile Entry', desc: 'ลงยอดผ่านมือถือ (New)', icon: Smartphone, colorClass: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300', to: '/iot-toolbox/sandbox-b9/MobileApp/index.html' },
+    { title: 'Live Job Queue', desc: 'ระบบจัดการคิวงานหน้าไลน์ (KDS)', icon: ListOrdered, colorClass: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300', to: '/production?tab=queue' },
+    { title: 'Scan Barcode', desc: 'ระบบสแกนบาร์โค้ด', icon: Barcode, colorClass: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300', to: '/scan-barcode' },
+    { title: 'Tag Printer', desc: 'พิมพ์แท็กส่งงาน (WIP/FG)', icon: Printer, colorClass: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300', to: '/production?tab=printer' },
+    { title: 'Stop Causes', desc: 'แจ้งซ่อม/บันทึกเครื่องจักรหยุด', icon: Ban, colorClass: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300', to: '/pe/request' },
   ], []);
 
   const warehouseServices = useMemo(() => [
-    { title: 'Inbound Hub (SCM-Store)', desc: 'ศูนย์กลางเชื่อมเอกสาร ลูกค้า–SCM–สโตร์', icon: Package, colorClass: 'bg-orange-100 text-orange-700', to: '/inbound-hub', checkAccess: hasCentralWarehouseAccess },
-    { title: 'Store & Inventory Hub', desc: 'ศูนย์กลางสต็อกคงคลังและอนุมัติตัดยอด', icon: Store, colorClass: 'bg-orange-100 text-orange-600', to: '/store', checkAccess: hasCentralWarehouseAccess },
-    { title: 'Visual Cycle Count', desc: 'ตรวจนับสินค้าคลังแบบ Visual Map & Blind Count', icon: Boxes, colorClass: 'bg-orange-100 text-orange-600', to: '/store?tab=cycle-count', checkAccess: hasCentralWarehouseAccess },
-    { title: 'Store KDS & PRD Return', desc: 'คิวจ่ายพัสดุสโตร์ เปิด K2 และรับคืนวัตถุดิบ', icon: Warehouse, colorClass: 'bg-orange-100 text-orange-600', to: '/store?tab=kds', checkAccess: hasCentralWarehouseAccess },
-    { title: 'RM Receiving', desc: 'รับวัตถุดิบเข้าคลังและพิมพ์แท็ก QR', icon: Package, colorClass: 'bg-orange-100 text-orange-600', to: '/store?tab=receiving', checkAccess: hasCentralWarehouseAccess },
-    { title: 'Scrap & Replacement', desc: 'แจ้งของเสีย เบิกทดแทน และวิเคราะห์มูลค่า', icon: Truck, colorClass: 'bg-orange-100 text-orange-600', to: '/store?tab=scrap', checkAccess: hasCentralWarehouseAccess },
-    { title: 'Loading Report', desc: 'ตรวจสอบตู้สินค้า (C-TPAT)', icon: Truck, colorClass: 'bg-orange-100 text-orange-600', to: '/loading-report' },
-    { title: 'C-TPAT Doc Tracking', desc: 'ค้นหาเอกสาร C-TPAT เสร็จสมบูรณ์', icon: MapPin, colorClass: 'bg-orange-100 text-orange-600', to: '/loading-report?tab=tracking' },
-    { title: 'Transport & Logistics', desc: 'บัญชีเที่ยวรถและค่าขนส่ง (Freight FleetLog)', icon: Truck, colorClass: 'bg-orange-100 text-orange-600', to: '/fleet-log', roles: ['admin', 'creator', 'manager', 'supervisor'] },
-    { title: 'Area Access', desc: 'บันทึกเข้า-ออกพื้นที่หวงห้าม', icon: ShieldCheck, colorClass: 'bg-orange-100 text-orange-600', to: '/area-access' },
-    { title: 'CCTV Downloader', desc: 'ดาวน์โหลดข้อมูลกล้องวงจรปิด', icon: Video, colorClass: 'bg-orange-100 text-orange-600', to: '/cctv-downloader', roles: ['admin', 'creator', 'manager'] },
+    { title: 'Inbound Hub (SCM-Store)', desc: 'ศูนย์กลางเชื่อมเอกสาร ลูกค้า–SCM–สโตร์', icon: Package, colorClass: 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300', to: '/inbound-hub', checkAccess: hasCentralWarehouseAccess },
+    { title: 'Store & Inventory Hub', desc: 'ศูนย์กลางสต็อกคงคลังและอนุมัติตัดยอด', icon: Store, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/store', checkAccess: hasCentralWarehouseAccess },
+    { title: 'Visual Cycle Count', desc: 'ตรวจนับสินค้าคลังแบบ Visual Map & Blind Count', icon: Boxes, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/store?tab=cycle-count', checkAccess: hasCentralWarehouseAccess },
+    { title: 'Store KDS & PRD Return', desc: 'คิวจ่ายพัสดุสโตร์ เปิด K2 และรับคืนวัตถุดิบ', icon: Warehouse, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/store?tab=kds', checkAccess: hasCentralWarehouseAccess },
+    { title: 'RM Receiving', desc: 'รับวัตถุดิบเข้าคลังและพิมพ์แท็ก QR', icon: Package, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/store?tab=receiving', checkAccess: hasCentralWarehouseAccess },
+    { title: 'Scrap & Replacement', desc: 'แจ้งของเสีย เบิกทดแทน และวิเคราะห์มูลค่า', icon: Truck, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/store?tab=scrap', checkAccess: hasCentralWarehouseAccess },
+    { title: 'Loading Report', desc: 'ตรวจสอบตู้สินค้า (C-TPAT)', icon: Truck, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/loading-report' },
+    { title: 'C-TPAT Doc Tracking', desc: 'ค้นหาเอกสาร C-TPAT เสร็จสมบูรณ์', icon: MapPin, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/loading-report?tab=tracking' },
+    { title: 'Transport & Logistics', desc: 'บัญชีเที่ยวรถและค่าขนส่ง (Freight FleetLog)', icon: Truck, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/fleet-log', roles: ['admin', 'creator', 'manager', 'supervisor'] },
+    { title: 'Area Access', desc: 'บันทึกเข้า-ออกพื้นที่หวงห้าม', icon: ShieldCheck, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/area-access' },
+    { title: 'CCTV Downloader', desc: 'ดาวน์โหลดข้อมูลกล้องวงจรปิด', icon: Video, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/cctv-downloader', roles: ['admin', 'creator', 'manager'] },
   ], []);
 
   const qualityServices = useMemo(() => [
-    { title: 'iQMS Dashboard', desc: 'ระบบจัดการคุณภาพ (NCR/CAR)', icon: ShieldAlert, colorClass: 'bg-red-100 text-red-600', to: '/qms', roles: ['admin', 'creator', 'manager', 'supervisor', 'qa', 'qc'] },
-    { title: 'Accessories Inspection', desc: 'ระบบตรวจเช็คชิ้นส่วนประกอบ (AI Vision)', icon: ShieldCheck, colorClass: 'bg-red-100 text-red-600', to: '/accessories-inspection' },
-    { title: 'PE Enterprise', desc: 'ศูนย์กลางจัดการเครื่องจักรและซ่อมบำรุง', icon: Wrench, colorClass: 'bg-red-100 text-red-600', to: '/pe', roles: ['admin', 'creator', 'manager', 'supervisor'] },
-    { title: 'PE Tech (Mobile)', desc: 'ระบบรับงานและจัดการซ่อมสำหรับช่าง', icon: Smartphone, colorClass: 'bg-red-100 text-red-600', to: '/pe/tech' },
-    { title: 'Digital Twin', desc: 'ระบบ 3D Monitoring ของโรงงาน', icon: Cuboid, colorClass: 'bg-red-100 text-red-600', to: '/iot-toolbox/sandbox-b9/MES/MES/page/digitalTwin/digitalTwin.html' },
+    { title: 'iQMS Dashboard', desc: 'ระบบจัดการคุณภาพ (NCR/CAR)', icon: ShieldAlert, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/qms', roles: ['admin', 'creator', 'manager', 'supervisor', 'qa', 'qc'] },
+    { title: 'Accessories Inspection', desc: 'ระบบตรวจเช็คชิ้นส่วนประกอบ (AI Vision)', icon: ShieldCheck, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/accessories-inspection' },
+    { title: 'PE Enterprise', desc: 'ศูนย์กลางจัดการเครื่องจักรและซ่อมบำรุง', icon: Wrench, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/pe', roles: ['admin', 'creator', 'manager', 'supervisor'] },
+    { title: 'PE Tech (Mobile)', desc: 'ระบบรับงานและจัดการซ่อมสำหรับช่าง', icon: Smartphone, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/pe/tech' },
+    { title: 'Digital Twin', desc: 'ระบบ 3D Monitoring ของโรงงาน', icon: Cuboid, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/iot-toolbox/sandbox-b9/MES/MES/page/digitalTwin/digitalTwin.html' },
   ], []);
 
   const executiveServices = useMemo(() => [
-    { title: 'Management Dashboard', desc: 'แดชบอร์ดผู้บริหารและวางแผนผลิต', icon: LineChart, colorClass: 'bg-emerald-100 text-emerald-600', to: '/management', roles: ['admin', 'creator', 'manager', 'planner', 'supervisor'] },
-    { title: 'Daily Command Center', desc: 'ศูนย์สั่งการและติดตามสถานะ', icon: ListOrdered, colorClass: 'bg-emerald-100 text-emerald-600', to: '/planning', roles: ['admin', 'creator', 'manager', 'supervisor'] },
-    { title: 'Manpower', desc: 'จัดการกำลังคน ลงเวลา และข้อมูลหลักพนักงาน', icon: Users, colorClass: 'bg-emerald-100 text-emerald-600', to: '/manpower', roles: ['admin', 'creator', 'manager', 'supervisor'] },
-    { title: 'Grading 4D & Skill Matrix', desc: 'ประเมินเกรด 4 มิติ แนวโน้ม และตารางทักษะ', icon: Star, colorClass: 'bg-emerald-100 text-emerald-600', to: '/manpower/grading', roles: ['admin', 'creator', 'manager', 'supervisor'] },
-    { title: '5S Audit (ตรวจประเมิน 5ส)', desc: 'ตรวจหน้างาน แนบรูปภาพ และให้คะแนนกรรมการ 5ส', icon: CheckCircle2, colorClass: 'bg-emerald-100 text-emerald-600', to: '/audit-5s', checkAccess: () => ['creator', 'admin', 'manager', 'supervisor'].includes(role) || is5sCommittee },
-    { title: 'Mood Insight Report', desc: 'รายงานวิเคราะห์ภาพรวมความรู้สึก', icon: HeartPulse, colorClass: 'bg-emerald-100 text-emerald-600', to: '/mood-report', roles: ['admin', 'creator', 'manager', 'supervisor'] },
-    { title: 'Daily P&L', desc: 'บันทึกและวิเคราะห์งบกำไรขาดทุน', icon: DollarSign, colorClass: 'bg-emerald-100 text-emerald-600', to: '/daily-pl', roles: ['admin', 'creator', 'manager'] },
-    { title: 'Invoice Management', desc: 'ระบบออกบิลและจัดการเวอร์ชัน', icon: FileText, colorClass: 'bg-emerald-100 text-emerald-600', to: '/auto-invoice', roles: ['admin', 'creator', 'manager', 'planner'] },
-    { title: 'Sales Tracking', desc: 'ติดตามสถานะ PO', icon: Truck, colorClass: 'bg-emerald-100 text-emerald-600', to: '/sales', roles: ['admin', 'creator', 'manager', 'planner', 'customer'] },
-    { title: 'Shipping Loading', desc: 'ติดตามการจัดส่งและโหลดตู้', icon: Truck, colorClass: 'bg-emerald-100 text-emerald-600', to: '/sales?tab=shipping', roles: ['admin', 'creator', 'manager', 'planner', 'customer'] },
-    { title: 'Utility & Energy', desc: 'ติดตามพลังงานและค่าไฟ TOU & LPG', icon: Zap, colorClass: 'bg-emerald-100 text-emerald-600', to: '/utility', roles: ['admin', 'creator', 'manager', 'engineer', 'supervisor'] },
+    { title: 'Management Dashboard', desc: 'แดชบอร์ดผู้บริหารและวางแผนผลิต', icon: LineChart, colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300', to: '/management', roles: ['admin', 'creator', 'manager', 'planner', 'supervisor'] },
+    { title: 'Daily Command Center', desc: 'ศูนย์สั่งการและติดตามสถานะ', icon: ListOrdered, colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300', to: '/planning', roles: ['admin', 'creator', 'manager', 'supervisor'] },
+    { title: 'Manpower', desc: 'จัดการกำลังคน ลงเวลา และข้อมูลหลักพนักงาน', icon: Users, colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300', to: '/manpower', roles: ['admin', 'creator', 'manager', 'supervisor'] },
+    { title: 'Grading 4D & Skill Matrix', desc: 'ประเมินเกรด 4 มิติ แนวโน้ม และตารางทักษะ', icon: Star, colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300', to: '/manpower/grading', roles: ['admin', 'creator', 'manager', 'supervisor'] },
+    { title: '5S Audit (ตรวจประเมิน 5ส)', desc: 'ตรวจหน้างาน แนบรูปภาพ และให้คะแนนกรรมการ 5ส', icon: CheckCircle2, colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300', to: '/audit-5s', checkAccess: () => ['creator', 'admin', 'manager', 'supervisor'].includes(role) || is5sCommittee },
+    { title: 'Mood Insight Report', desc: 'รายงานวิเคราะห์ภาพรวมความรู้สึก', icon: HeartPulse, colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300', to: '/mood-report', roles: ['admin', 'creator', 'manager', 'supervisor'] },
+    { title: 'Daily P&L', desc: 'บันทึกและวิเคราะห์งบกำไรขาดทุน', icon: DollarSign, colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300', to: '/daily-pl', roles: ['admin', 'creator', 'manager'] },
+    { title: 'Invoice Management', desc: 'ระบบออกบิลและจัดการเวอร์ชัน', icon: FileText, colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300', to: '/auto-invoice', roles: ['admin', 'creator', 'manager', 'planner'] },
+    { title: 'Sales Tracking', desc: 'ติดตามสถานะ PO', icon: Truck, colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300', to: '/sales', roles: ['admin', 'creator', 'manager', 'planner', 'customer'] },
+    { title: 'Shipping Loading', desc: 'ติดตามการจัดส่งและโหลดตู้', icon: Truck, colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300', to: '/sales?tab=shipping', roles: ['admin', 'creator', 'manager', 'planner', 'customer'] },
+    { title: 'Utility & Energy', desc: 'ติดตามพลังงานและค่าไฟ TOU & LPG', icon: Zap, colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300', to: '/utility', roles: ['admin', 'creator', 'manager', 'engineer', 'supervisor'] },
   ], [role, is5sCommittee]);
 
   const systemAdminServices = useMemo(() => [

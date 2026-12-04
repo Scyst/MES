@@ -603,8 +603,8 @@ export default function AreaAccessPage() {
         </div>
       </div>
 
-      {/* Mobile Sticky Scan Button (offset clear of bottom nav & Global AI Copilot FAB) */}
-      <div className="fixed bottom-20 right-20 md:hidden z-40">
+      {/* Mobile Sticky Scan Button (stacked cleanly above Global AI Copilot FAB) */}
+      <div className="fixed bottom-36 sm:bottom-24 right-4 sm:right-6 md:hidden z-40">
         <button
           type="button"
           disabled={!isOnline}

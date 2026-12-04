@@ -661,13 +661,13 @@ export default function FleetLogPage() {
         </div>
       </div>
 
-      {/* Mobile Floating Action Button (clear of BottomNav & AI Copilot) */}
+      {/* Mobile Floating Action Button (stacked cleanly above AI Copilot) */}
       <button
         type="button"
         disabled={isOffline}
         onClick={() => setEntryModal({ open: true, mode: 'create', data: null })}
         aria-label="บันทึกข้อมูลรถ"
-        className="md:hidden fixed bottom-20 right-20 z-40 w-13 h-13 rounded-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white shadow-xl flex items-center justify-center active:scale-95 transition"
+        className="md:hidden fixed bottom-36 sm:bottom-24 right-4 sm:right-6 z-40 w-13 h-13 rounded-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white shadow-xl flex items-center justify-center active:scale-95 transition"
       >
         <Plus className="w-6 h-6" />
       </button>
