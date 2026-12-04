@@ -264,7 +264,7 @@ export default function DataTable({
       </div>
 
       {stickyPagination ? (
-        <div className="sticky bottom-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800/90 shadow-md transition-all">
+        <div className="relative sm:sticky sm:bottom-0 sm:z-20 sm:mr-64 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800/90 shadow-md transition-all">
           <Pagination
             page={currentPage}
             pageSize={pageSize}

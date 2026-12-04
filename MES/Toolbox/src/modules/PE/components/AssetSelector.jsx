@@ -94,7 +94,7 @@ export default function AssetSelector({
       {mode === 'machine' ? (
         <div className="space-y-2.5">
           {qrLocked && preselectedMachine && (
-            <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between gap-2">
+            <div className="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 truncate">
                 <QrCode className="w-3.5 h-3.5 shrink-0" />
                 <strong className="truncate">{preselectedMachine.machine_name}</strong>
@@ -103,7 +103,7 @@ export default function AssetSelector({
               <button
                 type="button"
                 onClick={() => setQrLocked(false)}
-                className="px-2 py-0.5 rounded-lg border border-emerald-300 bg-white text-emerald-700 font-semibold shrink-0"
+                className="px-2 py-0.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 font-semibold shrink-0"
               >
                 เปลี่ยน
               </button>
@@ -123,7 +123,7 @@ export default function AssetSelector({
                       setFilterLine(e.target.value);
                       handleSelectMachine('');
                     }}
-                    className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm disabled:bg-slate-50"
+                    className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm disabled:bg-slate-50 dark:disabled:bg-slate-900"
                   >
                     <option value="">ทั้งหมด</option>
                     {lines.map((ln) => (
@@ -143,7 +143,7 @@ export default function AssetSelector({
                       setFilterLine(e.target.value);
                       handleSelectMachine('');
                     }}
-                    className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm disabled:bg-slate-50"
+                    className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm disabled:bg-slate-50 dark:disabled:bg-slate-900"
                   >
                     <option value="">ทั้งหมด</option>
                     {lines.map((ln) => (
@@ -172,7 +172,7 @@ export default function AssetSelector({
                         }
                       }}
                       placeholder="ชื่อเครื่อง / รหัส..."
-                      className="w-full min-h-[44px] pl-8 pr-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                      className="w-full min-h-[44px] pl-8 pr-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
                     />
                   </div>
                 </div>
@@ -200,7 +200,7 @@ export default function AssetSelector({
                   }
                 }}
                 placeholder="พิมพ์ชื่อเครื่องที่เรียกกัน เช่น ปั้มลม, เตาอบ, Spot..."
-                className="w-full min-h-[42px] pl-8 pr-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                className="w-full min-h-[42px] pl-8 pr-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
               />
             </div>
           )}
@@ -215,7 +215,7 @@ export default function AssetSelector({
               disabled={qrLocked}
               value={value?.machine_id || ''}
               onChange={(e) => handleSelectMachine(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm disabled:bg-slate-50"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm disabled:bg-slate-50 dark:disabled:bg-slate-900"
             >
               <option value="">-- เลือกเครื่องจักร --</option>
               {filteredMachines.map((m) => (
@@ -235,7 +235,7 @@ export default function AssetSelector({
                 required
                 value={value?.general_line || ''}
                 onChange={(e) => onChange({ ...value, general_line: e.target.value })}
-                className="w-full min-h-[44px] px-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-950 text-sm"
+                className="w-full min-h-[44px] px-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
               >
                 <option value="">-- เลือกพื้นที่ --</option>
                 {generalAreas.map((ga) => (
@@ -249,7 +249,7 @@ export default function AssetSelector({
                 required
                 value={value?.general_category || ''}
                 onChange={(e) => onChange({ ...value, general_category: e.target.value })}
-                className="w-full min-h-[44px] px-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-950 text-sm"
+                className="w-full min-h-[44px] px-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
               >
                 <option value="">-- เลือกหมวด --</option>
                 {generalCategories.map((gc) => (
@@ -266,7 +266,7 @@ export default function AssetSelector({
               value={value?.general_name || ''}
               onChange={(e) => onChange({ ...value, general_name: e.target.value })}
               placeholder="เช่น พัดลมเสา B3, ปืนยิง M10, ประตูม้วน..."
-              className="w-full min-h-[44px] px-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
             />
           </div>
         </div>

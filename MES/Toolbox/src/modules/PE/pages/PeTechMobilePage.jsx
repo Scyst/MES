@@ -170,7 +170,7 @@ export default function PeTechMobilePage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="ค้นหา WO, เครื่องจักร, อาการ..."
-            className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+            className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
           />
         </div>
 
@@ -178,7 +178,7 @@ export default function PeTechMobilePage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+            className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-xs"
           >
             <option value="active">งานค้างทั้งหมด (Active)</option>
             <option value="Open">แจ้งใหม่ (Open)</option>
@@ -191,7 +191,7 @@ export default function PeTechMobilePage() {
           <select
             value={lineFilter}
             onChange={(e) => setLineFilter(e.target.value)}
-            className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+            className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-xs"
           >
             <option value="">ทุกไลน์ผลิต</option>
             {lines.map((ln) => <option key={ln} value={ln}>{ln}</option>)}
@@ -285,7 +285,7 @@ export default function PeTechMobilePage() {
                         type="button"
                         disabled={isOffline}
                         onClick={() => handleAction(wo, 'revert')}
-                        className="min-h-[44px] px-3 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1"
+                        className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center justify-center gap-1"
                       >
                         <Undo2 className="w-4 h-4" /> พัก/ย้อนกลับ
                       </button>
@@ -305,7 +305,7 @@ export default function PeTechMobilePage() {
                   <button
                     type="button"
                     onClick={() => setPartsModalWo(wo)}
-                    className="min-h-[44px] px-3 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold inline-flex items-center justify-center gap-1"
+                    className="min-h-[44px] px-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-bold inline-flex items-center justify-center gap-1"
                   >
                     <Package className="w-4 h-4" /> เบิกอะไหล่
                   </button>
@@ -326,29 +326,29 @@ export default function PeTechMobilePage() {
             </div>
             <form onSubmit={handleCloseJobSubmit} className="p-5 space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">สาเหตุรากเหง้า (Root Cause)</label>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">สาเหตุรากเหง้า (Root Cause)</label>
                 <textarea
                   rows={2}
                   value={closeForm.root_cause}
                   onChange={(e) => setCloseForm((p) => ({ ...p, root_cause: e.target.value }))}
                   placeholder="ระบุสาเหตุของปัญหา..."
-                  className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                  className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">การดำเนินการแก้ไข (Action Taken) *</label>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">การดำเนินการแก้ไข (Action Taken) *</label>
                 <textarea
                   rows={3}
                   required
                   value={closeForm.action_taken}
                   onChange={(e) => setCloseForm((p) => ({ ...p, action_taken: e.target.value }))}
                   placeholder="อธิบายวิธีซ่อมแซมและทดสอบหลังซ่อม..."
-                  className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                  className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">ภาพหลังซ่อมเสร็จ (After Photo)</label>
-                <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-emerald-300 text-emerald-700 flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">ภาพหลังซ่อมเสร็จ (After Photo)</label>
+                <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer">
                   <Camera className="w-4 h-4" />
                   <span>{closeForm.photo_after_base64 ? 'แนบภาพหลังซ่อมแล้ว' : 'ถ่ายภาพหลังซ่อม'}</span>
                   <input

@@ -23,17 +23,17 @@ import PendingApprovalsTab from '../components/PendingApprovalsTab';
 import ApproveUserModal from '../components/ApproveUserModal';
 
 const ROLE_BADGE_CLASSES = {
-  admin: 'bg-purple-100 text-purple-700 border border-purple-200',
-  supervisor: 'bg-blue-100 text-blue-700 border border-blue-200',
-  operator: 'bg-emerald-100 text-emerald-700 border border-emerald-200',
-  manager: 'bg-indigo-100 text-indigo-700 border border-indigo-200',
-  qc: 'bg-orange-100 text-orange-700 border border-orange-200',
-  maintenance: 'bg-slate-100 text-slate-700 border border-slate-200',
-  planner: 'bg-cyan-100 text-cyan-700 border border-cyan-200',
-  trainee: 'bg-teal-100 text-teal-700 border border-teal-200',
-  contractor: 'bg-amber-100 text-amber-700 border border-amber-200',
-  customer: 'bg-sky-100 text-sky-700 border border-sky-200',
-  executive: 'bg-rose-100 text-rose-700 border border-rose-200',
+  admin: 'bg-purple-100 text-purple-700 border border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800',
+  supervisor: 'bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
+  operator: 'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+  manager: 'bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
+  qc: 'bg-orange-100 text-orange-700 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800',
+  maintenance: 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+  planner: 'bg-cyan-100 text-cyan-700 border border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800',
+  trainee: 'bg-teal-100 text-teal-700 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
+  contractor: 'bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+  customer: 'bg-sky-100 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
+  executive: 'bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
 };
 
 const TAB_BUTTON_BASE = 'mes-tab-btn';
@@ -272,13 +272,13 @@ export default function UserManagement() {
           <div>
             <div className="flex items-center gap-1 flex-wrap">
               <span
-                className={`inline-block rounded px-2 py-0.5 text-[11px] font-semibold ${ROLE_BADGE_CLASSES[user.role] || 'bg-gray-100 text-gray-700'
+                className={`inline-block rounded px-2 py-0.5 text-[11px] font-semibold ${ROLE_BADGE_CLASSES[user.role] || 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
                   }`}
               >
                 {user.role ? user.role.toUpperCase() : 'UNKNOWN'}
               </span>
               {user.account_type && user.account_type !== 'employee' && (
-                <span className="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200">
+                <span className="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                   {user.account_type}
                 </span>
               )}
@@ -301,15 +301,15 @@ export default function UserManagement() {
             <div className="flex items-center gap-1.5">
               <span
                 className={`inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium ${user.is_auto_generated == 1
-                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                    : 'bg-gray-100 text-gray-600 border border-gray-200'
+                    ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
                   }`}
               >
                 {user.is_auto_generated == 1 ? 'System' : 'Manual'}
               </span>
               {user.pwd_changed_at ? (
-                <span className="text-gray-500 flex items-center gap-1" title={`เปลี่ยนรหัสล่าสุด: ${user.pwd_changed_at}`}>
-                  <Key size={10} className="text-gray-400" /> {formatDate(user.pwd_changed_at)}
+                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1" title={`เปลี่ยนรหัสล่าสุด: ${user.pwd_changed_at}`}>
+                  <Key size={10} className="text-slate-400" /> {formatDate(user.pwd_changed_at)}
                 </span>
               ) : (
                 <span className="text-amber-600 font-medium flex items-center gap-1" title="ยังไม่เคยเปลี่ยนรหัสผ่าน">

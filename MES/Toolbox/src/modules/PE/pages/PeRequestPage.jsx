@@ -382,22 +382,22 @@ export default function PeRequestPage() {
       {activeTab === 'repair' && (
         <form onSubmit={handleSubmitRepair} className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3.5">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อผู้แจ้ง *</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">ชื่อผู้แจ้ง *</label>
             <input
               type="text"
               required
               value={repairForm.requested_by}
               onChange={(e) => setRepairForm((p) => ({ ...p, requested_by: e.target.value }))}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">ระดับความสำคัญ *</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">ระดับความสำคัญ *</label>
             <select
               value={repairForm.priority}
               onChange={(e) => setRepairForm((p) => ({ ...p, priority: e.target.value }))}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
             >
               <option value="Normal">Normal (รอได้)</option>
               <option value="High">High (ด่วน)</option>
@@ -421,7 +421,7 @@ export default function PeRequestPage() {
                 <select
                   value={repairForm.wo_type}
                   onChange={(e) => setRepairForm((p) => ({ ...p, wo_type: e.target.value }))}
-                  className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                  className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
                 >
                   {WO_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
@@ -430,14 +430,14 @@ export default function PeRequestPage() {
           />
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">อาการเสีย / หัวข้อปัญหา *</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">อาการเสีย / หัวข้อปัญหา *</label>
             <input
               type="text"
               required
               value={repairForm.issue_title}
               onChange={(e) => setRepairForm((p) => ({ ...p, issue_title: e.target.value }))}
               placeholder="เลือกอาการด้านล่าง หรือพิมพ์อาการ..."
-              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
             />
             <div className="flex flex-nowrap gap-1.5 overflow-x-auto pt-2 pb-1">
               {PE_ISSUE_PRESETS.map((p) => (
@@ -447,8 +447,8 @@ export default function PeRequestPage() {
                   onClick={() => setRepairForm((prev) => ({ ...prev, issue_title: p.value }))}
                   className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
                     repairForm.issue_title === p.value
-                      ? 'bg-blue-50 border-blue-400 text-blue-700'
-                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                      ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-400 dark:border-blue-600 text-blue-700 dark:text-blue-300'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   {p.short}
@@ -458,18 +458,18 @@ export default function PeRequestPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดเพิ่มเติม</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">รายละเอียดเพิ่มเติม</label>
             <textarea
               rows={2}
               value={repairForm.issue_detail}
               onChange={(e) => setRepairForm((p) => ({ ...p, issue_detail: e.target.value }))}
-              className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">รูปถ่ายปัญหา (บีบอัด + หมุนภาพได้)</label>
-            <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-blue-400 bg-blue-50/40 text-blue-700 flex items-center justify-center gap-2 text-sm font-medium cursor-pointer">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">รูปถ่ายปัญหา (บีบอัด + หมุนภาพได้)</label>
+            <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-blue-400 dark:border-blue-700 bg-blue-50/40 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 flex items-center justify-center gap-2 text-sm font-medium cursor-pointer">
               <Camera className="w-4 h-4" />
               <span>{repairForm.image_base64 ? 'เปลี่ยนรูปถ่ายปัญหา' : 'ถ่ายภาพ / เลือกรูปถ่าย'}</span>
               <input
@@ -532,9 +532,9 @@ export default function PeRequestPage() {
       {/* Tab 2: Stop / Downtime Log */}
       {activeTab === 'downtime' && (
         <form onSubmit={handleSubmitDowntime} className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3.5">
-          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-center">
-            <div className="font-bold text-sm text-red-700">บันทึกเครื่องจักรหยุดทำงาน (Downtime)</div>
-            <div className="text-xs text-red-600/80">บันทึกเวลาหยุดเครื่องเพื่อวิเคราะห์ Loss และสามารถเปิดใบงานซ่อมอัตโนมัติได้</div>
+          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/70 text-center">
+            <div className="font-bold text-sm text-red-700 dark:text-red-300">บันทึกเครื่องจักรหยุดทำงาน (Downtime)</div>
+            <div className="text-xs text-red-600/80 dark:text-red-300/80">บันทึกเวลาหยุดเครื่องเพื่อวิเคราะห์ Loss และสามารถเปิดใบงานซ่อมอัตโนมัติได้</div>
           </div>
 
           <AssetSelector
@@ -551,55 +551,55 @@ export default function PeRequestPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">วันที่เริ่มหยุด *</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">วันที่เริ่มหยุด *</label>
               <input
                 type="date"
                 required
                 value={dtForm.log_date}
                 onChange={(e) => setDtForm((p) => ({ ...p, log_date: e.target.value }))}
-                className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">เวลาเริ่ม *</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">เวลาเริ่ม *</label>
               <input
                 type="time"
                 required
                 value={dtForm.start_time}
                 onChange={(e) => setDtForm((p) => ({ ...p, start_time: e.target.value }))}
-                className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">วันที่สิ้นสุด (ถ้าแก้ไขแล้ว)</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">วันที่สิ้นสุด (ถ้าแก้ไขแล้ว)</label>
               <input
                 type="date"
                 value={dtForm.end_date}
                 onChange={(e) => setDtForm((p) => ({ ...p, end_date: e.target.value }))}
-                className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">เวลาสิ้นสุด (เว้นว่างได้)</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">เวลาสิ้นสุด (เว้นว่างได้)</label>
               <input
                 type="time"
                 value={dtForm.end_time}
                 onChange={(e) => setDtForm((p) => ({ ...p, end_time: e.target.value }))}
-                className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                className="w-full min-h-[44px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">สาเหตุการหยุด (Category) *</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">สาเหตุการหยุด (Category) *</label>
             <select
               required
               value={dtForm.cause_category}
               onChange={(e) => setDtForm((p) => ({ ...p, cause_category: e.target.value }))}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
             >
               <option value="">-- เลือกหมวดหมู่สาเหตุ --</option>
               {DOWNTIME_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -608,34 +608,34 @@ export default function PeRequestPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดอาการ *</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">รายละเอียดอาการ *</label>
               <input
                 type="text"
                 required
                 value={dtForm.cause_detail}
                 onChange={(e) => setDtForm((p) => ({ ...p, cause_detail: e.target.value }))}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">ผู้แก้ไข (ถ้ามี)</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">ผู้แก้ไข (ถ้ามี)</label>
               <input
                 type="text"
                 value={dtForm.recovered_by}
                 onChange={(e) => setDtForm((p) => ({ ...p, recovered_by: e.target.value }))}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
               />
             </div>
           </div>
 
-          <label className="flex items-start gap-2.5 p-3 rounded-xl border border-red-200 bg-red-50/40 cursor-pointer">
+          <label className="flex items-start gap-2.5 p-3 rounded-xl border border-red-200 dark:border-red-800/70 bg-red-50/40 dark:bg-red-950/30 cursor-pointer">
             <input
               type="checkbox"
               checked={dtForm.create_wo}
               onChange={(e) => setDtForm((p) => ({ ...p, create_wo: e.target.checked }))}
               className="mt-0.5 w-4 h-4 accent-red-600"
             />
-            <span className="text-xs font-semibold text-red-700">สร้างใบแจ้งซ่อม (Work Order) ให้ทีม PE เข้าแก้ไขทันที</span>
+            <span className="text-xs font-semibold text-red-700 dark:text-red-300">สร้างใบแจ้งซ่อม (Work Order) ให้ทีม PE เข้าแก้ไขทันที</span>
           </label>
 
           <button
@@ -651,9 +651,9 @@ export default function PeRequestPage() {
       {/* Tab 3: Safety Hazard Report */}
       {activeTab === 'hazard' && (
         <form onSubmit={handleSubmitHazard} className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3.5">
-          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-center">
-            <div className="font-bold text-sm text-amber-800">รายงานจุดเสี่ยงด้านความปลอดภัย (Safety Hazard)</div>
-            <div className="text-xs text-amber-700">ระบบจะเปิดใบงานฉุกเฉินระดับ Critical เพื่อให้ทีมวิศวกรรมตรวจสอบทันที</div>
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 text-center">
+            <div className="font-bold text-sm text-amber-800 dark:text-amber-300">รายงานจุดเสี่ยงด้านความปลอดภัย (Safety Hazard)</div>
+            <div className="text-xs text-amber-700 dark:text-amber-300/80">ระบบจะเปิดใบงานฉุกเฉินระดับ Critical เพื่อให้ทีมวิศวกรรมตรวจสอบทันที</div>
           </div>
 
           <AssetSelector
@@ -669,12 +669,12 @@ export default function PeRequestPage() {
           />
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">หัวข้อความเสี่ยง *</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">หัวข้อความเสี่ยง *</label>
             <select
               required
               value={hazardForm.issue_title}
               onChange={(e) => setHazardForm((p) => ({ ...p, issue_title: e.target.value }))}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
             >
               <option value="">-- เลือกหัวข้อปัญหา --</option>
               {HAZARD_PRESETS.map((txt) => <option key={txt} value={txt}>{txt}</option>)}
@@ -682,18 +682,18 @@ export default function PeRequestPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดเพิ่มเติม</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">รายละเอียดเพิ่มเติม</label>
             <textarea
               rows={2}
               value={hazardForm.issue_detail}
               onChange={(e) => setHazardForm((p) => ({ ...p, issue_detail: e.target.value }))}
-              className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">รูปภาพหลักฐาน</label>
-            <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-red-300 bg-red-50/40 text-red-700 flex items-center justify-center gap-2 text-sm font-medium cursor-pointer">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">รูปภาพหลักฐาน</label>
+            <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-red-300 dark:border-red-700 bg-red-50/40 dark:bg-red-950/30 text-red-700 dark:text-red-300 flex items-center justify-center gap-2 text-sm font-medium cursor-pointer">
               <Camera className="w-4 h-4" />
               <span>{hazardForm.image_base64 ? 'แนบภาพหลักฐานแล้ว' : 'แนบภาพหลักฐานความปลอดภัย'}</span>
               <input
@@ -737,31 +737,31 @@ export default function PeRequestPage() {
           />
 
           {alreadyAudited && (
-            <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-semibold">
+            <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 text-xs text-emerald-700 dark:text-emerald-300 font-semibold">
               เครื่องจักรนี้ได้รับการบันทึกผลตรวจ Pre-Op ประจำวันนี้แล้ว
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">กะทำงาน *</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">กะทำงาน *</label>
               <select
                 value={preopForm.shift}
                 onChange={(e) => setPreopForm((p) => ({ ...p, shift: e.target.value }))}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
               >
                 <option value="Day">กะกลางวัน (Day)</option>
                 <option value="Night">กะกลางคืน (Night)</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">ผู้ตรวจสอบ *</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">ผู้ตรวจสอบ *</label>
               <input
                 type="text"
                 required
                 value={preopForm.audited_by}
                 onChange={(e) => setPreopForm((p) => ({ ...p, audited_by: e.target.value }))}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm"
               />
             </div>
           </div>
