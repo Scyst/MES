@@ -362,28 +362,28 @@ export default function AccessoriesInspectionPage() {
       />
 
       {/* History & Audit Log Section */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 font-bold text-gray-900 dark:text-white">
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs overflow-hidden">
+        <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
             <Clock size={18} className="text-blue-600" />
             <span>ประวัติผลการตรวจสอบชิ้นส่วน (ACCESSORIES_INSPECTION_LOG)</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="ค้นหารุ่นสินค้า / ชื่อไฟล์..."
-                className="min-h-[44px] pl-8 pr-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+                className="min-h-[44px] pl-8 pr-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
               />
             </div>
             <select
               value={shiftFilter}
               onChange={(e) => { setShiftFilter(e.target.value); setPage(1); }}
-              className="min-h-[44px] px-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+              className="min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
             >
               <option value="all">ทุกกะ (08:00 - 08:00+1)</option>
               <option value="day">กะเช้า (08:00 - 20:00)</option>
@@ -392,7 +392,7 @@ export default function AccessoriesInspectionPage() {
             <select
               value={resultFilter}
               onChange={(e) => { setResultFilter(e.target.value); setPage(1); }}
-              className="min-h-[44px] px-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+              className="min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
             >
               <option value="all">ผลตรวจทั้งหมด</option>
               <option value="ok">เฉพาะ OK</option>
@@ -402,7 +402,7 @@ export default function AccessoriesInspectionPage() {
               type="date"
               value={dateFilter}
               onChange={(e) => { setDateFilter(e.target.value); setPage(1); }}
-              className="min-h-[44px] px-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+              className="min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
             />
             <button
               type="button"
@@ -416,7 +416,7 @@ export default function AccessoriesInspectionPage() {
             <button
               type="button"
               onClick={() => loadLogs(false)}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700"
               title="รีเฟรชประวัติ"
             >
               <RefreshCw size={16} className={loadingLogs ? 'animate-spin' : ''} />
@@ -425,25 +425,25 @@ export default function AccessoriesInspectionPage() {
         </div>
 
         {/* KPI Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-gray-50/70 dark:bg-gray-900/40 border-b border-gray-200 dark:border-gray-700">
-          <div className="rounded-xl bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
-            <div className="text-xs text-gray-500 font-semibold">ตรวจทั้งหมด</div>
-            <div className="text-xl font-extrabold text-gray-900 dark:text-white">{summary.total}</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-50/70 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-700">
+          <div className="rounded-xl bg-white dark:bg-slate-800 p-3 border border-slate-200 dark:border-slate-700">
+            <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">ตรวจทั้งหมด</div>
+            <div className="text-xl font-extrabold text-slate-900 dark:text-white">{summary.total}</div>
           </div>
-          <div className="rounded-xl bg-white dark:bg-gray-800 p-3 border border-emerald-200 dark:border-emerald-800">
+          <div className="rounded-xl bg-white dark:bg-slate-800 p-3 border border-emerald-200 dark:border-emerald-800">
             <div className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
               <CheckCircle2 size={13} /> ผ่าน (OK)
             </div>
             <div className="text-xl font-extrabold text-emerald-600">{summary.ok}</div>
           </div>
-          <div className="rounded-xl bg-white dark:bg-gray-800 p-3 border border-red-200 dark:border-red-800">
+          <div className="rounded-xl bg-white dark:bg-slate-800 p-3 border border-red-200 dark:border-red-800">
             <div className="text-xs text-red-600 font-semibold flex items-center gap-1">
               <ShieldAlert size={13} /> แจ้งเตือน (ALARM)
             </div>
             <div className="text-xl font-extrabold text-red-600">{summary.alarm}</div>
           </div>
-          <div className="rounded-xl bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
-            <div className="text-xs text-gray-500 font-semibold flex items-center gap-1">
+          <div className="rounded-xl bg-white dark:bg-slate-800 p-3 border border-slate-200 dark:border-slate-700">
+            <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1">
               <ShieldCheck size={13} /> เวลาเฉลี่ย (Elapsed)
             </div>
             <div className="text-xl font-extrabold text-blue-600">{Number(summary.avg_elapsed_s || 0).toFixed(2)}s</div>
@@ -453,7 +453,7 @@ export default function AccessoriesInspectionPage() {
         {/* Log Rows with Hourly Dividers */}
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="bg-gray-50 dark:bg-gray-900/70 text-xs font-bold uppercase text-gray-500 border-b border-gray-200 dark:border-gray-700">
+            <thead className="bg-slate-50 dark:bg-slate-900/70 text-xs font-bold uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
               <tr>
                 <th className="px-3 py-2.5">เวลา</th>
                 <th className="px-2.5 py-2.5 text-center" title="เวลาห่างจากชิ้นก่อนหน้าในชั่วโมงเดียวกัน">Diff</th>

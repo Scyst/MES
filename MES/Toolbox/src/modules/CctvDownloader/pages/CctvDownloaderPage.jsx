@@ -291,11 +291,11 @@ export default function CctvDownloaderPage() {
       {/* Camera Target & Batch Form */}
       <form
         onSubmit={handleSubmitBatch}
-        className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5 space-y-4 shadow-sm"
+        className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-4 shadow-2xs"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-6">
-            <label className="flex items-center justify-between text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">
+            <label className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
               <span>IP Address ของกล้อง NVR / CCTV</span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
@@ -303,7 +303,7 @@ export default function CctvDownloaderPage() {
                     ? 'bg-emerald-100 text-emerald-700'
                     : camStatus.state === 'offline'
                       ? 'bg-red-100 text-red-700'
-                      : 'bg-gray-100 text-gray-600'
+                      : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                 }`}
               >
                 {camStatus.text}
@@ -311,21 +311,21 @@ export default function CctvDownloaderPage() {
             </label>
             <div className="flex gap-2">
               <div className="relative flex-1 min-w-0">
-                <Network size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Network size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={cameraIp}
                   onChange={(e) => setCameraIp(e.target.value)}
                   onBlur={handleCheckCamera}
                   placeholder="เช่น 10.1.48.131"
-                  className="w-full min-h-[44px] pl-9 pr-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+                  className="w-full min-h-[44px] pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
                 />
               </div>
               <button
                 type="button"
                 disabled={!isOnline}
                 onClick={handleCheckCamera}
-                className="min-h-[44px] px-3 rounded-xl border border-gray-300 dark:border-gray-600 text-xs font-semibold hover:bg-gray-100 dark:hover:bg-gray-700 shrink-0"
+                className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0"
               >
                 เช็คสถานะ
               </button>
@@ -342,14 +342,14 @@ export default function CctvDownloaderPage() {
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Channel</label>
+            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Channel</label>
             <input
               type="number"
               min={1}
               max={64}
               value={channel}
               onChange={(e) => setChannel(Number(e.target.value) || 1)}
-              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
             />
           </div>
 
@@ -365,7 +365,7 @@ export default function CctvDownloaderPage() {
             <button
               type="button"
               onClick={() => setJobs((prev) => [...prev, EMPTY_JOB_ROW()])}
-              className="min-h-[44px] px-3.5 rounded-xl border border-gray-300 dark:border-gray-600 text-xs sm:text-sm font-semibold flex items-center gap-1.5 hover:bg-gray-100 dark:hover:bg-gray-700"
+              className="min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm font-semibold flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-700"
             >
               <Plus size={16} /> <span>เพิ่มแถว</span>
             </button>
@@ -373,16 +373,16 @@ export default function CctvDownloaderPage() {
         </div>
 
         {(snapshotUrl || snapshotMsg) && (
-          <div className="rounded-xl bg-gray-50 dark:bg-gray-900 border border-dashed border-gray-300 dark:border-gray-700 p-3 text-center relative">
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 p-3 text-center relative">
             <button
               type="button"
               onClick={() => { setSnapshotUrl(''); setSnapshotMsg(''); }}
-              className="absolute top-2 right-2 p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-800"
+              className="absolute top-2 right-2 p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700"
               aria-label="ปิดภาพตัวอย่าง"
             >
               <X size={16} />
             </button>
-            {snapshotMsg && <div className="text-xs font-semibold text-gray-600 dark:text-gray-300 py-2">{snapshotMsg}</div>}
+            {snapshotMsg && <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 py-2">{snapshotMsg}</div>}
             {snapshotUrl && <img src={snapshotUrl} alt="Camera Snapshot" className="mx-auto max-h-72 rounded-lg shadow" />}
           </div>
         )}
@@ -395,10 +395,10 @@ export default function CctvDownloaderPage() {
             return (
               <div
                 key={job.id}
-                className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/50 p-3 space-y-2"
+                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 p-3 space-y-2"
               >
                 <div className="flex items-center justify-between">
-                  <span className="px-2 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-xs font-bold">
+                  <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-xs font-bold">
                     รายการที่ {idx + 1}
                   </span>
                   <div className="flex gap-1.5">
@@ -497,34 +497,34 @@ export default function CctvDownloaderPage() {
       </form>
 
       {/* Storage & Active Queue Section */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 font-bold text-gray-900 dark:text-white">
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs overflow-hidden">
+        <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
             <HardDrive size={18} className="text-blue-600" />
             <span>ไฟล์วิดีโอในระบบ (Server Storage: {completed.length})</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder="ค้นหาชื่อไฟล์..."
-                className="min-h-[44px] pl-8 pr-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+                className="min-h-[44px] pl-8 pr-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
               />
             </div>
             <input
               type="date"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
-              className="min-h-[44px] px-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+              className="min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
             />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="min-h-[44px] px-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+              className="min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
             >
               <option value="date_dl_desc">วันที่ดาวน์โหลด (ใหม่ล่าสุด)</option>
               <option value="date_dl_asc">วันที่ดาวน์โหลด (เก่าสุด)</option>
@@ -536,7 +536,7 @@ export default function CctvDownloaderPage() {
             <button
               type="button"
               onClick={() => refreshFiles(false)}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700"
               title="รีเฟรชรายการไฟล์"
             >
               <RefreshCw size={16} className={loadingFiles ? 'animate-spin' : ''} />

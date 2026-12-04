@@ -298,15 +298,15 @@ export default function AreaAccessPage() {
         <button
           type="button"
           onClick={() => { setStatusFilter('ALL'); setPage(1); }}
-          className={`text-left rounded-2xl p-4 bg-white dark:bg-gray-800 border-l-4 border-slate-500 border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between transition ${
+          className={`text-left rounded-xl p-4 bg-white dark:bg-slate-800 border-l-4 border-slate-500 border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center justify-between transition ${
             statusFilter === 'ALL' ? 'ring-2 ring-blue-400/50' : ''
           }`}
         >
           <div>
-            <div className="text-xs font-bold uppercase text-gray-500 dark:text-gray-400">
+            <div className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
               รายการเคลื่อนไหว (วันนี้)
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-gray-800 dark:text-white mt-1">
+            <div className="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white mt-1">
               {kpi.total_trans}
             </div>
           </div>
@@ -318,7 +318,7 @@ export default function AreaAccessPage() {
         <button
           type="button"
           onClick={() => { setStatusFilter(statusFilter === 'IN' ? 'ALL' : 'IN'); setPage(1); }}
-          className={`text-left rounded-2xl p-4 bg-white dark:bg-gray-800 border-l-4 border-emerald-500 border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between transition ${
+          className={`text-left rounded-xl p-4 bg-white dark:bg-slate-800 border-l-4 border-emerald-500 border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center justify-between transition ${
             statusFilter === 'IN' ? 'ring-2 ring-emerald-400/70' : ''
           }`}
         >
@@ -338,7 +338,7 @@ export default function AreaAccessPage() {
         <button
           type="button"
           onClick={() => { setStatusFilter(statusFilter === 'OVERDUE' ? 'ALL' : 'OVERDUE'); setPage(1); }}
-          className={`text-left rounded-2xl p-4 bg-white dark:bg-gray-800 border-l-4 border-red-500 border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between transition ${
+          className={`text-left rounded-xl p-4 bg-white dark:bg-slate-800 border-l-4 border-red-500 border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center justify-between transition ${
             statusFilter === 'OVERDUE' ? 'ring-2 ring-red-400/70' : ''
           }`}
         >
@@ -357,16 +357,16 @@ export default function AreaAccessPage() {
       </div>
 
       {/* Filter Bar & Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <div className="p-3 sm:p-4 border-b border-gray-200 dark:border-gray-700 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xs border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <div className="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-700 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
           <div className="md:col-span-3 relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="ค้นหารหัส, ชื่อ, หมายเหตุ..."
-              className="w-full min-h-[44px] pl-9 pr-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+              className="w-full min-h-[44px] pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
             />
           </div>
 
@@ -375,7 +375,7 @@ export default function AreaAccessPage() {
             <select
               value={filterLoc}
               onChange={(e) => { setFilterLoc(e.target.value); setPage(1); }}
-              className="w-full min-h-[44px] pl-8 pr-3 py-2 text-sm font-semibold rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+              className="w-full min-h-[44px] pl-8 pr-3 py-2 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
             >
               <option value="">-- ทุกสถานที่ --</option>
               {locations.map((loc) => (
@@ -390,7 +390,7 @@ export default function AreaAccessPage() {
             <select
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
             >
               <option value="ALL">ทุกสถานะ</option>
               <option value="IN">อยู่ในพื้นที่ (IN)</option>
@@ -404,19 +404,19 @@ export default function AreaAccessPage() {
               type="date"
               value={startDate}
               onChange={(e) => { setStartDate(e.target.value); setPage(1); }}
-              className="flex-1 min-w-0 min-h-[44px] px-2.5 py-2 text-xs sm:text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+              className="flex-1 min-w-0 min-h-[44px] px-2.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
             />
-            <span className="text-gray-400 text-xs">ถึง</span>
+            <span className="text-slate-400 text-xs">ถึง</span>
             <input
               type="date"
               value={endDate}
               onChange={(e) => { setEndDate(e.target.value); setPage(1); }}
-              className="flex-1 min-w-0 min-h-[44px] px-2.5 py-2 text-xs sm:text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900"
+              className="flex-1 min-w-0 min-h-[44px] px-2.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
             />
             <button
               type="button"
               onClick={() => loadHistory(false)}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 shrink-0"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0"
               title="รีเฟรชข้อมูล"
             >
               <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
@@ -427,7 +427,7 @@ export default function AreaAccessPage() {
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="bg-gray-50 dark:bg-gray-900/70 text-xs font-bold uppercase text-gray-500 border-b border-gray-200 dark:border-gray-700">
+            <thead className="bg-slate-50 dark:bg-slate-900/70 text-xs font-bold uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
               <tr>
                 <th className="px-4 py-3">สถานะ</th>
                 <th className="px-4 py-3">รหัส / ชื่อพนักงาน</th>
