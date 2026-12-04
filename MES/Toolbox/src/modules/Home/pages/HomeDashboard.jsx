@@ -80,6 +80,7 @@ const ISA95_DOMAINS = [
     borderColor: 'bg-blue-500',
     textColor: 'text-blue-600 dark:text-blue-400',
     activeTabClass: 'bg-blue-600 text-white',
+    iconColorClass: 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300',
     routes: [
       '/oee', '/planning', '/paint-chem', '/production',
       '/iot-toolbox/sandbox-b9/MobileApp/index.html',
@@ -95,6 +96,7 @@ const ISA95_DOMAINS = [
     borderColor: 'bg-orange-500',
     textColor: 'text-orange-600 dark:text-orange-400',
     activeTabClass: 'bg-orange-600 text-white',
+    iconColorClass: 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300',
     routes: [
       '/inbound-hub', '/store', '/store?tab=cycle-count', '/store?tab=kds',
       '/store?tab=receiving', '/store?tab=scrap', '/requisition', '/forklift',
@@ -108,6 +110,7 @@ const ISA95_DOMAINS = [
     borderColor: 'bg-emerald-500',
     textColor: 'text-emerald-700 dark:text-emerald-400',
     activeTabClass: 'bg-emerald-600 text-white',
+    iconColorClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
     routes: ['/management', '/daily-pl', '/auto-invoice'],
   },
   {
@@ -118,6 +121,7 @@ const ISA95_DOMAINS = [
     borderColor: 'bg-red-500',
     textColor: 'text-red-600 dark:text-red-400',
     activeTabClass: 'bg-red-600 text-white',
+    iconColorClass: 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300',
     routes: ['/qms', '/accessories-inspection', '/audit-5s', '/documents'],
   },
   {
@@ -128,6 +132,7 @@ const ISA95_DOMAINS = [
     borderColor: 'bg-amber-500',
     textColor: 'text-amber-600 dark:text-amber-400',
     activeTabClass: 'bg-amber-600 text-white',
+    iconColorClass: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
     routes: [
       '/pe', '/pe/request', '/pe/tech',
       '/iot-toolbox/sandbox-b9/MES/MES/page/digitalTwin/digitalTwin.html',
@@ -141,6 +146,7 @@ const ISA95_DOMAINS = [
     borderColor: 'bg-cyan-500',
     textColor: 'text-cyan-600 dark:text-cyan-400',
     activeTabClass: 'bg-cyan-600 text-white',
+    iconColorClass: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300',
     routes: [
       '/sales', '/sales?tab=shipping', '/loading-report',
       '/loading-report?tab=tracking', '/fleet-log', '/transport',
@@ -154,6 +160,7 @@ const ISA95_DOMAINS = [
     borderColor: 'bg-indigo-500',
     textColor: 'text-indigo-600 dark:text-indigo-400',
     activeTabClass: 'bg-indigo-600 text-white',
+    iconColorClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
     routes: [
       '/profile', '/planner', '/learning', '/manpower',
       '/manpower/grading', '/mood-report', '/area-access', '/cctv-downloader',
@@ -167,6 +174,7 @@ const ISA95_DOMAINS = [
     borderColor: 'bg-teal-500',
     textColor: 'text-teal-600 dark:text-teal-400',
     activeTabClass: 'bg-teal-600 text-white',
+    iconColorClass: 'bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300',
     routes: ['/utility'],
   },
   {
@@ -177,6 +185,7 @@ const ISA95_DOMAINS = [
     borderColor: 'bg-purple-500',
     textColor: 'text-purple-600 dark:text-purple-400',
     activeTabClass: 'bg-purple-600 text-white',
+    iconColorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300',
     routes: ['/system-settings', '/system-settings?tab=holidays', '/admin/users', '/blueprint'],
   },
 ];
@@ -333,14 +342,14 @@ export default function HomeDashboard() {
 
   // Service Definitions
   const commonServices = useMemo(() => [
-    { title: 'My Profile & 4D', desc: 'ข้อมูลส่วนตัวและผลการประเมิน 4 มิติ', icon: Users, colorClass: 'bg-blue-100 text-blue-700', to: '/profile' },
-    { title: 'Team Planner', desc: 'กระดานแผนงานและปฏิทินทีม', icon: Calendar, colorClass: 'bg-purple-100 text-purple-700', to: '/planner' },
-    { title: 'Shuttle Bus', desc: 'ระบบจองรถรับ-ส่งพนักงาน', icon: Bus, colorClass: 'bg-emerald-100 text-emerald-700', to: '/transport' },
-    { title: 'MES Learning Hub', desc: 'ศูนย์การเรียนรู้ & สอบวัดผล (Academy)', icon: GraduationCap, colorClass: 'bg-indigo-100 text-indigo-700', to: '/learning' },
-    { title: 'OEE Dashboard', desc: 'ดูประสิทธิภาพ (ภาพรวม)', icon: LineChart, colorClass: 'bg-slate-100 text-slate-700', to: '/oee' },
-    { title: 'Material Request', desc: 'ระบบขอเบิกพัสดุ/อุปกรณ์', icon: ShoppingCart, colorClass: 'bg-indigo-100 text-indigo-700', to: '/requisition' },
-    { title: 'Forklift Booking', desc: 'จองรถและติดตามสถานะโฟล์คลิฟท์', icon: Truck, colorClass: 'bg-blue-100 text-blue-700', to: '/forklift' },
-    { title: 'Document Center', desc: 'คู่มือและเอกสารการทำงาน (WI/SOP/CAD)', icon: FolderOpen, colorClass: 'bg-indigo-100 text-indigo-700', to: '/documents' },
+    { title: 'My Profile & 4D', desc: 'ข้อมูลส่วนตัวและผลการประเมิน 4 มิติ', icon: Users, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/profile' },
+    { title: 'Team Planner', desc: 'กระดานแผนงานและปฏิทินทีม', icon: Calendar, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/planner' },
+    { title: 'Shuttle Bus', desc: 'ระบบจองรถรับ-ส่งพนักงาน', icon: Bus, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/transport' },
+    { title: 'MES Learning Hub', desc: 'ศูนย์การเรียนรู้ & สอบวัดผล (Academy)', icon: GraduationCap, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/learning' },
+    { title: 'OEE Dashboard', desc: 'ดูประสิทธิภาพ (ภาพรวม)', icon: LineChart, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/oee' },
+    { title: 'Material Request', desc: 'ระบบขอเบิกพัสดุ/อุปกรณ์', icon: ShoppingCart, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/requisition' },
+    { title: 'Forklift Booking', desc: 'จองรถและติดตามสถานะโฟล์คลิฟท์', icon: Truck, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/forklift' },
+    { title: 'Document Center', desc: 'คู่มือและเอกสารการทำงาน (WI/SOP/CAD)', icon: FolderOpen, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/documents' },
   ], []);
 
   const productionServices = useMemo(() => [
@@ -390,10 +399,10 @@ export default function HomeDashboard() {
   ], [role, is5sCommittee]);
 
   const systemAdminServices = useMemo(() => [
-    { title: 'System Settings', desc: 'ตั้งค่าระบบและข้อมูลหลัก (Master Data)', icon: Settings, colorClass: 'bg-slate-100 text-slate-700', to: '/system-settings', roles: ['admin', 'creator', 'supervisor'] },
-    { title: 'Holiday Calendar', desc: 'ปฏิทินวันหยุดและตัวคูณค่าแรง OT', icon: CalendarDays, colorClass: 'bg-amber-100 text-amber-700', to: '/system-settings?tab=holidays', roles: ['admin', 'creator'] },
-    { title: 'User Manager', desc: 'จัดการผู้ใช้งานและสิทธิ์ (PBAC Matrix)', icon: Users, colorClass: 'bg-slate-100 text-slate-700', to: '/admin/users', roles: ['admin', 'creator'] },
-    { title: 'System Blueprint', desc: 'พิมพ์เขียวสถาปัตยกรรมและผังระบบโรงงาน', icon: Network, colorClass: 'bg-indigo-100 text-indigo-700', to: '/blueprint', roles: ['admin', 'creator', 'manager', 'supervisor', 'executive'] },
+    { title: 'System Settings', desc: 'ตั้งค่าระบบและข้อมูลหลัก (Master Data)', icon: Settings, colorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', to: '/system-settings', roles: ['admin', 'creator', 'supervisor'] },
+    { title: 'Holiday Calendar', desc: 'ปฏิทินวันหยุดและตัวคูณค่าแรง OT', icon: CalendarDays, colorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', to: '/system-settings?tab=holidays', roles: ['admin', 'creator'] },
+    { title: 'User Manager', desc: 'จัดการผู้ใช้งานและสิทธิ์ (PBAC Matrix)', icon: Users, colorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', to: '/admin/users', roles: ['admin', 'creator'] },
+    { title: 'System Blueprint', desc: 'พิมพ์เขียวสถาปัตยกรรมและผังระบบโรงงาน', icon: Network, colorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', to: '/blueprint', roles: ['admin', 'creator', 'manager', 'supervisor', 'executive'] },
   ], []);
 
   const sandboxServices = useMemo(() => [
@@ -451,26 +460,37 @@ export default function HomeDashboard() {
     accessibleExecutive.length, accessibleAdmin.length
   ]);
 
-  // Search filtered results
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return [];
-    return allAccessibleServices.filter(s =>
-      s.title.toLowerCase().includes(q) ||
-      (s.desc && s.desc.toLowerCase().includes(q))
-    );
-  }, [searchQuery, allAccessibleServices]);
-
-  // ISA-95 Domain grouping derived from accessible services
+  // ISA-95 Domain grouping derived from accessible services (with cohesive domain icon colors)
   const isa95Sections = useMemo(() => {
     const byRoute = new Map(allAccessibleServices.map(s => [s.to, s]));
     return ISA95_DOMAINS
       .map(domain => ({
         ...domain,
-        items: domain.routes.map(r => byRoute.get(r)).filter(Boolean),
+        items: domain.routes
+          .map(r => byRoute.get(r))
+          .filter(Boolean)
+          .map(item => ({ ...item, colorClass: domain.iconColorClass })),
       }))
       .filter(domain => domain.items.length > 0);
   }, [allAccessibleServices]);
+
+  // Search filtered results (match active view mode icon color)
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const domainColorByRoute = new Map();
+    if (navMode === 'isa95') {
+      ISA95_DOMAINS.forEach(d => d.routes.forEach(r => domainColorByRoute.set(r, d.iconColorClass)));
+    }
+    return allAccessibleServices
+      .filter(s =>
+        s.title.toLowerCase().includes(q) ||
+        (s.desc && s.desc.toLowerCase().includes(q))
+      )
+      .map(s => (navMode === 'isa95' && domainColorByRoute.has(s.to)
+        ? { ...s, colorClass: domainColorByRoute.get(s.to) }
+        : s));
+  }, [searchQuery, allAccessibleServices, navMode]);
 
   if (loading) {
     return (
