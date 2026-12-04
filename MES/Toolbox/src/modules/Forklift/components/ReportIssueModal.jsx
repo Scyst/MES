@@ -52,19 +52,19 @@ export default function ReportIssueModal({ isOpen, onClose, forklift, onReported
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden"
+        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-rose-50/70">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-rose-50/70 dark:bg-rose-950/50">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-800 text-sm">
+              <h3 className="font-semibold text-slate-800 dark:text-white text-sm">
                 แจ้งรถเสีย / พบปัญหาผิดปกติ
               </h3>
-              <p className="text-[11px] text-slate-600">
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">
                 รถ: <span className="font-bold">{forklift.code}</span>
               </p>
             </div>
@@ -72,7 +72,7 @@ export default function ReportIssueModal({ isOpen, onClose, forklift, onReported
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-rose-100/60"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-rose-100/60 dark:hover:bg-rose-900/60 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -80,14 +80,14 @@ export default function ReportIssueModal({ isOpen, onClose, forklift, onReported
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2">
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           <div>
-            <label className="text-xs font-medium text-slate-700 block mb-1.5">
+            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1.5">
               รายละเอียดอาการเสีย / ข้อบกพร่อง <span className="text-rose-500">*</span>
             </label>
             <textarea
@@ -97,18 +97,18 @@ export default function ReportIssueModal({ isOpen, onClose, forklift, onReported
               onChange={(e) => setIssueDetail(e.target.value)}
               placeholder="เช่น ระบบไฮดรอลิครั่ว, แบตเตอรี่ชาร์จไม่เข้า, ยางรั่ว..."
               required
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-rose-500"
+              className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-xl outline-none focus:ring-2 focus:ring-rose-500"
             />
           </div>
 
-          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
+          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 cursor-pointer">
             <input
               type="checkbox"
               checked={setMaintenance}
               onChange={(e) => setSetMaintenance(e.target.checked)}
               className="mt-0.5 rounded border-amber-400 text-rose-600 focus:ring-rose-500"
             />
-            <span className="text-xs text-amber-900 leading-relaxed">
+            <span className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
               เปลี่ยนสถานะรถเป็น <strong>ปิดปรับปรุง (MAINTENANCE)</strong> ทันที เพื่อป้องกันผู้ใช้งานอื่นเบิกรถออกใช้งาน
             </span>
           </label>
@@ -117,7 +117,7 @@ export default function ReportIssueModal({ isOpen, onClose, forklift, onReported
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100"
+              className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
             >
               ยกเลิก
             </button>

@@ -246,16 +246,16 @@ export default function AreaAccessPage() {
       )}
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-200 dark:border-gray-700">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white dark:bg-slate-800 rounded-xl px-4 py-3 shadow-2xs border border-slate-200 dark:border-slate-700">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400 flex items-center justify-center shrink-0">
-            <ShieldCheck size={24} />
+          <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400 flex items-center justify-center shrink-0">
+            <ShieldCheck size={20} />
           </div>
           <div>
-            <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white tracking-tight">
               Area Access Log (ควบคุมการเข้า-ออกพื้นที่หวงห้าม)
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               บันทึกและติดตามผู้เข้า-ออกพื้นที่ Store / คลังสินค้า / พื้นที่จำกัดสิทธิ์แบบเรียลไทม์
             </p>
           </div>
@@ -603,8 +603,8 @@ export default function AreaAccessPage() {
         </div>
       </div>
 
-      {/* Mobile Sticky Scan Button */}
-      <div className="fixed bottom-4 right-4 md:hidden z-40">
+      {/* Mobile Sticky Scan Button (offset clear of bottom nav & Global AI Copilot FAB) */}
+      <div className="fixed bottom-20 right-20 md:hidden z-40">
         <button
           type="button"
           disabled={!isOnline}

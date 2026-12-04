@@ -115,87 +115,87 @@ export default function DailyLogPage() {
 
   return (
     <div className="w-full min-h-full space-y-4 text-slate-900 dark:text-slate-100">
-      {/* Header Bar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm">
+      {/* Header Bar + Merged Navigation Tabs */}
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 px-4 pt-3 pb-0 shadow-2xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
               {activeTab === 'mood' ? <HeartPulse className="w-5 h-5" /> : <BookOpenCheck className="w-5 h-5" />}
             </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-800 dark:text-slate-100">
-                Daily Log & Mood Insight Center
+              <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-800 dark:text-white">
+                Daily Log &amp; Mood Insight Center
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 สมุดบันทึกกะประจำวัน การส่งต่อกะ ระบบตอบกลับหัวหน้างาน และรายงานวิเคราะห์สุขภาพใจองค์กร
               </p>
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {canViewBrief && (
+              <button
+                type="button"
+                onClick={() => setBriefModalOpen(true)}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center gap-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer"
+              >
+                <Sun className="w-4 h-4" />
+                Morning Brief ({user?.team_group || 'ALL'})
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {canViewBrief && (
-            <button
-              type="button"
-              onClick={() => setBriefModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center gap-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/50"
-            >
-              <Sun className="w-4 h-4" />
-              Morning Brief ({user?.team_group || 'ALL'})
-            </button>
+        {/* Navigation Tabs */}
+        <div className="mt-2.5 flex items-center gap-1 border-t border-slate-100 dark:border-slate-700 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            onClick={() => handleTabSwitch('my')}
+            className={`min-h-[40px] px-3.5 py-2 border-b-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer rounded-t-lg ${
+              activeTab === 'my'
+                ? 'border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30'
+                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-700/40'
+            }`}
+          >
+            <BookOpenCheck className="w-4 h-4" />
+            <span>บันทึกกะของฉัน</span>
+            {replyBadge > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold">
+                {replyBadge}
+              </span>
+            )}
+          </button>
+
+          {canViewMood && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleTabSwitch('team')}
+                className={`min-h-[40px] px-3.5 py-2 border-b-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer rounded-t-lg ${
+                  activeTab === 'team'
+                    ? 'border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-700/40'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                <span>สมุดบันทึกกะทีมงาน &amp; ตอบกลับ</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTabSwitch('mood')}
+                className={`min-h-[40px] px-3.5 py-2 border-b-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer rounded-t-lg ${
+                  activeTab === 'mood'
+                    ? 'border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-700/40'
+                }`}
+              >
+                <HeartPulse className="w-4 h-4" />
+                <span>Mood Insight Report</span>
+              </button>
+            </>
           )}
         </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => handleTabSwitch('my')}
-          className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${
-            activeTab === 'my'
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <BookOpenCheck className="w-4 h-4" />
-          <span>บันทึกกะของฉัน</span>
-          {replyBadge > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">
-              {replyBadge}
-            </span>
-          )}
-        </button>
-
-        {canViewMood && (
-          <>
-            <button
-              type="button"
-              onClick={() => handleTabSwitch('team')}
-              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${
-                activeTab === 'team'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Users className="w-4 h-4" />
-              <span>สมุดบันทึกกะทีมงาน & ตอบกลับ</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabSwitch('mood')}
-              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${
-                activeTab === 'mood'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <HeartPulse className="w-4 h-4" />
-              <span>Mood Insight Report</span>
-            </button>
-          </>
-        )}
       </div>
 
       {/* Warning if user hit /mood-report without view_mood permission */}

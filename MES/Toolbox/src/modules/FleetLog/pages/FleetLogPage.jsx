@@ -259,16 +259,16 @@ export default function FleetLogPage() {
         </div>
       )}
 
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400">
-            <Truck className="w-6 h-6" />
+          <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400 flex items-center justify-center shrink-0">
+            <Truck className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+            <h1 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white tracking-tight">
               Freight FleetLog — บัญชีเที่ยวรถและค่าขนส่ง
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               บันทึกเที่ยวรถเข้า-ออก ค่าจ้างขนส่ง และซิงค์ข้อมูลตู้สินค้าจากระบบ C-TPAT อัตโนมัติ
             </p>
           </div>
@@ -278,16 +278,16 @@ export default function FleetLogPage() {
           <button
             type="button"
             onClick={() => setShowChart((prev) => !prev)}
-            className="min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5"
+            className="min-h-[38px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-1.5 cursor-pointer"
           >
-            <BarChart3 className="w-4 h-4 text-indigo-600" />
+            <BarChart3 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
             <span>{showChart ? 'ซ่อนกราฟ' : 'แสดงกราฟ'}</span>
           </button>
 
           <button
             type="button"
             onClick={loadPendingCtpat}
-            className="min-h-[44px] px-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 flex items-center gap-1.5"
+            className="min-h-[38px] px-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 flex items-center gap-1.5 cursor-pointer"
           >
             <Link2 className="w-4 h-4" />
             <span>ซิงค์ C-TPAT</span>
@@ -297,7 +297,7 @@ export default function FleetLogPage() {
             type="button"
             disabled={exporting || loading}
             onClick={handleExport}
-            className="min-h-[44px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+            className="min-h-[38px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
           >
             {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}
             <span>Export Excel</span>
@@ -307,7 +307,7 @@ export default function FleetLogPage() {
             type="button"
             disabled={isOffline}
             onClick={() => setEntryModal({ open: true, mode: 'create', data: null })}
-            className="hidden md:flex min-h-[44px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold items-center gap-1.5 shadow-sm"
+            className="hidden md:flex min-h-[38px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold items-center gap-1.5 shadow-sm cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>บันทึกข้อมูลรถ (Manual)</span>

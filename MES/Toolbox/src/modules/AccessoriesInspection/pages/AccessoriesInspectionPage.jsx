@@ -320,16 +320,16 @@ export default function AccessoriesInspectionPage() {
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-200 dark:border-gray-700">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-800 rounded-xl px-4 py-3 shadow-2xs border border-slate-200 dark:border-slate-700">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 flex items-center justify-center shrink-0">
-            <Camera size={24} />
+          <div className="w-10 h-10 rounded-xl bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400 flex items-center justify-center shrink-0">
+            <Camera size={20} />
           </div>
           <div>
-            <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white tracking-tight">
               Accessories Inspection (ระบบตรวจจับชิ้นส่วนประกอบ AI Vision)
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               แสดงภาพสดควบคุมจุดตรวจประกอบ และสืบค้นประวัติผลตรวจ OK / ALARM รายกะและรายชั่วโมง
             </p>
           </div>

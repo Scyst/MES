@@ -222,16 +222,16 @@ export default function DailyPlPage() {
       )}
 
       {/* Header & Navigation */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm xl:flex-row xl:items-center xl:justify-between dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs xl:flex-row xl:items-center xl:justify-between dark:border-slate-700 dark:bg-slate-800">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-            <Coins className="h-6 w-6" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 shrink-0">
+            <Coins className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-base font-black text-slate-900 sm:text-lg dark:text-slate-100">
+            <h1 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white tracking-tight">
               Daily P&amp;L Entry &amp; Financial Statements
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               บันทึกงบกำไรขาดทุนรายวัน รายงานสรุปช่วงเวลา และตั้งค่าผังบัญชี P&amp;L
             </p>
           </div>
@@ -252,10 +252,10 @@ export default function DailyPlPage() {
                 key={t.id}
                 type="button"
                 onClick={() => setSearchParams({ tab: t.id })}
-                className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition cursor-pointer ${
                   active
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                    ? 'bg-blue-600 text-white shadow-2xs'
+                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -268,7 +268,7 @@ export default function DailyPlPage() {
 
       {/* Filters & Action Toolbar (when not in Structure Setup) */}
       {activeTab !== 'settings' && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm lg:flex-row lg:items-center lg:justify-between dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs lg:flex-row lg:items-center lg:justify-between dark:border-slate-700 dark:bg-slate-800">
           <div className="flex flex-wrap items-center gap-2">
             <select value={team} onChange={(e) => setTeam(e.target.value)} className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold dark:border-slate-700 dark:bg-slate-800">
               <option value="ALL">-- All Teams --</option>

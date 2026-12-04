@@ -41,16 +41,16 @@ export default function ManagementPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-800">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-            <BarChart3 className="h-6 w-6" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 shrink-0">
+            <BarChart3 className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-base font-black text-slate-900 sm:text-lg dark:text-slate-100">
+            <h1 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white tracking-tight">
               Management Dashboard &amp; Production Planning
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               ภาพรวมรายได้-ต้นทุนผู้บริหาร รายไลน์ผลิต และศูนย์วางแผนการผลิต / APS Auto-Plan
             </p>
           </div>
@@ -61,10 +61,10 @@ export default function ManagementPage() {
             <button
               type="button"
               onClick={() => setSearchParams({ tab: 'executive' })}
-              className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-xs font-bold transition ${
+              className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition cursor-pointer ${
                 activeTab === 'executive'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                  ? 'bg-blue-600 text-white shadow-2xs'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               <TrendingUp className="h-4 w-4" />
@@ -74,10 +74,10 @@ export default function ManagementPage() {
           <button
             type="button"
             onClick={() => setSearchParams({ tab: 'planning' })}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-xs font-bold transition ${
+            className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition cursor-pointer ${
               activeTab === 'planning'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                ? 'bg-blue-600 text-white shadow-2xs'
+                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700'
             }`}
           >
             <CalendarRange className="h-4 w-4" />

@@ -152,14 +152,14 @@ export default function ProductionPage() {
       )}
 
       {/* Header */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 sm:px-5 pt-3 pb-0 shadow-2xs">
+      <div className="rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-4 pt-3 pb-0 shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
-          <div className="flex items-start gap-3">
+          <div className="flex items-start sm:items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
               <Factory className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold tracking-tight">
+              <h1 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white tracking-tight">
                 ระบบควบคุมการผลิตและคลังสินค้า (Production Execution)
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

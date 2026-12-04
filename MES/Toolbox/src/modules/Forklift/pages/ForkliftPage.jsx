@@ -187,23 +187,23 @@ export default function ForkliftPage({ initialTabOverride = null }) {
       )}
 
       {/* Header Bar */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
-              <Truck className="w-6 h-6" />
+      <div className="bg-white dark:bg-slate-800 rounded-xl px-4 py-3 border border-slate-200 dark:border-slate-700 shadow-2xs space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+              <Truck className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">
+                <h1 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white tracking-tight">
                   Forklift Command &amp; Live Tracking
                 </h1>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   Live Fleet + IoT Telemetry
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 ระบบเบิกใช้ จองล่วงหน้า ติดตามพิกัด GPS/Wi-Fi Heatmap และสแกน QR ขับรถโรงงาน B9 &amp; B10
               </p>
             </div>
@@ -213,19 +213,19 @@ export default function ForkliftPage({ initialTabOverride = null }) {
             <button
               onClick={() => setAutoRefresh(!autoRefresh)}
               title={autoRefresh ? 'เปิด Auto Refresh (15 วิ)' : 'ปิด Auto Refresh'}
-              className={`min-h-[40px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+              className={`min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                 autoRefresh
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                  : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 dark:hover:bg-emerald-900/60'
+                  : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700 dark:hover:bg-slate-700'
               }`}
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-600' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-600 dark:text-emerald-400' : ''}`} />
               <span className="hidden sm:inline">{autoRefresh ? 'Auto 15s' : 'Manual'}</span>
             </button>
 
             <button
               onClick={() => setIsHistoryOpen(true)}
-              className="min-h-[40px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors"
+              className="min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-600 transition-colors cursor-pointer"
             >
               <History className="w-3.5 h-3.5" />
               <span>ประวัติการใช้</span>
@@ -234,7 +234,7 @@ export default function ForkliftPage({ initialTabOverride = null }) {
             {isAdmin && (
               <button
                 onClick={() => setIsManageOpen(true)}
-                className="min-h-[40px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
+                className="min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
               >
                 <Settings className="w-3.5 h-3.5" />
                 <span>จัดการรถ</span>
@@ -244,14 +244,14 @@ export default function ForkliftPage({ initialTabOverride = null }) {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+        <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-700">
           <button
             type="button"
             onClick={() => switchTab('overview')}
-            className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               activeTab === 'overview'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-slate-900 text-white dark:bg-blue-600 shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
             <LayoutGrid className="w-4 h-4" />
@@ -261,10 +261,10 @@ export default function ForkliftPage({ initialTabOverride = null }) {
           <button
             type="button"
             onClick={() => switchTab('map')}
-            className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               activeTab === 'map'
                 ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
             <Map className="w-4 h-4" />
@@ -274,10 +274,10 @@ export default function ForkliftPage({ initialTabOverride = null }) {
           <button
             type="button"
             onClick={() => switchTab('scan')}
-            className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               activeTab === 'scan'
                 ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
             <QrCode className="w-4 h-4" />
@@ -288,14 +288,14 @@ export default function ForkliftPage({ initialTabOverride = null }) {
 
       {/* Error Alert */}
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-center justify-between text-rose-700 text-xs">
+        <div className="p-4 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-xl flex items-center justify-between text-rose-700 dark:text-rose-300 text-xs">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
           <button
             onClick={() => loadData()}
-            className="px-3 py-1 bg-rose-600 text-white rounded-lg hover:bg-rose-700 font-medium"
+            className="px-3 py-1 bg-rose-600 text-white rounded-lg hover:bg-rose-700 font-medium cursor-pointer"
           >
             ลองใหม่
           </button>
@@ -330,12 +330,12 @@ export default function ForkliftPage({ initialTabOverride = null }) {
         <>
           {/* KPI Stats Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+            <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-2xs">
               <div className="flex justify-between items-center text-slate-400 text-xs font-medium mb-1">
                 <span>รถทั้งหมดในระบบ</span>
                 <Truck className="w-4 h-4 text-slate-400" />
               </div>
-              <div className="text-2xl font-bold font-mono text-slate-900">
+              <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white">
                 {stats.total || 0}
                 <span className="text-xs font-normal text-slate-400 font-sans ml-1">คัน</span>
               </div>
@@ -343,15 +343,15 @@ export default function ForkliftPage({ initialTabOverride = null }) {
 
             <div
               onClick={() => setStatusFilter(statusFilter === 'AVAILABLE' ? 'ALL' : 'AVAILABLE')}
-              className={`bg-white p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
-                statusFilter === 'AVAILABLE' ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-slate-200/80 hover:border-emerald-200'
+              className={`bg-white dark:bg-slate-800 p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
+                statusFilter === 'AVAILABLE' ? 'border-emerald-500 ring-2 ring-emerald-100 dark:ring-emerald-900/50' : 'border-slate-200/80 dark:border-slate-700 hover:border-emerald-200 dark:hover:border-emerald-700'
               }`}
             >
-              <div className="flex justify-between items-center text-emerald-600 text-xs font-medium mb-1">
+              <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400 text-xs font-medium mb-1">
                 <span>พร้อมใช้งาน</span>
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
               </div>
-              <div className="text-2xl font-bold font-mono text-emerald-700">
+              <div className="text-2xl font-bold font-mono text-emerald-700 dark:text-emerald-400">
                 {stats.available || 0}
                 <span className="text-xs font-normal text-slate-400 font-sans ml-1">คัน</span>
               </div>
@@ -359,15 +359,15 @@ export default function ForkliftPage({ initialTabOverride = null }) {
 
             <div
               onClick={() => setStatusFilter(statusFilter === 'IN_USE' ? 'ALL' : 'IN_USE')}
-              className={`bg-white p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
-                statusFilter === 'IN_USE' ? 'border-amber-500 ring-2 ring-amber-100' : 'border-slate-200/80 hover:border-amber-200'
+              className={`bg-white dark:bg-slate-800 p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
+                statusFilter === 'IN_USE' ? 'border-amber-500 ring-2 ring-amber-100 dark:ring-amber-900/50' : 'border-slate-200/80 dark:border-slate-700 hover:border-amber-200 dark:hover:border-amber-700'
               }`}
             >
-              <div className="flex justify-between items-center text-amber-600 text-xs font-medium mb-1">
+              <div className="flex justify-between items-center text-amber-600 dark:text-amber-400 text-xs font-medium mb-1">
                 <span>กำลังใช้งาน</span>
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
               </div>
-              <div className="text-2xl font-bold font-mono text-amber-700">
+              <div className="text-2xl font-bold font-mono text-amber-700 dark:text-amber-400">
                 {stats.in_use || 0}
                 <span className="text-xs font-normal text-slate-400 font-sans ml-1">คัน</span>
               </div>
@@ -375,26 +375,26 @@ export default function ForkliftPage({ initialTabOverride = null }) {
 
             <div
               onClick={() => setStatusFilter(statusFilter === 'CHARGING' ? 'ALL' : 'CHARGING')}
-              className={`bg-white p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
-                statusFilter === 'CHARGING' ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200/80 hover:border-blue-200'
+              className={`bg-white dark:bg-slate-800 p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
+                statusFilter === 'CHARGING' ? 'border-blue-500 ring-2 ring-blue-100 dark:ring-blue-900/50' : 'border-slate-200/80 dark:border-slate-700 hover:border-blue-200 dark:hover:border-blue-700'
               }`}
             >
-              <div className="flex justify-between items-center text-blue-600 text-xs font-medium mb-1">
+              <div className="flex justify-between items-center text-blue-600 dark:text-blue-400 text-xs font-medium mb-1">
                 <span>กำลังชาร์จไฟ</span>
                 <BatteryCharging className="w-4 h-4 text-blue-500" />
               </div>
-              <div className="text-2xl font-bold font-mono text-blue-700">
+              <div className="text-2xl font-bold font-mono text-blue-700 dark:text-blue-400">
                 {stats.charging || 0}
                 <span className="text-xs font-normal text-slate-400 font-sans ml-1">คัน</span>
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs col-span-2 sm:col-span-1">
-              <div className="flex justify-between items-center text-slate-500 text-xs font-medium mb-1">
+            <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-2xs col-span-2 sm:col-span-1">
+              <div className="flex justify-between items-center text-slate-500 dark:text-slate-400 text-xs font-medium mb-1">
                 <span>แบตเตอรี่เฉลี่ย</span>
-                <Battery className="w-4 h-4 text-slate-500" />
+                <Battery className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               </div>
-              <div className="text-2xl font-bold font-mono text-slate-800">
+              <div className="text-2xl font-bold font-mono text-slate-800 dark:text-white">
                 {stats.avg_battery || 0}
                 <span className="text-xs font-normal text-slate-400 font-sans ml-1">%</span>
               </div>
@@ -406,7 +406,7 @@ export default function ForkliftPage({ initialTabOverride = null }) {
             <div className="flex items-center justify-between mb-2 px-1">
               <button
                 onClick={() => setShowTimeline(!showTimeline)}
-                className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-colors"
+                className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
               >
                 <span>ตารางเวลา 24 ชั่วโมง (Timeline Schedule)</span>
                 {showTimeline ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -418,7 +418,7 @@ export default function ForkliftPage({ initialTabOverride = null }) {
           </div>
 
           {/* Filter Toolbar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/80">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200/80 dark:border-slate-700">
             <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { key: 'ALL', label: 'ทั้งหมด' },
@@ -430,10 +430,10 @@ export default function ForkliftPage({ initialTabOverride = null }) {
                 <button
                   key={tab.key}
                   onClick={() => setStatusFilter(tab.key)}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
                     statusFilter === tab.key
-                      ? 'bg-slate-900 text-white font-semibold shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-slate-900 text-white dark:bg-blue-600 font-semibold shadow-2xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700'
                   }`}
                 >
                   {tab.label}
@@ -448,7 +448,7 @@ export default function ForkliftPage({ initialTabOverride = null }) {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="ค้นหารหัสรถ, ช่างผู้ขับ, จุดจอด..."
-                className="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
@@ -457,13 +457,13 @@ export default function ForkliftPage({ initialTabOverride = null }) {
           {loading && forklifts.length === 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="h-64 bg-slate-100 animate-pulse rounded-2xl" />
+                <div key={i} className="h-64 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-2xl" />
               ))}
             </div>
           ) : filteredForklifts.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400 text-xs">
-              <Truck className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-              <p className="font-medium text-slate-600 text-sm">ไม่พบรถโฟล์คลิฟท์ตามเงื่อนไขที่เลือก</p>
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-12 text-center text-slate-400 text-xs">
+              <Truck className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-2" />
+              <p className="font-medium text-slate-600 dark:text-slate-300 text-sm">ไม่พบรถโฟล์คลิฟท์ตามเงื่อนไขที่เลือก</p>
               <p className="text-slate-400 mt-1">ลองเปลี่ยนสถานะตัวกรองหรือล้างคำค้นหา</p>
             </div>
           ) : (

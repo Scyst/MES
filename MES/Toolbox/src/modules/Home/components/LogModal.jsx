@@ -81,13 +81,13 @@ export default function LogModal({ isOpen, onClose, periodId, periodInfo, logDat
 
   return (
     <div className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 transition-all duration-300 ease-in-out ${isVisible ? 'opacity-100 backdrop-blur-sm' : 'opacity-0 backdrop-blur-none pointer-events-none'}`}>
-      <div className={`bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh] transition-all duration-300 ease-out ${isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-4'}`}>
-        <div className="p-4 border-b flex justify-between items-center bg-gray-50">
+      <div className={`bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh] transition-all duration-300 ease-out ${isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-4'}`}>
+        <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900/70">
           <div>
-            <div className="text-xs text-gray-500">Production Date: {logDate}</div>
-            <h5 className="font-bold text-lg">{periodInfo.label}</h5>
+            <div className="text-xs text-slate-500 dark:text-slate-400">Production Date: {logDate}</div>
+            <h5 className="font-bold text-lg text-slate-800 dark:text-white">{periodInfo.label}</h5>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl font-bold leading-none">&times;</button>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-bold leading-none cursor-pointer">&times;</button>
         </div>
         
         <div className="p-6 overflow-y-auto">
@@ -95,7 +95,7 @@ export default function LogModal({ isOpen, onClose, periodId, periodInfo, logDat
             
             {/* Mood Selection */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">อารมณ์ความรู้สึกของคุณ <span className="text-red-500">*</span></label>
+              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">อารมณ์ความรู้สึกของคุณ <span className="text-red-500">*</span></label>
               <div className="flex justify-between px-2">
                 {emojis.map(e => (
                   <div 
@@ -104,43 +104,43 @@ export default function LogModal({ isOpen, onClose, periodId, periodInfo, logDat
                     className={`flex flex-col items-center cursor-pointer transition-all ${mood === e.val ? 'scale-125 opacity-100' : 'opacity-50 hover:opacity-80 grayscale hover:grayscale-0'}`}
                   >
                     <span className="text-3xl">{e.char}</span>
-                    <span className={`text-[10px] mt-1 ${mood === e.val ? 'font-bold text-blue-600' : 'text-gray-400'}`}>{e.label}</span>
+                    <span className={`text-[10px] mt-1 ${mood === e.val ? 'font-bold text-blue-600 dark:text-blue-400' : 'text-slate-400'}`}>{e.label}</span>
                   </div>
                 ))}
               </div>
-              {error && <div className="text-red-500 text-xs mt-2 text-center">{error}</div>}
+              {error && <div className="text-red-500 dark:text-red-400 text-xs mt-2 text-center">{error}</div>}
             </div>
 
             {/* Qty Input */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">ยอดผลิตที่ทำได้ (ชิ้น)</label>
+              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">ยอดผลิตที่ทำได้ (ชิ้น)</label>
               <input 
                 type="number" 
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg p-3 text-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                className="w-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-lg p-3 text-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                 placeholder="ระบุตัวเลข (ถ้ามี)"
               />
             </div>
 
             {/* Note Input */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">บันทึกเพิ่มเติม / ปัญหาที่พบ</label>
+              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">บันทึกเพิ่มเติม / ปัญหาที่พบ</label>
               <textarea 
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none min-h-[100px]"
+                className="w-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none min-h-[100px]"
                 placeholder="พิมพ์ข้อความที่นี่..."
               ></textarea>
             </div>
 
             {/* Manager Reply Display */}
             {existingData?.reply_message && (
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4 mt-4">
-                <div className="text-green-800 text-xs font-bold mb-1">
+              <div className="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-lg p-4 mt-4">
+                <div className="text-emerald-800 dark:text-emerald-300 text-xs font-bold mb-1">
                   ข้อความจากหัวหน้า ({existingData.reply_by || 'Manager'}):
                 </div>
-                <div className="text-sm italic text-gray-700 border-l-4 border-green-400 pl-3">
+                <div className="text-sm italic text-slate-700 dark:text-slate-200 border-l-4 border-emerald-400 pl-3">
                   "{existingData.reply_message}"
                 </div>
               </div>
@@ -149,8 +149,8 @@ export default function LogModal({ isOpen, onClose, periodId, periodInfo, logDat
           </form>
         </div>
         
-        <div className="p-4 border-t bg-gray-50 flex justify-end gap-3">
-          <button type="button" onClick={onClose} className="px-5 py-2 text-gray-600 font-medium hover:bg-gray-100 rounded-lg transition-colors">
+        <div className="p-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 flex justify-end gap-3">
+          <button type="button" onClick={onClose} className="px-5 py-2 text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer">
             ยกเลิก
           </button>
           <button 

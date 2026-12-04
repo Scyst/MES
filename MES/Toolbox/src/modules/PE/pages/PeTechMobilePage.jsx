@@ -145,19 +145,19 @@ export default function PeTechMobilePage() {
       </div>
 
       {/* Feed Switch + Filters */}
-      <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+      <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs space-y-2.5">
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => setFeedMode('my')}
-            className={`min-h-[44px] rounded-xl text-xs font-bold ${feedMode === 'my' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+            className={`min-h-[44px] rounded-xl text-xs font-bold cursor-pointer ${feedMode === 'my' ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}`}
           >
             งานของฉัน (My Jobs)
           </button>
           <button
             type="button"
             onClick={() => setFeedMode('all')}
-            className={`min-h-[44px] rounded-xl text-xs font-bold ${feedMode === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+            className={`min-h-[44px] rounded-xl text-xs font-bold cursor-pointer ${feedMode === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}`}
           >
             งานทั้งหมด (All Jobs)
           </button>

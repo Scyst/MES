@@ -210,13 +210,13 @@ export default function ForkliftLiveMapTab({
   return (
     <div className="space-y-4">
       {/* Map Controls Strip */}
-      <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-700 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setShowGrid((g) => !g)}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
-              showGrid ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-600 border-slate-200'
+            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+              showGrid ? 'bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
             }`}
           >
             <Grid className="w-3.5 h-3.5" />
@@ -226,10 +226,10 @@ export default function ForkliftLiveMapTab({
           <button
             type="button"
             onClick={() => setShowZones((z) => !z)}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
               showZones
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                : 'bg-slate-50 text-slate-600 border-slate-200'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
             }`}
           >
             <Wifi className="w-3.5 h-3.5" />
@@ -239,10 +239,10 @@ export default function ForkliftLiveMapTab({
           <button
             type="button"
             onClick={() => setShowHeatmap((h) => !h)}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
               showHeatmap
                 ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-rose-50 hover:text-rose-700'
+                : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300'
             }`}
           >
             <Flame className="w-3.5 h-3.5" />
@@ -255,10 +255,10 @@ export default function ForkliftLiveMapTab({
               setSimMode((s) => !s);
               if (simMode) setSimPositions({});
             }}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
               simMode
                 ? 'bg-amber-500 text-white border-amber-500'
-                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-amber-50'
+                : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-amber-950/40'
             }`}
           >
             <Crosshair className="w-3.5 h-3.5" />
@@ -270,13 +270,13 @@ export default function ForkliftLiveMapTab({
           <button
             type="button"
             onClick={() => setLivePolling((p) => !p)}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
               livePolling
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : 'bg-slate-50 text-slate-500 border-slate-200'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                : 'bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
             }`}
           >
-            <Radio className={`w-3.5 h-3.5 ${livePolling ? 'animate-pulse text-emerald-600' : ''}`} />
+            <Radio className={`w-3.5 h-3.5 ${livePolling ? 'animate-pulse text-emerald-600 dark:text-emerald-400' : ''}`} />
             <span>{livePolling ? 'Live Sync 15s' : 'Sync Paused'}</span>
           </button>
 
@@ -284,7 +284,7 @@ export default function ForkliftLiveMapTab({
             type="button"
             onClick={() => loadRealtime(false)}
             disabled={loading}
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>รีเฟรช</span>
@@ -293,7 +293,7 @@ export default function ForkliftLiveMapTab({
           <button
             type="button"
             onClick={() => setShowHardwareInfo((s) => !s)}
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
           >
             <Cpu className="w-3.5 h-3.5" />
             <span>IoT Gateway</span>
@@ -303,15 +303,15 @@ export default function ForkliftLiveMapTab({
 
       {/* Heatmap Filter Bar (Shown when Heatmap active) */}
       {showHeatmap && (
-        <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-2xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-rose-800 flex items-center gap-1.5">
+            <span className="text-xs font-bold text-rose-800 dark:text-rose-300 flex items-center gap-1.5">
               <Flame className="w-4 h-4" /> ความหนาแน่นการใช้งาน:
             </span>
             <select
               value={heatmapWindow}
               onChange={(e) => setHeatmapWindow(e.target.value)}
-              className="px-3 py-1.5 rounded-xl text-xs bg-white border border-rose-200 text-slate-800 outline-none"
+              className="px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800 text-slate-800 dark:text-white outline-none"
             >
               <option value="24h">24 ชั่วโมงล่าสุด</option>
               <option value="7d">7 วันล่าสุด</option>
@@ -323,7 +323,7 @@ export default function ForkliftLiveMapTab({
             <select
               value={heatmapForkliftId}
               onChange={(e) => setHeatmapForkliftId(Number(e.target.value))}
-              className="px-3 py-1.5 rounded-xl text-xs bg-white border border-rose-200 text-slate-800 outline-none"
+              className="px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800 text-slate-800 dark:text-white outline-none"
             >
               <option value={0}>รถโฟล์คลิฟท์ทุกคัน</option>
               {vehicles.map((v) => (
@@ -334,7 +334,7 @@ export default function ForkliftLiveMapTab({
             </select>
           </div>
 
-          <div className="text-xs text-rose-900 flex flex-wrap items-center gap-2">
+          <div className="text-xs text-rose-900 dark:text-rose-200 flex flex-wrap items-center gap-2">
             {heatmapState.loading ? (
               <span>กำลังประมวลผล Heatmap...</span>
             ) : heatmapState.totalPoints > 0 ? (
@@ -384,7 +384,7 @@ export default function ForkliftLiveMapTab({
       )}
 
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center gap-2">
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -415,18 +415,18 @@ export default function ForkliftLiveMapTab({
 
           {/* Trail Playback & Selected Vehicle Bar */}
           {selectedVehicle && (
-            <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs space-y-3">
+            <div className="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-700 shadow-xs space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <span className="font-bold text-slate-900 text-sm">{selectedVehicle.code}</span>
-                  <span className="text-xs text-slate-500">({selectedVehicle.last_location})</span>
+                  <span className="font-bold text-slate-900 dark:text-white text-sm">{selectedVehicle.code}</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">({selectedVehicle.last_location})</span>
                   <button
                     type="button"
                     onClick={() => setFollowSelected((f) => !f)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
                       followSelected
                         ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-slate-100 text-slate-700 border-slate-200'
+                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600'
                     }`}
                   >
                     {followSelected ? 'กำลังติดตาม (Following)' : 'Follow รถคันนี้'}
@@ -437,7 +437,7 @@ export default function ForkliftLiveMapTab({
                   <select
                     value={trailMode}
                     onChange={(e) => setTrailMode(e.target.value)}
-                    className="px-2.5 py-1.5 rounded-xl text-xs bg-slate-50 border border-slate-200"
+                    className="px-2.5 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700"
                   >
                     <option value="latest">เส้นทางล่าสุด 150 จุด</option>
                     <option value="1h">1 ชั่วโมงล่าสุด</option>
@@ -447,7 +447,7 @@ export default function ForkliftLiveMapTab({
                     type="button"
                     onClick={() => handleLoadTrail(selectedVehicle, trailMode)}
                     disabled={trailLoading}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 cursor-pointer"
                   >
                     <Route className="w-3.5 h-3.5" />
                     <span>{trailLoading ? 'กำลังโหลด...' : 'โหลดเส้นทางวิ่ง'}</span>
@@ -460,7 +460,7 @@ export default function ForkliftLiveMapTab({
                         setPlaybackIndex(-1);
                         setIsPlayingTrail(false);
                       }}
-                      className="px-2.5 py-1.5 rounded-xl text-xs text-slate-500 hover:bg-slate-100"
+                      className="px-2.5 py-1.5 rounded-xl text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
                     >
                       ล้างเส้นทาง
                     </button>
@@ -469,7 +469,7 @@ export default function ForkliftLiveMapTab({
               </div>
 
               {trailPoints.length > 0 && (
-                <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="bg-slate-50 dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center gap-3">
                   <button
                     type="button"
                     onClick={() => {
@@ -478,7 +478,7 @@ export default function ForkliftLiveMapTab({
                       }
                       setIsPlayingTrail((p) => !p);
                     }}
-                    className="w-10 h-10 shrink-0 rounded-xl bg-slate-900 text-white flex items-center justify-center hover:bg-slate-800"
+                    className="w-10 h-10 shrink-0 rounded-xl bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center hover:bg-slate-800 dark:hover:bg-blue-700 cursor-pointer"
                   >
                     {isPlayingTrail ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                   </button>
@@ -495,7 +495,7 @@ export default function ForkliftLiveMapTab({
                       }}
                       className="w-full accent-sky-600"
                     />
-                    <div className="flex justify-between text-[11px] text-slate-600 font-mono">
+                    <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-300 font-mono">
                       <span>
                         จุดที่ {Math.max(1, playbackIndex + 1)}/{trailPoints.length} ·{' '}
                         {activePlaybackRecord?.last_location || '-'} ({activePlaybackRecord?.current_battery ?? '-'}%)
@@ -514,11 +514,11 @@ export default function ForkliftLiveMapTab({
         </div>
 
         {/* Right Fleet Sidebar */}
-        <div className="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex flex-col max-h-[660px] overflow-hidden">
-          <div className="p-3.5 border-b border-slate-100 space-y-2.5">
+        <div className="lg:col-span-4 xl:col-span-3 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-xs flex flex-col max-h-[660px] overflow-hidden">
+          <div className="p-3.5 border-b border-slate-100 dark:border-slate-700 space-y-2.5">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                <Map className="w-4 h-4 text-blue-600" /> สถานะพิกัดรถ ({vehicles.length})
+              <h3 className="font-bold text-slate-800 dark:text-white text-sm flex items-center gap-1.5">
+                <Map className="w-4 h-4 text-blue-600 dark:text-blue-400" /> สถานะพิกัดรถ ({vehicles.length})
               </h3>
               <span className="text-[10px] font-mono text-slate-400">
                 {lastSync ? lastSync.toLocaleTimeString('th-TH') : '-'}
@@ -532,7 +532,7 @@ export default function ForkliftLiveMapTab({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="ค้นหารหัสรถ / โซน..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
@@ -546,10 +546,10 @@ export default function ForkliftLiveMapTab({
                   key={pill.key}
                   type="button"
                   onClick={() => setFleetFilter(pill.key)}
-                  className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+                  className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                     fleetFilter === pill.key
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-slate-900 dark:bg-blue-600 text-white'
+                      : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
                   {pill.label}
@@ -558,7 +558,7 @@ export default function ForkliftLiveMapTab({
             </div>
           </div>
 
-          <div className="divide-y divide-slate-100 overflow-y-auto flex-1">
+          <div className="divide-y divide-slate-100 dark:divide-slate-700 overflow-y-auto flex-1">
             {filteredVehicles.map((fl) => {
               const meta = getVehicleVisualMeta(fl);
               const pos = simPositions[fl.id] || resolveNormalizedPosition(fl);
@@ -569,13 +569,13 @@ export default function ForkliftLiveMapTab({
                   key={fl.id}
                   onClick={() => setSelectedVehicleId(fl.id)}
                   className={`p-3 cursor-pointer transition-colors ${
-                    isSelected ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                    isSelected ? 'bg-blue-50/70 dark:bg-blue-950/40' : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-bold text-slate-900 text-xs truncate">{fl.code}</p>
-                      <p className="text-[11px] text-slate-500 truncate">
+                      <p className="font-bold text-slate-900 dark:text-white text-xs truncate">{fl.code}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                         {fl.last_location} · {pos ? `${pos.mode}` : 'No Signal'}
                       </p>
                     </div>
@@ -584,7 +584,7 @@ export default function ForkliftLiveMapTab({
                     </span>
                   </div>
 
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-slate-600">
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
                     <span className="inline-flex items-center gap-1 font-mono font-semibold">
                       <Battery className="w-3.5 h-3.5 text-slate-400" />
                       {fl.current_battery ?? 100}%
@@ -593,7 +593,7 @@ export default function ForkliftLiveMapTab({
                       <button
                         type="button"
                         onClick={() => handleLoadTrail(fl, trailMode)}
-                        className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-700 text-[10px] font-semibold"
+                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-slate-700 dark:text-slate-200 hover:text-sky-700 dark:hover:text-sky-300 text-[10px] font-semibold cursor-pointer"
                         title="ดูเส้นทางย้อนหลัง"
                       >
                         เส้นทาง
@@ -601,7 +601,7 @@ export default function ForkliftLiveMapTab({
                       <button
                         type="button"
                         onClick={() => onOpenQr?.(fl)}
-                        className="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700"
+                        className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer"
                         title="แสดง QR Code"
                       >
                         <QrCode className="w-3.5 h-3.5" />
@@ -610,7 +610,7 @@ export default function ForkliftLiveMapTab({
                         <button
                           type="button"
                           onClick={() => onSelectForBooking(fl)}
-                          className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-semibold"
+                          className="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold cursor-pointer"
                         >
                           เบิกใช้
                         </button>

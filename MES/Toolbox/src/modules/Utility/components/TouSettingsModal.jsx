@@ -98,23 +98,23 @@ export default function TouSettingsModal({ isOpen, onClose, onSaved }) {
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
       <div 
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]"
+        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/80 dark:bg-slate-900/70">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <Settings className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-800 text-lg">ตั้งค่าอัตราค่าไฟ & แก๊ส (Tariff Rates)</h3>
-              <p className="text-xs text-slate-500">กำหนดอัตรา TOU Tariff สำหรับคำนวณต้นทุนพลังงานโรงงาน</p>
+              <h3 className="font-semibold text-slate-800 dark:text-white text-lg">ตั้งค่าอัตราค่าไฟ &amp; แก๊ส (Tariff Rates)</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">กำหนดอัตรา TOU Tariff สำหรับคำนวณต้นทุนพลังงานโรงงาน</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -123,14 +123,14 @@ export default function TouSettingsModal({ isOpen, onClose, onSaved }) {
         {/* Content Body */}
         <div className="p-6 overflow-y-auto space-y-5">
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2">
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs flex items-center gap-2">
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs flex items-center gap-2">
               <CheckCircle className="w-4 h-4 shrink-0" />
               <span>{successMsg}</span>
             </div>
@@ -145,18 +145,18 @@ export default function TouSettingsModal({ isOpen, onClose, onSaved }) {
             <form id="tou-form" onSubmit={handleSave} className="space-y-5">
               {/* Electric Tariff Section */}
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
                   <Zap className="w-4 h-4 text-amber-500" />
                   <span>อัตราค่าไฟฟ้า TOU (Electricity Tariff)</span>
                 </div>
 
-                <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200/70 space-y-3.5">
+                <div className="bg-slate-50/70 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200/70 dark:border-slate-700 space-y-3.5">
                   <div>
                     <div className="flex justify-between items-center mb-1">
-                      <label className="text-xs font-medium text-slate-700">
+                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                         Peak Rate (วันจันทร์-เสาร์ 09:00 - 22:00)
                       </label>
-                      <span className="text-[10px] text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded font-mono font-bold">
+                      <span className="text-[10px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded font-mono font-bold">
                         ฿ / kWh
                       </span>
                     </div>
@@ -167,16 +167,16 @@ export default function TouSettingsModal({ isOpen, onClose, onSaved }) {
                       value={elecPeak}
                       onChange={(e) => setElecPeak(e.target.value)}
                       required
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none font-mono"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none font-mono"
                     />
                   </div>
 
                   <div>
                     <div className="flex justify-between items-center mb-1">
-                      <label className="text-xs font-medium text-slate-700">
+                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                         Off-Peak Rate (วันจันทร์-เสาร์ 22:00 - 09:00)
                       </label>
-                      <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-bold">
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded font-mono font-bold">
                         ฿ / kWh
                       </span>
                     </div>
@@ -187,16 +187,16 @@ export default function TouSettingsModal({ isOpen, onClose, onSaved }) {
                       value={elecOffPeak}
                       onChange={(e) => setElecOffPeak(e.target.value)}
                       required
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none font-mono"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none font-mono"
                     />
                   </div>
 
                   <div>
                     <div className="flex justify-between items-center mb-1">
-                      <label className="text-xs font-medium text-slate-700">
-                        Holiday & Weekend (วันอาทิตย์ และวันหยุดนักขัตฤกษ์)
+                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                        Holiday &amp; Weekend (วันอาทิตย์ และวันหยุดนักขัตฤกษ์)
                       </label>
-                      <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-bold">
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded font-mono font-bold">
                         ฿ / kWh
                       </span>
                     </div>
@@ -207,7 +207,7 @@ export default function TouSettingsModal({ isOpen, onClose, onSaved }) {
                       value={elecHoliday}
                       onChange={(e) => setElecHoliday(e.target.value)}
                       required
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none font-mono"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none font-mono"
                     />
                   </div>
                 </div>
@@ -215,18 +215,18 @@ export default function TouSettingsModal({ isOpen, onClose, onSaved }) {
 
               {/* LPG Tariff Section */}
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
                   <Flame className="w-4 h-4 text-rose-500" />
                   <span>อัตราค่าแก๊ส LPG (LPG Gas Tariff)</span>
                 </div>
 
-                <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200/70">
+                <div className="bg-slate-50/70 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200/70 dark:border-slate-700">
                   <div>
                     <div className="flex justify-between items-center mb-1">
-                      <label className="text-xs font-medium text-slate-700">
+                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                         อัตราค่าแก๊ส LPG (Flat Rate ทุกช่วงเวลา)
                       </label>
-                      <span className="text-[10px] text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded font-mono font-bold">
+                      <span className="text-[10px] text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-1.5 py-0.5 rounded font-mono font-bold">
                         ฿ / m³
                       </span>
                     </div>
@@ -237,13 +237,13 @@ export default function TouSettingsModal({ isOpen, onClose, onSaved }) {
                       value={lpgRate}
                       onChange={(e) => setLpgRate(e.target.value)}
                       required
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none font-mono"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none font-mono"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-200/60 text-[11px] text-amber-800 leading-relaxed">
+              <div className="p-3 bg-amber-50/60 dark:bg-amber-950/40 rounded-xl border border-amber-200/60 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
                 ℹ️ การบันทึกอัตราใหม่จะนำไปคำนวณสรุปต้นทุนชั่วโมงของวันนี้ (Today) ให้ทันที และมีผลกับการคำนวณในรอบถัดไป
               </div>
             </form>
@@ -251,11 +251,11 @@ export default function TouSettingsModal({ isOpen, onClose, onSaved }) {
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <div className="px-6 py-3.5 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-200/60 transition-colors"
+            className="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
             ยกเลิก
           </button>

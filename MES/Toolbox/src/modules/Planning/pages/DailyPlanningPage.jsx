@@ -227,18 +227,18 @@ export default function DailyPlanningPage() {
       )}
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-sm">
-            <ListOrdered className="h-6 w-6" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-sm shrink-0">
+            <ListOrdered className="h-5 w-5" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
+              <h1 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white tracking-tight">
                 Daily Command Center (Morning Meeting &amp; Production Plan)
               </h1>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               ติดตามกำลังคน แผนผลิต vs ผลิตจริง โหลดตู้สินค้า 7 วัน และบันทึก Action Plan ประจำวัน
             </p>
           </div>

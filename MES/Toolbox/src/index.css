@@ -126,13 +126,13 @@ input[type="time"]::-webkit-datetime-edit-ampm-field {
     @apply w-full;
   }
   .mes-page-header {
-    @apply flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-2.5 sm:mb-3;
+    @apply flex flex-col md:flex-row justify-between items-start md:items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 shadow-2xs mb-3;
   }
   .mes-page-title {
-    @apply text-xl md:text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2 tracking-tight;
+    @apply text-base sm:text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2.5 tracking-tight;
   }
   .mes-page-subtitle {
-    @apply text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-0.5;
+    @apply text-xs text-slate-500 dark:text-slate-400 mt-0.5;
   }
 
   /* Navigation Tabs (Underline Industrial Style) */

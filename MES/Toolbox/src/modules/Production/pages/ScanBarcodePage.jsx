@@ -385,17 +385,17 @@ export default function ScanBarcodePage() {
       )}
 
       {/* Header */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-4">
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-              <Barcode className="w-6 h-6" />
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Barcode className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-bold">
+              <h1 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white tracking-tight">
                 สถานีสแกนบาร์โค้ดการผลิต (Scan Barcode Terminal)
               </h1>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 บันทึกยอดผลิตความเร็วสูงแบบ Real-time พร้อมตัด BOM และอัปเดตคิวงาน KDS อัตโนมัติ
               </p>
             </div>
@@ -405,10 +405,10 @@ export default function ScanBarcodePage() {
             <button
               type="button"
               onClick={() => setSoundEnabled((v) => !v)}
-              className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
                 soundEnabled
                   ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300'
-                  : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
+                  : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
               }`}
             >
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
@@ -418,7 +418,7 @@ export default function ScanBarcodePage() {
         </div>
       </div>
 
-      <div className="px-3 sm:px-6 pt-5 space-y-5">
+      <div className="pt-4 space-y-4">
         {/* Scanner Terminal Grid */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
           {/* Left: Scan Controls */}

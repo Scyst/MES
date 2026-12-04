@@ -85,19 +85,19 @@ export default function ApZoneModal({ isOpen, onClose, initialZone, existingZone
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden"
+        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/80 dark:bg-slate-900/70">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
               <Wifi className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-800 text-sm">
+              <h3 className="font-semibold text-slate-800 dark:text-white text-sm">
                 ลงทะเบียนจุด Wi-Fi Site Survey (AP Zone)
               </h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 ปรับเทียบค่า BSSID/RSSI สำหรับระบบระบุพิกัด Indoor
               </p>
             </div>
@@ -105,7 +105,7 @@ export default function ApZoneModal({ isOpen, onClose, initialZone, existingZone
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200/60"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -113,7 +113,7 @@ export default function ApZoneModal({ isOpen, onClose, initialZone, existingZone
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2">
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -121,17 +121,17 @@ export default function ApZoneModal({ isOpen, onClose, initialZone, existingZone
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-1">
-              <label className="text-xs font-medium text-slate-700 block mb-1">ชื่อโซน (Zone)</label>
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">ชื่อโซน (Zone)</label>
               <input
                 type="text"
                 value={zoneName}
                 onChange={(e) => setZoneName(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-700 block mb-1">พิกัด X (0-1000)</label>
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">พิกัด X (0-1000)</label>
               <input
                 type="number"
                 min={0}
@@ -139,11 +139,11 @@ export default function ApZoneModal({ isOpen, onClose, initialZone, existingZone
                 value={svgX}
                 onChange={(e) => setSvgX(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3 py-2 text-xs font-mono bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-700 block mb-1">พิกัด Y (0-1000)</label>
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">พิกัด Y (0-1000)</label>
               <input
                 type="number"
                 min={0}
@@ -151,15 +151,15 @@ export default function ApZoneModal({ isOpen, onClose, initialZone, existingZone
                 value={svgY}
                 onChange={(e) => setSvgY(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3 py-2 text-xs font-mono bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
 
-          <div className="space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-            <p className="text-[11px] font-semibold text-slate-600 flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              ค่าสัญญาณ Access Point (MAC / BSSID & RSSI dBm)
+          <div className="space-y-2.5 bg-slate-50 dark:bg-slate-900/70 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              ค่าสัญญาณ Access Point (MAC / BSSID &amp; RSSI dBm)
             </p>
 
             {[
@@ -175,7 +175,7 @@ export default function ApZoneModal({ isOpen, onClose, initialZone, existingZone
                     onChange={(e) => slot.setBssid(e.target.value)}
                     placeholder={`BSSID #${slot.idx} ${slot.req ? '(จำเป็น)' : '(ตัวเลือก)'}`}
                     required={slot.req}
-                    className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
                 <div className="col-span-4">
@@ -186,7 +186,7 @@ export default function ApZoneModal({ isOpen, onClose, initialZone, existingZone
                     value={slot.rssi}
                     onChange={(e) => slot.setRssi(e.target.value)}
                     placeholder="RSSI"
-                    className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-2.5 py-2 text-xs font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
               </div>
@@ -197,7 +197,7 @@ export default function ApZoneModal({ isOpen, onClose, initialZone, existingZone
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100"
+              className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
             >
               ยกเลิก
             </button>

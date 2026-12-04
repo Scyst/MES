@@ -96,23 +96,23 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
       <div 
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/80 dark:bg-slate-900/70">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center">
               <Settings className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-800 text-base">จัดการรถในระบบ (Fleet Management)</h3>
-              <p className="text-xs text-slate-500">เพิ่ม ลบ หรือแก้ไขข้อมูลรถโฟล์คลิฟท์ในโรงงาน</p>
+              <h3 className="font-semibold text-slate-800 dark:text-white text-base">จัดการรถในระบบ (Fleet Management)</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">เพิ่ม ลบ หรือแก้ไขข้อมูลรถโฟล์คลิฟท์ในโรงงาน</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -121,14 +121,14 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
         {/* Content Body */}
         <div className="p-6 overflow-y-auto space-y-4">
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2">
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs flex items-center gap-2">
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{successMsg}</span>
             </div>
@@ -136,15 +136,15 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
 
           {editingForklift ? (
             /* Edit / Add Form */
-            <form onSubmit={handleSave} className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3.5">
+            <form onSubmit={handleSave} className="p-4 bg-slate-50 dark:bg-slate-900/70 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3.5">
               <div className="flex justify-between items-center mb-1">
-                <h4 className="font-bold text-xs text-slate-800 uppercase tracking-wider">
+                <h4 className="font-bold text-xs text-slate-800 dark:text-white uppercase tracking-wider">
                   {editingForklift.id === 0 ? 'เพิ่มรถโฟล์คลิฟท์ใหม่' : `แก้ไขข้อมูล: ${editingForklift.code}`}
                 </h4>
                 <button
                   type="button"
                   onClick={() => setEditingForklift(null)}
-                  className="text-xs text-slate-500 hover:text-slate-700"
+                  className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                 >
                   ยกเลิกการแก้ไข
                 </button>
@@ -152,7 +152,7 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     รหัสรถ (Code) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -161,12 +161,12 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="เช่น BYD 2.5 (PRD), ขาวมณี"
                     required
-                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     ประเภท / ผู้ให้บริการ (Name)
                   </label>
                   <input
@@ -174,12 +174,12 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="เช่น รถเช่า PPN, EV"
-                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     ตำแหน่งจอดปัจจุบัน
                   </label>
                   <input
@@ -187,18 +187,18 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                     placeholder="เช่น จุดชาร์จ, B10 ท้ายโรง"
-                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     สถานะการใช้งาน
                   </label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="AVAILABLE">พร้อมใช้งาน (AVAILABLE)</option>
                     <option value="IN_USE">กำลังใช้งาน (IN_USE)</option>
@@ -212,14 +212,14 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
                 <button
                   type="button"
                   onClick={() => setEditingForklift(null)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
                 >
                   ยกเลิก
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-xs"
+                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-xs cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>บันทึกข้อมูล</span>
@@ -231,7 +231,7 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
               <button
                 type="button"
                 onClick={startAddNew}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-medium hover:bg-blue-700 transition-colors shadow-xs"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-medium hover:bg-blue-700 transition-colors shadow-xs cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>เพิ่มรถโฟล์คลิฟท์ใหม่</span>
@@ -240,16 +240,16 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
           )}
 
           {/* List of existing forklifts */}
-          <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+          <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-700">
             {forklifts.map((fl) => (
-              <div key={fl.id} className="p-3 flex items-center justify-between text-xs hover:bg-slate-50 transition-colors">
+              <div key={fl.id} className="p-3 flex items-center justify-between text-xs hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-800">{fl.code}</span>
-                    <span className="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                    <span className="font-bold text-slate-800 dark:text-white">{fl.code}</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded">
                       {fl.name || '-'}
                     </span>
-                    <span className="text-[10px] font-semibold text-slate-600">
+                    <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300">
                       {fl.status} ({fl.current_battery != null ? `${fl.current_battery}%` : '-'})
                     </span>
                   </div>
@@ -261,14 +261,14 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => startEdit(fl)}
-                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                    className="p-1.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-lg transition-colors cursor-pointer"
                     title="แก้ไข"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => handleDelete(fl.id, fl.code)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                    className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg transition-colors cursor-pointer"
                     title="ระงับการใช้งาน"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -280,10 +280,10 @@ export default function ManageFleetModal({ isOpen, onClose, forklifts = [], onUp
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <div className="px-6 py-3.5 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-200 dark:border-slate-700 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-200/60 transition-colors"
+            className="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
             ปิดหน้าต่าง
           </button>

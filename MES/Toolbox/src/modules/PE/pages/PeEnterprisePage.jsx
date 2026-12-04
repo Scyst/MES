@@ -76,46 +76,47 @@ export default function PeEnterprisePage() {
         </div>
       )}
 
-      {/* Enterprise Header */}
-      <div className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-start sm:items-center gap-3">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shrink-0">
-            <Wrench className="w-5 h-5" />
+      {/* Enterprise Header + Merged Navigation Tabs */}
+      <div className="px-4 pt-3 pb-0 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shrink-0">
+              <Wrench className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white tracking-tight">
+                PE Enterprise &amp; Maintenance Hub
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                ศูนย์กลางบริหารงานวิศวกรรมซ่อมบำรุง ใบแจ้งซ่อม ทะเบียนเครื่องจักร และคลังอะไหล่อุตสาหกรรม
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-base sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              PE Enterprise &amp; Maintenance Hub
-            </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              ศูนย์กลางบริหารงานวิศวกรรมซ่อมบำรุง ใบแจ้งซ่อม ทะเบียนเครื่องจักร และคลังอะไหล่อุตสาหกรรม
-            </p>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/pe/request"
-            className="min-h-[44px] px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
-          >
-            <ClipboardPlus className="w-4 h-4" />
-            แจ้งซ่อม / Stop Cause
-          </Link>
-          <Link
-            to="/pe/tech"
-            className="min-h-[44px] px-3.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
-          >
-            <Smartphone className="w-4 h-4" />
-            PE Tech Mobile
-          </Link>
-
-          {/* Notifications Bell */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setNotifOpen((p) => !p)}
-              className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 relative inline-flex items-center justify-center"
-              aria-label="การแจ้งเตือนซ่อมบำรุง"
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/pe/request"
+              className="min-h-[38px] px-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-semibold inline-flex items-center gap-1.5"
             >
+              <ClipboardPlus className="w-4 h-4" />
+              แจ้งซ่อม / Stop Cause
+            </Link>
+            <Link
+              to="/pe/tech"
+              className="min-h-[38px] px-3 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <Smartphone className="w-4 h-4" />
+              PE Tech Mobile
+            </Link>
+
+            {/* Notifications Bell */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifOpen((p) => !p)}
+                className="min-h-[38px] min-w-[38px] px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 relative inline-flex items-center justify-center cursor-pointer"
+                aria-label="การแจ้งเตือนซ่อมบำรุง"
+              >
               <Bell className="w-4 h-4 text-slate-700 dark:text-slate-200" />
               {notifications.length > 0 && (
                 <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
@@ -158,35 +159,36 @@ export default function PeEnterprisePage() {
             )}
           </div>
         </div>
-      </div>
+        </div>
 
-      {/* Main Module Navigation Tabs — Sleek single-row underline bar */}
-      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 pt-1 shadow-2xs">
-        <div className="mes-tab-nav mb-0 border-b-0 gap-1 sm:gap-2">
-          {MAIN_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => handleTabChange(tab.id)}
-                className={`min-h-[42px] px-3 py-2 border-b-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
-                  isActive
-                    ? 'border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20 rounded-t-lg'
-                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-t-lg'
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{tab.label}</span>
-                {tab.id === 'work-orders' && openWoCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold leading-none">
-                    {openWoCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        {/* Main Module Navigation Tabs — Sleek single-row underline bar */}
+        <div className="mt-2.5 pt-0 border-t border-slate-100 dark:border-slate-700">
+          <div className="mes-tab-nav mb-0 border-b-0 gap-1 sm:gap-2">
+            {MAIN_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleTabChange(tab.id)}
+                  className={`min-h-[40px] px-3 py-2 border-b-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                    isActive
+                      ? 'border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30 rounded-t-lg'
+                      : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-700/40 rounded-t-lg'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{tab.label}</span>
+                  {tab.id === 'work-orders' && openWoCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold leading-none">
+                      {openWoCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
