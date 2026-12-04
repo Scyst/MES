@@ -409,7 +409,7 @@ export default function CctvDownloaderPage() {
                           prev.map((row) => (row.id === job.id ? { ...row, start_time: '', end_time: '', filename: '' } : row))
                         )
                       }
-                      className="px-2.5 py-1 rounded-lg border border-gray-300 dark:border-gray-600 text-xs flex items-center gap-1 hover:bg-gray-200 dark:hover:bg-gray-700"
+                      className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 text-xs flex items-center gap-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
                     >
                       <Eraser size={12} /> เคลียร์
                     </button>
@@ -427,29 +427,29 @@ export default function CctvDownloaderPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
                   <div className="md:col-span-4">
-                    <label className="block text-xs font-semibold text-gray-500 mb-1">เวลาเริ่มต้น</label>
+                    <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">เวลาเริ่มต้น</label>
                     <input
                       type="datetime-local"
                       value={job.start_time}
                       onChange={(e) =>
                         setJobs((prev) => prev.map((r) => (r.id === job.id ? { ...r, start_time: e.target.value } : r)))
                       }
-                      className="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
+                      className="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-white"
                     />
                   </div>
                   <div className="md:col-span-4">
-                    <label className="block text-xs font-semibold text-gray-500 mb-1">เวลาสิ้นสุด</label>
+                    <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">เวลาสิ้นสุด</label>
                     <input
                       type="datetime-local"
                       value={job.end_time}
                       onChange={(e) =>
                         setJobs((prev) => prev.map((r) => (r.id === job.id ? { ...r, end_time: e.target.value } : r)))
                       }
-                      className="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
+                      className="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-white"
                     />
                   </div>
                   <div className="md:col-span-4">
-                    <label className="block text-xs font-semibold text-gray-500 mb-1">ชื่อไฟล์ (.mp4)</label>
+                    <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">ชื่อไฟล์ (.mp4)</label>
                     <input
                       type="text"
                       value={job.filename}
@@ -457,7 +457,7 @@ export default function CctvDownloaderPage() {
                         setJobs((prev) => prev.map((r) => (r.id === job.id ? { ...r, filename: e.target.value } : r)))
                       }
                       placeholder="เช่น evidence_po_01"
-                      className="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
+                      className="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-white"
                     />
                   </div>
                 </div>
@@ -544,7 +544,7 @@ export default function CctvDownloaderPage() {
           </div>
         </div>
 
-        <div className="divide-y divide-gray-100 dark:divide-gray-700">
+        <div className="divide-y divide-slate-100 dark:divide-slate-700">
           {downloading.map((job) => (
             <div key={job.filename} className="p-4 bg-blue-50/50 dark:bg-blue-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1 flex-1 min-w-0">
@@ -555,7 +555,7 @@ export default function CctvDownloaderPage() {
                   <div className="text-xs text-red-600">{job.error_message}</div>
                 ) : (
                   <>
-                    <div className="w-full max-w-sm h-2 bg-gray-200 rounded-full overflow-hidden">
+                    <div className="w-full max-w-sm h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                       <div className="h-full bg-blue-600 transition-all" style={{ width: `${job.percent}%` }} />
                     </div>
                     <div className="text-xs text-blue-600 font-medium">
@@ -577,8 +577,8 @@ export default function CctvDownloaderPage() {
           {queued.map((job) => (
             <div key={job.filename} className="p-4 bg-amber-50/40 dark:bg-amber-950/10 flex items-center justify-between gap-3">
               <div>
-                <div className="font-bold text-sm text-gray-800 dark:text-gray-200">{job.filename}</div>
-                <div className="text-xs text-amber-700">รอคิว: ระบบจะดาวน์โหลดอัตโนมัติเมื่อคิวก่อนหน้าเสร็จสิ้น</div>
+                <div className="font-bold text-sm text-slate-800 dark:text-slate-200">{job.filename}</div>
+                <div className="text-xs text-amber-700 dark:text-amber-400">รอคิว: ระบบจะดาวน์โหลดอัตโนมัติเมื่อคิวก่อนหน้าเสร็จสิ้น</div>
               </div>
               <button
                 type="button"
@@ -591,19 +591,19 @@ export default function CctvDownloaderPage() {
           ))}
 
           {!loadingFiles && downloading.length === 0 && queued.length === 0 && filteredCompleted.length === 0 ? (
-            <div className="p-10 text-center text-sm text-gray-400 space-y-2">
+            <div className="p-10 text-center text-sm text-slate-400 space-y-2">
               <Film size={36} className="mx-auto opacity-40" />
               <div>ยังไม่มีไฟล์วิดีโอที่ดาวน์โหลดไว้ในระบบ</div>
             </div>
           ) : (
             filteredCompleted.map((item) => (
-              <div key={item.filename} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50 dark:hover:bg-gray-800/60">
+              <div key={item.filename} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-700/40">
                 <div className="min-w-0 space-y-0.5">
-                  <div className="font-bold text-sm text-gray-900 dark:text-white flex items-center gap-1.5 truncate">
+                  <div className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
                     <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
                     <span className="truncate">{item.filename}</span>
                   </div>
-                  <div className="text-xs text-gray-500 flex flex-wrap gap-3">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap gap-3">
                     {item.start_time && <span>ช่วงเวลา: {item.start_time}</span>}
                     <span>ขนาด: {formatBytes(item.size_bytes)}</span>
                     <span>บันทึกเมื่อ: {item.modified_at}</span>
@@ -658,16 +658,16 @@ export default function CctvDownloaderPage() {
 
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-gray-900 p-5 shadow-2xl border border-gray-200 dark:border-gray-700 space-y-4">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">ยืนยันการลบไฟล์ / ยกเลิกงาน</h3>
-            <p className="text-sm text-gray-600 dark:text-gray-300">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-800 p-5 shadow-2xl border border-slate-200 dark:border-slate-700 space-y-4">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">ยืนยันการลบไฟล์ / ยกเลิกงาน</h3>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               ต้องการลบไฟล์หรือยกเลิกงาน <strong>{deleteTarget}</strong> ออกจากเซิร์ฟเวอร์ใช่หรือไม่? การกระทำนี้ไม่สามารถกู้คืนได้
             </p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteTarget('')}
-                className="min-h-[44px] px-4 rounded-xl border border-gray-300 dark:border-gray-700 text-sm font-semibold"
+                className="min-h-[44px] px-4 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-700"
               >
                 ยกเลิก
               </button>
