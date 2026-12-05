@@ -2,7 +2,7 @@
 // Station definitions, parameter specs, and shift/time-slot rules.
 
 export const SHIFT_SLOTS = {
-  DAY:   ['08:00-09:00', '10:00-11:00', '13:00-14:00', '15:00-16:00', '17:30-18:30', '19:30-20:30'],
+  DAY: ['08:00-09:00', '10:00-11:00', '13:00-14:00', '15:00-16:00', '17:30-18:30', '19:30-20:30'],
   NIGHT: ['20:00-22:00', '22:00-00:00', '01:00-03:00', '03:00-05:00', '05:30-07:00', '07:00-08:00'],
 };
 
@@ -17,7 +17,7 @@ export function detectCurrentShift() {
 export function detectCurrentSlot(shift) {
   const slots = SHIFT_SLOTS[shift] ?? [];
   const now = new Date();
-  const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   // Return last slot whose start time <= now, else first slot
   const matched = [...slots].reverse().find((slot) => {
     const start = slot.split('-')[0];
@@ -28,22 +28,22 @@ export function detectCurrentSlot(shift) {
 
 // Parameter standards for OOR highlighting (mirrors server-side PARAM_STANDARDS)
 export const PARAM_STANDARDS = {
-  F_Al:        { min: 10.0, max: 12.0, unit: 'pt' },
+  F_Al: { min: 10.0, max: 12.0, unit: 'pt' },
   Temperature: { min: 25.0, max: 35.0, unit: '°C' },
-  Pressure:    { min: 0.4,  max: 0.8,  unit: 'Bar' },
-  Conta_WR1:   { min: null, max: null, unit: '' },
-  Conta_WR2:   { min: null, max: null, unit: '' },
-  pH:          { min: 9.0,  max: 11.0, unit: '' },
-  TC:          { min: 2.0,  max: 4.0,  unit: 'pt' },
-  FA:          { min: 0.3,  max: 0.5,  unit: 'pt' },
-  TA:          { min: 23.0, max: 25.0, unit: 'pt' },
-  AC:          { min: 2.0,  max: 4.0,  unit: 'pt' },
-  Conta_WR3:   { min: null, max: null, unit: '' },
-  Conta_WR4:   { min: null, max: null, unit: '' },
-  pH_DI:       { min: null, max: null, unit: '' },
-  EC:          { min: null, max: 300.0, unit: 'μS/cm' },
-  FlowRate:    { min: 1.5,  max: null, unit: 'm³/hr' },
-  BakeOvenTemp:{ min: 175.0, max: 220.0, unit: '°C' },
+  Pressure: { min: 0.4, max: 0.8, unit: 'Bar' },
+  Conta_WR1: { min: null, max: null, unit: '' },
+  Conta_WR2: { min: null, max: null, unit: '' },
+  pH: { min: 9.0, max: 11.0, unit: '' },
+  TC: { min: 2.0, max: 4.0, unit: 'pt' },
+  FA: { min: 0.3, max: 0.5, unit: 'pt' },
+  TA: { min: 23.0, max: 25.0, unit: 'pt' },
+  AC: { min: 2.0, max: 4.0, unit: 'pt' },
+  Conta_WR3: { min: null, max: null, unit: '' },
+  Conta_WR4: { min: null, max: null, unit: '' },
+  pH_DI: { min: null, max: null, unit: '' },
+  EC: { min: null, max: 300.0, unit: 'μS/cm' },
+  FlowRate: { min: 1.5, max: null, unit: 'm³/hr' },
+  BakeOvenTemp: { min: 175.0, max: 220.0, unit: '°C' },
   DryOvenTemp: { min: 175.0, max: 220.0, unit: '°C' },
   ConveyorSpeed: { min: 2.5, max: 5.0, unit: 'm/min' },
 };
@@ -75,9 +75,9 @@ export const STATIONS = [
     name: 'Degreasing 1',
     chemical: 'FC-TS008 (6.3 Kg/pt-up)',
     params: [
-      { key: 'F_Al',       label: 'F.Al',        hasKg: true },
-      { key: 'Temperature',label: 'Temperature', hasKg: true },
-      { key: 'Pressure',   label: 'Pressure',    hasKg: true },
+      { key: 'F_Al', label: 'F.Al', hasKg: true },
+      { key: 'Temperature', label: 'Temperature', hasKg: true },
+      { key: 'Pressure', label: 'Pressure', hasKg: true },
     ],
   },
   {
@@ -85,9 +85,9 @@ export const STATIONS = [
     name: 'Degreasing 2',
     chemical: 'FC-TS008 (12.4 Kg/pt-up)',
     params: [
-      { key: 'F_Al',       label: 'F.Al',        hasKg: true },
-      { key: 'Temperature',label: 'Temperature', hasKg: true },
-      { key: 'Pressure',   label: 'Pressure',    hasKg: true },
+      { key: 'F_Al', label: 'F.Al', hasKg: true },
+      { key: 'Temperature', label: 'Temperature', hasKg: true },
+      { key: 'Pressure', label: 'Pressure', hasKg: true },
     ],
   },
   {
@@ -96,7 +96,7 @@ export const STATIONS = [
     chemical: 'Water Rinse 1',
     params: [
       { key: 'Conta_WR1', label: 'pH', hasKg: true },
-      { key: 'Pressure',  label: 'Pressure', hasKg: true },
+      { key: 'Pressure', label: 'Pressure', hasKg: true },
     ],
   },
   {
@@ -104,8 +104,8 @@ export const STATIONS = [
     name: 'Water Rinse 2',
     chemical: 'Water Rinse 2',
     params: [
-      { key: 'Conta_WR2',     label: 'pH',           hasKg: true },
-      { key: 'Pressure',      label: 'Pressure',     hasKg: true },
+      { key: 'Conta_WR2', label: 'pH', hasKg: true },
+      { key: 'Pressure', label: 'Pressure', hasKg: true },
       { key: 'WaterLevel_WR2', label: 'Water level', isOverflow: true, isOverflowType: true, hasKg: false },
     ],
   },
@@ -114,9 +114,9 @@ export const STATIONS = [
     name: 'Surface Cond.',
     chemical: 'NT-4055 / PL-XG / AD-4977 (0.2 Kg/day)',
     params: [
-      { key: 'pH',      label: 'pH',       hasKg: true },
-      { key: 'TC',      label: 'T.C',      hasKg: true },
-      { key: 'Pressure',label: 'Pressure', hasKg: true },
+      { key: 'pH', label: 'pH', hasKg: true },
+      { key: 'TC', label: 'T.C', hasKg: true },
+      { key: 'Pressure', label: 'Pressure', hasKg: true },
     ],
   },
   {
@@ -125,10 +125,10 @@ export const STATIONS = [
     chemical: 'NT-4055 / PB-LTS103 RF-1 / AC-131 / AJ-TB',
     params: [
       { key: 'Temperature', label: 'Temperature', hasKg: true },
-      { key: 'FA',          label: 'F.A (Free Acid)',    hasKg: true },
-      { key: 'TA',          label: 'T.A (Total Acidity)',hasKg: true },
-      { key: 'AC',          label: 'A.C',          hasKg: true },
-      { key: 'Pressure',    label: 'Pressure',     hasKg: true },
+      { key: 'FA', label: 'F.A (Free Acid)', hasKg: true },
+      { key: 'TA', label: 'T.A (Total Acidity)', hasKg: true },
+      { key: 'AC', label: 'A.C', hasKg: true },
+      { key: 'Pressure', label: 'Pressure', hasKg: true },
     ],
   },
   {
@@ -136,17 +136,17 @@ export const STATIONS = [
     name: 'Water Rinse 3',
     chemical: 'DI Water Rinse',
     params: [
-      { key: 'Conta_WR3',     label: 'pH',          hasKg: true },
-      { key: 'Pressure',      label: 'Pressure',    hasKg: true },
-          ],
+      { key: 'Conta_WR3', label: 'pH', hasKg: true },
+      { key: 'Pressure', label: 'Pressure', hasKg: true },
+    ],
   },
   {
     no: 8,
     name: 'Water Rinse 4',
     chemical: 'DI Water Rinse',
     params: [
-      { key: 'Conta_WR4', label: 'pH',       hasKg: true },
-      { key: 'Pressure',  label: 'Pressure', hasKg: true },
+      { key: 'Conta_WR4', label: 'pH', hasKg: true },
+      { key: 'Pressure', label: 'Pressure', hasKg: true },
       { key: 'WaterLevel_WR4', label: 'Water level', isOverflow: true, isOverflowType: true, hasKg: false },
     ],
   },
@@ -155,8 +155,8 @@ export const STATIONS = [
     name: 'Deionized Water Rinse',
     chemical: 'DI Water Rinse',
     params: [
-      { key: 'pH_DI',    label: 'pH',        hasKg: true },
-      { key: 'EC',       label: 'EC',        hasKg: true },
+      { key: 'pH_DI', label: 'pH', hasKg: true },
+      { key: 'EC', label: 'EC', hasKg: true },
       { key: 'FlowRate', label: 'Flow rate', hasKg: true },
     ],
   },
@@ -166,7 +166,7 @@ export const STATIONS = [
     chemical: 'Temperature Control',
     params: [
       { key: 'BakeOvenTemp', label: 'Bake Oven Temp. (°C)', hasKg: false },
-      { key: 'DryOvenTemp',  label: 'Dry Oven Temp. (°C)',  hasKg: false },
+      { key: 'DryOvenTemp', label: 'Dry Oven Temp. (°C)', hasKg: false },
     ],
   },
   {

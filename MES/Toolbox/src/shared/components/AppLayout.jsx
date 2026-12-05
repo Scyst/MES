@@ -131,12 +131,12 @@ export default function AppLayout() {
               passed_courses: payload.passed_courses,
               learning_eval: payload.learning_eval
                 ? {
-                    mandatory_total: payload.learning_eval.mandatory_total,
-                    mandatory_passed: payload.learning_eval.mandatory_passed,
-                    mandatory_missing: payload.learning_eval.mandatory_missing,
-                    total_credits: payload.learning_eval.total_credits,
-                    is_capped_by_mandatory: payload.learning_eval.is_capped_by_mandatory,
-                  }
+                  mandatory_total: payload.learning_eval.mandatory_total,
+                  mandatory_passed: payload.learning_eval.mandatory_passed,
+                  mandatory_missing: payload.learning_eval.mandatory_missing,
+                  total_credits: payload.learning_eval.total_credits,
+                  is_capped_by_mandatory: payload.learning_eval.is_capped_by_mandatory,
+                }
                 : null,
             };
             localStorage.setItem('mes_learning_user_grading', JSON.stringify(safeCache));
@@ -202,9 +202,9 @@ export default function AppLayout() {
   const sysGrade = performance?.has_data ? performance.system_grade || '-' : '-';
   const iphFormatted = performance?.has_data
     ? `฿${Number(performance.income_per_head || 0).toLocaleString('th-TH', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`
     : '฿0.00';
   const ratioFormatted = performance?.has_data
     ? Number(performance.income_ratio || 0).toFixed(2)
@@ -271,11 +271,10 @@ export default function AppLayout() {
           <div className="relative">
             <button
               onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
-              className={`relative z-50 flex items-center gap-2 border rounded-full py-1 pl-1 pr-3 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer ${
-                isProfileDropdownOpen
+              className={`relative z-50 flex items-center gap-2 border rounded-full py-1 pl-1 pr-3 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer ${isProfileDropdownOpen
                   ? 'bg-gray-100 dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-inner'
                   : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/60'
-              }`}
+                }`}
             >
               {avatarUrl ? (
                 <img
