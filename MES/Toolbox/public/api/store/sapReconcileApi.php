@@ -37,6 +37,7 @@ function sapRecIsAdmin(): bool {
 function handleGetDiff(PDO $pdo): void {
     $type = strtoupper(trim((string)($_GET['type'] ?? 'ALL')));
     $onlyDiff = !empty($_GET['only_diff']) && $_GET['only_diff'] !== '0' && $_GET['only_diff'] !== 'false';
+    $negOnly = !empty($_GET['neg_only']) && $_GET['neg_only'] !== '0' && $_GET['neg_only'] !== 'false';
     $search = trim((string)($_GET['search'] ?? ''));
 
     $sapMeta = $pdo->query(
@@ -51,6 +52,9 @@ function handleGetDiff(PDO $pdo): void {
     }
     if ($onlyDiff) {
         $where[] = "ABS(mes_qty - sap_qty) > 0.001";
+    }
+    if ($negOnly) {
+        $where[] = "mes_qty < 0";
     }
     if ($search !== '') {
         $where[] = "(sap_no LIKE ? OR part_no LIKE ? OR part_description LIKE ?)";

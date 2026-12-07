@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  BarChart3,
   Building2,
+  CheckCircle2,
   Cpu,
   Edit3,
   FileSpreadsheet,
+  KeyRound,
   Link2,
   Lock,
   Plus,
@@ -48,6 +51,21 @@ export default function CostCenterTab() {
   const [periods, setPeriods] = useState([]);
   const [sapWcCount, setSapWcCount] = useState(0);
   const [search, setSearch] = useState('');
+
+  // Period Closing Cockpit & E-Signature State
+  const [cockpitYear, setCockpitYear] = useState(() => String(new Date().getFullYear()));
+  const [cockpitMonth, setCockpitMonth] = useState(() => String(new Date().getMonth() + 1));
+  const [cockpitData, setCockpitData] = useState(null);
+  const [cockpitLoading, setCockpitLoading] = useState(false);
+  const [eSignTarget, setESignTarget] = useState(null);
+  const [eSignPassword, setESignPassword] = useState('');
+  const [eSignNotes, setESignNotes] = useState('');
+
+  // Actual Costing by Cost Center State
+  const [actualStart, setActualStart] = useState(() => `${new Date().toISOString().slice(0, 7)}-01`);
+  const [actualEnd, setActualEnd] = useState(() => new Date().toISOString().slice(0, 10));
+  const [actualData, setActualData] = useState({ rows: [], unassigned: {} });
+  const [actualLoading, setActualLoading] = useState(false);
 
   // Cost Center Modal
   const [ccModalOpen, setCcModalOpen] = useState(false);
@@ -114,6 +132,35 @@ export default function CostCenterTab() {
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);
+
+  const loadPeriodCockpit = useCallback(async () => {
+    setCockpitLoading(true);
+    try {
+      const res = await systemSettingsApi.getPeriodCockpit(Number(cockpitYear), Number(cockpitMonth));
+      if (res?.success) setCockpitData(res.data || null);
+    } catch {
+      // Handled globally
+    } finally {
+      setCockpitLoading(false);
+    }
+  }, [cockpitYear, cockpitMonth]);
+
+  const loadCostCenterActuals = useCallback(async () => {
+    setActualLoading(true);
+    try {
+      const res = await systemSettingsApi.getCostCenterActuals(actualStart, actualEnd);
+      if (res?.success) setActualData(res.data || { rows: [], unassigned: {} });
+    } catch {
+      // Handled globally
+    } finally {
+      setActualLoading(false);
+    }
+  }, [actualStart, actualEnd]);
+
+  useEffect(() => {
+    if (subTab === 'periods') loadPeriodCockpit();
+    if (subTab === 'actual_costing') loadCostCenterActuals();
+  }, [subTab, loadPeriodCockpit, loadCostCenterActuals]);
 
   const filteredWcs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -201,17 +248,68 @@ export default function CostCenterTab() {
   };
 
   const handleChangePeriodStatus = async (period, nextStatus) => {
+    if (nextStatus === 'HARD_CLOSE') {
+      setESignPassword('');
+      setESignNotes('');
+      setESignTarget({ type: 'update', period });
+      return;
+    }
     try {
       const res = await systemSettingsApi.updatePeriodStatus(period.period_id, nextStatus);
       toast.success(res?.message || 'อัปเดตสถานะงวดบัญชีแล้ว');
       loadOverview();
+      loadPeriodCockpit();
     } catch {
       // Handled globally
     }
   };
 
+  const handleConfirmHardClose = async (e) => {
+    e.preventDefault();
+    if (!eSignPassword.trim()) {
+      toast.warning('กรุณากรอกรหัสผ่านสำหรับลงนาม E-Signature');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      let res;
+      if (eSignTarget.type === 'update') {
+        res = await systemSettingsApi.updatePeriodStatus(
+          eSignTarget.period.period_id,
+          'HARD_CLOSE',
+          eSignNotes.trim(),
+          eSignPassword,
+        );
+      } else {
+        res = await systemSettingsApi.saveAccountingPeriod({
+          fiscal_year: Number(periodForm.fiscal_year),
+          fiscal_month: Number(periodForm.fiscal_month),
+          status: 'HARD_CLOSE',
+          notes: eSignNotes.trim() || periodForm.notes.trim(),
+          password: eSignPassword,
+        });
+        setPeriodModalOpen(false);
+      }
+      toast.success(res?.message || 'ปิดงวดบัญชีถาวร (HARD_CLOSE) สำเร็จ');
+      setESignTarget(null);
+      setESignPassword('');
+      loadOverview();
+      loadPeriodCockpit();
+    } catch {
+      // Handled globally
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSavePeriod = async (e) => {
     e.preventDefault();
+    if (periodForm.status === 'HARD_CLOSE') {
+      setESignPassword('');
+      setESignNotes(periodForm.notes.trim());
+      setESignTarget({ type: 'save' });
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await systemSettingsApi.saveAccountingPeriod({
@@ -223,6 +321,7 @@ export default function CostCenterTab() {
       toast.success(res?.message || 'บันทึกงวดบัญชีสำเร็จ');
       setPeriodModalOpen(false);
       loadOverview();
+      loadPeriodCockpit();
     } catch {
       // Handled globally
     } finally {
@@ -255,6 +354,7 @@ export default function CostCenterTab() {
             {[
               { id: 'work_centers', label: `SAP Work Centers (${workCenters.length})`, icon: Cpu },
               { id: 'cost_centers', label: `Cost Centers (${costCenters.length})`, icon: Building2 },
+              { id: 'actual_costing', label: 'Actual Costing (CO)', icon: BarChart3 },
               { id: 'periods', label: `ปิดงวดบัญชี (${periods.length})`, icon: Lock },
               { id: 'bulk_excel', label: 'นำเข้า/ส่งออก Excel (.xlsx)', icon: FileSpreadsheet },
             ].map((t) => {
@@ -502,9 +602,152 @@ export default function CostCenterTab() {
           </div>
         )}
 
-        {/* Sub-tab 3: Accounting Period Lock */}
+        {/* Sub-tab 3: Actual Costing & Variance (CO) */}
+        {subTab === 'actual_costing' && (
+          <div className="mt-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-bold text-slate-600 dark:text-slate-300">ช่วงวันที่:</span>
+                <input
+                  type="date"
+                  value={actualStart}
+                  onChange={(e) => setActualStart(e.target.value)}
+                  className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+                <span>ถึง</span>
+                <input
+                  type="date"
+                  value={actualEnd}
+                  onChange={(e) => setActualEnd(e.target.value)}
+                  className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={loadCostCenterActuals}
+                disabled={actualLoading}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${actualLoading ? 'animate-spin' : ''}`} /> โหลดต้นทุนจริง
+              </button>
+            </div>
+
+            {/* Unassigned Master Data Alert */}
+            {(Number(actualData.unassigned?.unassigned_utility_val || 0) > 0 ||
+              Number(actualData.unassigned?.unassigned_pe_parts_val || 0) > 0 ||
+              Number(actualData.unassigned?.unassigned_fg_std_val || 0) > 0) && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                <div className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                  พบรายการที่ยังไม่ผูก Cost Center (Unassigned):
+                </div>
+                <div className="mt-1 flex flex-wrap gap-4 font-mono">
+                  <span>FG ผลิต: ฿{Number(actualData.unassigned?.unassigned_fg_std_val || 0).toLocaleString()}</span>
+                  <span>วัตถุดิบ 261: ฿{Number(actualData.unassigned?.unassigned_rm_val || 0).toLocaleString()}</span>
+                  <span>ไฟ/แก๊ส MQTT: ฿{Number(actualData.unassigned?.unassigned_utility_val || 0).toLocaleString()}</span>
+                  <span>อะไหล่ PE: ฿{Number(actualData.unassigned?.unassigned_pe_parts_val || 0).toLocaleString()}</span>
+                </div>
+              </div>
+            )}
+
+            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  <tr>
+                    <th className="px-3 py-2.5">Cost Center</th>
+                    <th className="px-3 py-2.5">ชื่อศูนย์ต้นทุน</th>
+                    <th className="px-3 py-2.5 text-right">ยอด FG (ชิ้น)</th>
+                    <th className="px-3 py-2.5 text-right">Std Earned (฿)</th>
+                    <th className="px-3 py-2.5 text-right">Actual RM 261 (฿)</th>
+                    <th className="px-3 py-2.5 text-right">ไฟ/แก๊ส MQTT (฿)</th>
+                    <th className="px-3 py-2.5 text-right">อะไหล่ PE (฿)</th>
+                    <th className="px-3 py-2.5 text-right">รวม Tracked Actual (฿)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {actualLoading ? (
+                    <tr><td colSpan={8} className="py-8 text-center text-slate-400">กำลังคำนวณต้นทุนตาม Cost Center...</td></tr>
+                  ) : (actualData.rows || []).length === 0 ? (
+                    <tr><td colSpan={8} className="py-8 text-center text-slate-400">ไม่พบข้อมูล Cost Center</td></tr>
+                  ) : (
+                    (actualData.rows || []).map((r) => (
+                      <tr key={r.cost_center_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <td className="px-3 py-2.5 font-mono font-bold text-blue-700 dark:text-blue-300">{r.cost_center_code}</td>
+                        <td className="px-3 py-2.5 font-medium">{r.cost_center_name}</td>
+                        <td className="px-3 py-2.5 text-right font-mono">{Number(r.fg_qty || 0).toLocaleString()}</td>
+                        <td className="px-3 py-2.5 text-right font-mono text-emerald-700 dark:text-emerald-400">{Number(r.std_total_val || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+                        <td className="px-3 py-2.5 text-right font-mono">{Number(r.actual_rm_val || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+                        <td className="px-3 py-2.5 text-right font-mono text-amber-700 dark:text-amber-400">{Number(r.actual_utility_val || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+                        <td className="px-3 py-2.5 text-right font-mono text-rose-700 dark:text-rose-400">{Number(r.actual_pe_parts_val || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+                        <td className="px-3 py-2.5 text-right font-mono font-bold">{Number(r.actual_direct_tracked_val || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Sub-tab 4: Accounting Period Lock & Closing Cockpit */}
         {subTab === 'periods' && (
-          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="mt-4 space-y-3">
+            {/* OB52 Pre-check Cockpit */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-blue-600" />
+                  Pre-Close Readiness Cockpit (ตรวจความพร้อมก่อนปิดงวดบัญชี OB52)
+                </div>
+                <div className="flex items-center gap-2 text-xs">
+                  <select
+                    value={cockpitMonth}
+                    onChange={(e) => setCockpitMonth(e.target.value)}
+                    className="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    {THAI_MONTHS.map((label, idx) => (
+                      <option key={label} value={idx + 1}>{label}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    value={cockpitYear}
+                    onChange={(e) => setCockpitYear(e.target.value)}
+                    className="h-8 w-20 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                  <button
+                    type="button"
+                    onClick={loadPeriodCockpit}
+                    disabled={cockpitLoading}
+                    className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${cockpitLoading ? 'animate-spin' : ''}`} />
+                  </button>
+                </div>
+              </div>
+              {cockpitData && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                  <div className={`rounded-lg border p-2.5 ${cockpitData.open_cogi_month === 0 ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30' : 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/30'}`}>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">COGI ค้างเดือนนี้</div>
+                    <div className="text-base font-black">{Number(cockpitData.open_cogi_month || 0).toLocaleString()}</div>
+                  </div>
+                  <div className={`rounded-lg border p-2.5 ${cockpitData.negative_stock_count === 0 ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30' : 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/30'}`}>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">สต็อกติดลบทั้งคลัง</div>
+                    <div className="text-base font-black">{Number(cockpitData.negative_stock_count || 0).toLocaleString()}</div>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">Production Jobs ค้าง</div>
+                    <div className="text-base font-black">{Number(cockpitData.open_jobs_count || 0).toLocaleString()}</div>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">วันที่ผลิตยังไม่ล็อก P&amp;L</div>
+                    <div className="text-base font-black">{Number(cockpitData.unlocked_pl_days || 0).toLocaleString()} วัน</div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 <tr>
@@ -567,6 +810,7 @@ export default function CostCenterTab() {
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
         )}
 
@@ -740,6 +984,50 @@ export default function CostCenterTab() {
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setPeriodModalOpen(false)} className="min-h-[40px] rounded-xl border border-slate-300 px-4 text-xs font-bold">ยกเลิก</button>
                 <button type="submit" disabled={submitting} className="min-h-[40px] rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">บันทึกงวดบัญชี</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* E-Signature Modal for HARD_CLOSE */}
+      {eSignTarget && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+              <h3 className="text-base font-bold text-rose-700 dark:text-rose-400 flex items-center gap-2">
+                <KeyRound className="h-4 w-4" /> ลงนาม E-Signature เพื่อปิดงวดถาวร (HARD_CLOSE)
+              </h3>
+              <button type="button" onClick={() => setESignTarget(null)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><X className="h-4 w-4" /></button>
+            </div>
+            <form onSubmit={handleConfirmHardClose} className="space-y-3 text-xs">
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 p-3 text-rose-800 dark:text-rose-200">
+                การตั้งค่า <strong>HARD_CLOSE</strong> จะบล็อกการบันทึกผลิต, Reversal, Reprocess COGI และปรับยอดทั้งหมดในงวดดังกล่าวทันที
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold">หมายเหตุการปิดงวด</label>
+                <input
+                  value={eSignNotes}
+                  onChange={(e) => setESignNotes(e.target.value)}
+                  placeholder="เช่น ปิดงวดประจำเดือนเรียบร้อย..."
+                  className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold">รหัสผ่านผู้ใช้งานปัจจุบัน (E-Signature) *</label>
+                <input
+                  type="password"
+                  required
+                  value={eSignPassword}
+                  onChange={(e) => setESignPassword(e.target.value)}
+                  placeholder="กรอกรหัสผ่านเพื่อยืนยันตัวตน..."
+                  className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setESignTarget(null)} className="min-h-[40px] rounded-xl border border-slate-300 dark:border-slate-700 px-4 text-xs font-bold cursor-pointer">ยกเลิก</button>
+                <button type="submit" disabled={submitting} className="min-h-[40px] rounded-xl bg-rose-600 px-5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer">
+                  {submitting ? 'กำลังยืนยัน...' : 'ลงนามปิดงวด HARD_CLOSE'}
+                </button>
               </div>
             </form>
           </div>

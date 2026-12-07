@@ -199,12 +199,31 @@ export const systemSettingsApi = {
     return apiPost('api/systemSettings/costCenterManage.php', { action: 'save_accounting_period', ...payload });
   },
 
-  updatePeriodStatus: async (periodId, status, notes = '') => {
+  updatePeriodStatus: async (periodId, status, notes = '', password = '') => {
     return apiPost('api/systemSettings/costCenterManage.php', {
       action: 'update_period_status',
       period_id: periodId,
       status,
       notes,
+      password,
+    });
+  },
+
+  getPeriodCockpit: async (fiscalYear, fiscalMonth) => {
+    return apiGet('api/systemSettings/costCenterManage.php', {
+      action: 'get_period_cockpit',
+      fiscal_year: fiscalYear,
+      fiscal_month: fiscalMonth,
+      _t: Date.now(),
+    });
+  },
+
+  getCostCenterActuals: async (startDate, endDate) => {
+    return apiGet('api/systemSettings/costCenterManage.php', {
+      action: 'get_cost_center_actuals',
+      start_date: startDate,
+      end_date: endDate,
+      _t: Date.now(),
     });
   },
 

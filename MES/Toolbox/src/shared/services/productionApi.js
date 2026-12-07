@@ -207,9 +207,12 @@ export const productionApi = {
   syncSapOrders: (limit = 700) =>
     apiPost(JOB_URL, { action: 'sync_sap_orders', limit }),
 
-  // --- Phase 2: COGI Queue (Backflush Error Queue) ---
+  // --- Phase 2/3: COGI Queue (Backflush Error Queue) ---
   getCogiQueue: (params = {}) =>
     apiGet(COGI_URL, { action: 'list', ...params }),
+
+  getCogiSkuSummary: (params = {}) =>
+    apiGet(COGI_URL, { action: 'sku_summary', ...params }),
 
   reprocessCogi: (cogiId, overrideLocationId = null, note = '') =>
     apiPost(COGI_URL, {
@@ -222,8 +225,14 @@ export const productionApi = {
   batchReprocessCogi: (cogiIds) =>
     apiPost(COGI_URL, { action: 'batch_reprocess', cogi_ids: cogiIds }),
 
+  batchReprocessReadyCogi: (params = {}) =>
+    apiPost(COGI_URL, { action: 'batch_reprocess_ready', ...params }),
+
   cancelCogi: (cogiId, reason) =>
     apiPost(COGI_URL, { action: 'cancel', cogi_id: cogiId, reason }),
+
+  batchCancelCogi: (payload) =>
+    apiPost(COGI_URL, { action: 'batch_cancel', ...payload }),
 
   getMesConfig: () => apiGet(COGI_URL, { action: 'get_config' }),
 

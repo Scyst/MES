@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { apiGet, apiPost } from '../../../shared/services/apiClient';
+import { useConfirm, useToast } from '../../../shared/contexts/FeedbackContext';
 
 const parseMb52Sheet = (rows) => {
   const mapped = [];
@@ -33,11 +34,14 @@ const parseMb52Sheet = (rows) => {
 };
 
 export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
+  const confirmDialog = useConfirm();
+  const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
   const [applying, setApplying] = useState(false);
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [onlyDiff, setOnlyDiff] = useState(true);
+  const [negOnly, setNegOnly] = useState(false);
   const [search, setSearch] = useState('');
   const [sapMeta, setSapMeta] = useState({ row_cnt: 0, last_sync: null });
   const [summary, setSummary] = useState({});
@@ -52,6 +56,7 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
         action: 'get_diff',
         type: typeFilter,
         only_diff: onlyDiff ? '1' : '0',
+        neg_only: negOnly ? '1' : '0',
         search,
       });
       if (res?.success) {
@@ -65,7 +70,7 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
     } finally {
       setLoading(false);
     }
-  }, [typeFilter, onlyDiff, search]);
+  }, [typeFilter, onlyDiff, negOnly, search]);
 
   useEffect(() => {
     if (isOpen) fetchDiff();
@@ -115,11 +120,24 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
     });
   };
 
-  const handleApplyCutoff = async () => {
-    if (selected.size === 0) return;
-    if (!window.confirm(`ยืนยันปรับยอด MES ของรายการที่เลือกจำนวน ${selected.size} รายการ ให้ตรงกับยอด SAP (บันทึก ADJUSTMENT ในประวัติทั้งหมด)?`)) {
+  const selectableRows = rows.filter((r) => Boolean(r.item_id) && Number(sapMeta.row_cnt || 0) > 0);
+  const toggleSelectAllTop = () => {
+    if (selected.size > 0) {
+      setSelected(new Set());
       return;
     }
+    setSelected(new Set(selectableRows.slice(0, 200).map((r) => r.sap_no)));
+  };
+
+  const handleApplyCutoff = async () => {
+    if (selected.size === 0) return;
+    const ok = await confirmDialog({
+      title: 'ยืนยันปรับยอด Cut-off (MES ↔ SAP)',
+      message: `ยืนยันปรับยอด MES ของรายการที่เลือกจำนวน ${selected.size} รายการ ให้ตรงกับยอด SAP (บันทึก ADJUSTMENT ในประวัติทั้งหมด)?`,
+      confirmLabel: 'ยืนยันปรับยอด',
+      variant: 'danger',
+    });
+    if (!ok) return;
     setApplying(true);
     setBanner('');
     try {
@@ -128,6 +146,7 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
         sap_nos: Array.from(selected),
       });
       if (res?.success) {
+        toast.success(res.message || 'ปรับยอด Cut-off เรียบร้อย');
         setBanner(res.message || 'ปรับยอด Cut-off เรียบร้อย');
         fetchDiff();
         if (onReconciled) onReconciled();
@@ -246,6 +265,11 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
             <span>เฉพาะรายการที่มีผลต่าง</span>
           </label>
 
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 cursor-pointer">
+            <input type="checkbox" checked={negOnly} onChange={(e) => setNegOnly(e.target.checked)} />
+            <span>เฉพาะสต็อกติดลบ (&lt; 0)</span>
+          </label>
+
           <label className="flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">
             <Upload className="w-3.5 h-3.5" />
             <span>{importing ? 'กำลังนำเข้า...' : 'นำเข้า SAP MB52 (.xlsx/.csv)'}</span>
@@ -286,7 +310,15 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 sticky top-0 z-10 border-b border-slate-200 dark:border-slate-700">
               <tr>
-                <th className="py-2 px-3 w-8 text-center">เลือก</th>
+                <th className="py-2 px-3 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={selectableRows.length > 0 && selected.size === Math.min(selectableRows.length, 200)}
+                    onChange={toggleSelectAllTop}
+                    disabled={selectableRows.length === 0}
+                    title="เลือกทั้งหมด (สูงสุด 200 รายการต่อครั้ง)"
+                  />
+                </th>
                 <th className="py-2 px-3">SAP No / Part No</th>
                 <th className="py-2 px-3">รายละเอียด</th>
                 <th className="py-2 px-2">ประเภท</th>

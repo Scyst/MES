@@ -102,6 +102,14 @@ try {
             handleUpdatePeriodStatus($pdo, $input, $userId);
             break;
 
+        case 'get_period_cockpit':
+            handleGetPeriodCockpit($pdo, $input);
+            break;
+
+        case 'get_cost_center_actuals':
+            handleGetCostCenterActuals($pdo, $input);
+            break;
+
         // Phase 2 (P2-06): 2 Independent Bulk Master Data Export/Import Sets (.xlsx)
         case 'export_machine_mapping':
             handleExportMachineMapping($pdo);
@@ -405,17 +413,35 @@ function handleUnmapMachine(PDO $pdo, array $input): void {
     ccJsonSuccess(['work_center_id' => $wcId, 'machine_id' => $machineId], 'ยกเลิกการผูกเครื่องจักรแล้ว');
 }
 
+function verifyClosingESignature(PDO $pdo, int $userId, string $password, string $targetLabel): void {
+    $pwd = trim($password);
+    if ($pwd === '') {
+        throw new InvalidArgumentException('กรุณากรอกรหัสผ่านเพื่อลงนามอิเล็กทรอนิกส์ (E-Signature) สำหรับปิดงวดถาวร HARD_CLOSE');
+    }
+    $stmt = $pdo->prepare('SELECT password, is_active FROM dbo.' . USERS_TABLE . ' WITH (NOLOCK) WHERE id = ?');
+    $stmt->execute([$userId]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$row || (int)($row['is_active'] ?? 1) !== 1 || !password_verify($pwd, (string)$row['password'])) {
+        writeLog($pdo, 'E_SIGN_FAILED', 'COST_CENTER_API', $targetLabel, null, ['action' => 'HARD_CLOSE'], 'Failed E-Signature verification on Accounting Period HARD_CLOSE');
+        ccJsonError('รหัสผ่านลงนามอิเล็กทรอนิกส์ (E-Signature) ไม่ถูกต้อง', 403);
+    }
+}
+
 function handleSaveAccountingPeriod(PDO $pdo, array $input, int $userId): void {
     $year = (int)($input['fiscal_year'] ?? date('Y'));
     $month = (int)($input['fiscal_month'] ?? date('n'));
     $status = strtoupper(trim((string)($input['status'] ?? 'OPEN')));
     $notes = trim((string)($input['notes'] ?? ''));
+    $password = (string)($input['password'] ?? '');
 
     if ($year < 2020 || $year > 2099 || $month < 1 || $month > 12) {
         throw new InvalidArgumentException('ปีหรือเดือนของงวดบัญชีไม่ถูกต้อง');
     }
     if (!in_array($status, ['OPEN', 'SOFT_CLOSE', 'HARD_CLOSE'], true)) {
         throw new InvalidArgumentException('สถานะงวดบัญชีต้องเป็น OPEN, SOFT_CLOSE หรือ HARD_CLOSE');
+    }
+    if ($status === 'HARD_CLOSE') {
+        verifyClosingESignature($pdo, $userId, $password, "{$year}-{$month}");
     }
 
     $startDate = sprintf('%04d-%02d-01', $year, $month);
@@ -440,7 +466,7 @@ function handleSaveAccountingPeriod(PDO $pdo, array $input, int $userId): void {
             $startDate, $endDate, $status, $status, $userId, $status, $notes !== '' ? $notes : null,
         ]);
 
-        writeLog($pdo, 'SAVE_ACCOUNTING_PERIOD', 'COST_CENTER_API', "{$year}-{$month}", null, ['status' => $status, 'notes' => $notes], "Set accounting period {$year}-{$month} to {$status}");
+        writeLog($pdo, 'SAVE_ACCOUNTING_PERIOD', 'COST_CENTER_API', "{$year}-{$month}", null, ['status' => $status, 'notes' => $notes, 'e_signed' => $status === 'HARD_CLOSE'], "Set accounting period {$year}-{$month} to {$status}");
         $pdo->commit();
         ccJsonSuccess(['fiscal_year' => $year, 'fiscal_month' => $month, 'status' => $status], "บันทึกงวดบัญชี {$month}/{$year} ({$status}) เรียบร้อยแล้ว");
     } catch (Throwable $e) {
@@ -453,9 +479,13 @@ function handleUpdatePeriodStatus(PDO $pdo, array $input, int $userId): void {
     $periodId = (int)($input['period_id'] ?? 0);
     $status = strtoupper(trim((string)($input['status'] ?? '')));
     $notes = trim((string)($input['notes'] ?? ''));
+    $password = (string)($input['password'] ?? '');
 
     if ($periodId <= 0 || !in_array($status, ['OPEN', 'SOFT_CLOSE', 'HARD_CLOSE'], true)) {
         throw new InvalidArgumentException('ข้อมูล Period ID หรือสถานะไม่ถูกต้อง');
+    }
+    if ($status === 'HARD_CLOSE') {
+        verifyClosingESignature($pdo, $userId, $password, "period:{$periodId}");
     }
 
     $pdo->beginTransaction();
@@ -477,13 +507,179 @@ function handleUpdatePeriodStatus(PDO $pdo, array $input, int $userId): void {
             WHERE period_id = ?
         ")->execute([$status, $notes, $notes, $status, $userId, $status, $periodId]);
 
-        writeLog($pdo, 'UPDATE_PERIOD_STATUS', 'COST_CENTER_API', (string)$periodId, $old, ['status' => $status, 'notes' => $notes], "Changed period {$old['fiscal_month']}/{$old['fiscal_year']} to {$status}");
+        writeLog($pdo, 'UPDATE_PERIOD_STATUS', 'COST_CENTER_API', (string)$periodId, $old, ['status' => $status, 'notes' => $notes, 'e_signed' => $status === 'HARD_CLOSE'], "Changed period {$old['fiscal_month']}/{$old['fiscal_year']} to {$status}");
         $pdo->commit();
         ccJsonSuccess(['period_id' => $periodId, 'status' => $status], "เปลี่ยนสถานะงวดบัญชี {$old['fiscal_month']}/{$old['fiscal_year']} เป็น {$status} สำเร็จ");
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
+}
+
+/** Period Closing Pre-Check Cockpit (OB52 / MMPV Readiness Gates). */
+function handleGetPeriodCockpit(PDO $pdo, array $input): void {
+    $year = (int)($input['fiscal_year'] ?? date('Y'));
+    $month = (int)($input['fiscal_month'] ?? date('n'));
+    if ($year < 2020 || $year > 2099 || $month < 1 || $month > 12) {
+        throw new InvalidArgumentException('ปีหรือเดือนงวดบัญชีไม่ถูกต้อง');
+    }
+    $startDate = sprintf('%04d-%02d-01', $year, $month);
+    $endDate = date('Y-m-t', strtotime($startDate));
+
+    $cogiStmt = $pdo->prepare("
+        SELECT
+            SUM(CASE WHEN status = 'OPEN' THEN 1 ELSE 0 END) AS open_cogi_total,
+            SUM(CASE WHEN status = 'OPEN' AND CAST(created_at AS DATE) BETWEEN ? AND ? THEN 1 ELSE 0 END) AS open_cogi_month
+        FROM dbo.MES_BACKFLUSH_ERROR_QUEUE WITH (NOLOCK)
+    ");
+    $cogiStmt->execute([$startDate, $endDate]);
+    $cogi = $cogiStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+    $negStock = (int)$pdo->query("SELECT COUNT(*) FROM dbo.INVENTORY_ONHAND WITH (NOLOCK) WHERE quantity < 0")->fetchColumn();
+    $openJobs = (int)$pdo->query("SELECT COUNT(*) FROM dbo.PRODUCTION_JOBS WITH (NOLOCK) WHERE status IN ('RUNNING', 'PAUSED', 'QUEUED')")->fetchColumn();
+
+    $unlockedStmt = $pdo->prepare("
+        SELECT COUNT(DISTINCT st.ProductionDate)
+        FROM dbo.STOCK_TRANSACTIONS st WITH (NOLOCK)
+        LEFT JOIN dbo.DAILY_PL_STATUS ps WITH (NOLOCK) ON ps.entry_date = st.ProductionDate AND ps.section_name = 'ALL'
+        WHERE st.transaction_type = 'PRODUCTION_FG'
+          AND ISNULL(st.is_reversed, 0) = 0
+          AND st.ProductionDate BETWEEN ? AND ?
+          AND ISNULL(ps.is_locked, 0) = 0
+    ");
+    $unlockedStmt->execute([$startDate, $endDate]);
+    $unlockedDays = (int)$unlockedStmt->fetchColumn();
+
+    $openCogiMonth = (int)($cogi['open_cogi_month'] ?? 0);
+    $openCogiTotal = (int)($cogi['open_cogi_total'] ?? 0);
+
+    ccJsonSuccess([
+        'fiscal_year' => $year,
+        'fiscal_month' => $month,
+        'period_start_date' => $startDate,
+        'period_end_date' => $endDate,
+        'open_cogi_month' => $openCogiMonth,
+        'open_cogi_total' => $openCogiTotal,
+        'negative_stock_count' => $negStock,
+        'open_jobs_count' => $openJobs,
+        'unlocked_pl_days' => $unlockedDays,
+        'ready_for_hard_close' => ($openCogiMonth === 0 && $negStock === 0),
+    ], 'Loaded Period Closing Pre-check Cockpit');
+}
+
+/** Actual Costing & Variance Cockpit grouped by Cost Center (Standard vs Consumption + Utility + PE Parts). */
+function handleGetCostCenterActuals(PDO $pdo, array $input): void {
+    $defaultStart = date('Y-m-01');
+    $defaultEnd = date('Y-m-d');
+    $startDate = trim((string)($input['start_date'] ?? $defaultStart));
+    $endDate = trim((string)($input['end_date'] ?? $defaultEnd));
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) $startDate = $defaultStart;
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate)) $endDate = $defaultEnd;
+
+    $sql = "
+        WITH FG_BY_CC AS (
+            SELECT
+                ISNULL(NULLIF(LTRIM(RTRIM(st.cost_center_code)), ''), 'UNASSIGNED') AS cc_code,
+                SUM(st.quantity) AS fg_qty,
+                SUM(st.quantity * ISNULL(st.std_cost_mat_snapshot, 0)) AS std_mat_val,
+                SUM(st.quantity * ISNULL(st.std_cost_dl_snapshot, 0)) AS std_dl_val,
+                SUM(st.quantity * ISNULL(st.std_cost_oh_snapshot, 0)) AS std_oh_val,
+                SUM(st.quantity * (ISNULL(st.std_cost_mat_snapshot, 0) + ISNULL(st.std_cost_dl_snapshot, 0) + ISNULL(st.std_cost_oh_snapshot, 0))) AS std_total_val
+            FROM dbo.STOCK_TRANSACTIONS st WITH (NOLOCK)
+            WHERE st.transaction_type = 'PRODUCTION_FG'
+              AND ISNULL(st.is_reversed, 0) = 0
+              AND st.ProductionDate BETWEEN ? AND ?
+            GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(st.cost_center_code)), ''), 'UNASSIGNED')
+        ),
+        RM_BY_CC AS (
+            SELECT
+                ISNULL(NULLIF(LTRIM(RTRIM(st.cost_center_code)), ''), 'UNASSIGNED') AS cc_code,
+                SUM(ABS(st.quantity) * COALESCE(NULLIF(st.std_cost_mat_snapshot, 0), NULLIF(i.Cost_RM, 0), 0)) AS actual_rm_val
+            FROM dbo.STOCK_TRANSACTIONS st WITH (NOLOCK)
+            LEFT JOIN dbo.ITEMS i WITH (NOLOCK) ON st.parameter_id = i.item_id
+            WHERE (st.transaction_type = 'CONSUMPTION' OR st.movement_code = '261')
+              AND ISNULL(st.is_reversed, 0) = 0
+              AND CAST(st.transaction_timestamp AS DATE) BETWEEN ? AND ?
+            GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(st.cost_center_code)), ''), 'UNASSIGNED')
+        ),
+        UTIL_BY_CC AS (
+            SELECT
+                ISNULL(cc.cost_center_code, 'UNASSIGNED') AS cc_code,
+                SUM(s.calculated_cost) AS utility_cost,
+                SUM(s.consumption) AS utility_units
+            FROM dbo.UTILITY_HOURLY_SUMMARY s WITH (NOLOCK)
+            JOIN dbo.UTILITY_METERS m WITH (NOLOCK) ON s.meter_id = m.meter_id
+            LEFT JOIN dbo.COST_CENTERS cc WITH (NOLOCK) ON m.cost_center_id = cc.cost_center_id
+            WHERE s.log_date BETWEEN ? AND ?
+              AND m.is_active = 1
+              AND m.meter_name != 'MDB'
+            GROUP BY ISNULL(cc.cost_center_code, 'UNASSIGNED')
+        ),
+        PE_BY_CC AS (
+            SELECT
+                ISNULL(cc.cost_center_code, 'UNASSIGNED') AS cc_code,
+                SUM(ABS(t.quantity) * ISNULL(i.unit_price, 0)) AS pe_parts_cost
+            FROM dbo.MT_TRANSACTIONS t WITH (NOLOCK)
+            JOIN dbo.MT_ITEMS i WITH (NOLOCK) ON t.item_id = i.item_id
+            LEFT JOIN dbo.MAINTENANCE_REQUESTS mr WITH (NOLOCK) ON t.pe_wo_id = mr.id
+            LEFT JOIN dbo.PE_MACHINES pm WITH (NOLOCK) ON mr.machine_id = pm.machine_id
+            LEFT JOIN dbo.COST_CENTERS cc WITH (NOLOCK) ON pm.cost_center_id = cc.cost_center_id
+            WHERE t.quantity < 0
+              AND CAST(t.created_at AS DATE) BETWEEN ? AND ?
+            GROUP BY ISNULL(cc.cost_center_code, 'UNASSIGNED')
+        )
+        SELECT
+            cc.cost_center_id,
+            cc.cost_center_code,
+            cc.cost_center_name,
+            cc.department,
+            CAST(ISNULL(fg.fg_qty, 0) AS DECIMAL(18,2)) AS fg_qty,
+            CAST(ISNULL(fg.std_mat_val, 0) AS DECIMAL(18,2)) AS std_mat_val,
+            CAST(ISNULL(fg.std_dl_val, 0) AS DECIMAL(18,2)) AS std_dl_val,
+            CAST(ISNULL(fg.std_oh_val, 0) AS DECIMAL(18,2)) AS std_oh_val,
+            CAST(ISNULL(fg.std_total_val, 0) AS DECIMAL(18,2)) AS std_total_val,
+            CAST(ISNULL(rm.actual_rm_val, 0) AS DECIMAL(18,2)) AS actual_rm_val,
+            CAST(ISNULL(ut.utility_cost, 0) AS DECIMAL(18,2)) AS actual_utility_val,
+            CAST(ISNULL(pe.pe_parts_cost, 0) AS DECIMAL(18,2)) AS actual_pe_parts_val,
+            CAST(ISNULL(rm.actual_rm_val, 0) + ISNULL(ut.utility_cost, 0) + ISNULL(pe.pe_parts_cost, 0) AS DECIMAL(18,2)) AS actual_direct_tracked_val
+        FROM dbo.COST_CENTERS cc WITH (NOLOCK)
+        LEFT JOIN FG_BY_CC fg ON cc.cost_center_code = fg.cc_code
+        LEFT JOIN RM_BY_CC rm ON cc.cost_center_code = rm.cc_code
+        LEFT JOIN UTIL_BY_CC ut ON cc.cost_center_code = ut.cc_code
+        LEFT JOIN PE_BY_CC pe ON cc.cost_center_code = pe.cc_code
+        WHERE ISNULL(cc.is_active, 1) = 1
+        ORDER BY cc.cost_center_code ASC
+    ";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$startDate, $endDate, $startDate, $endDate, $startDate, $endDate, $startDate, $endDate]);
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $unStmt = $pdo->prepare("
+        SELECT
+            CAST((SELECT ISNULL(SUM(st.quantity * (ISNULL(st.std_cost_mat_snapshot, 0) + ISNULL(st.std_cost_dl_snapshot, 0) + ISNULL(st.std_cost_oh_snapshot, 0))), 0)
+                  FROM dbo.STOCK_TRANSACTIONS st WITH (NOLOCK)
+                  WHERE st.transaction_type = 'PRODUCTION_FG' AND ISNULL(st.is_reversed, 0) = 0 AND st.ProductionDate BETWEEN ? AND ? AND ISNULL(LTRIM(RTRIM(st.cost_center_code)), '') = '') AS DECIMAL(18,2)) AS unassigned_fg_std_val,
+            CAST((SELECT ISNULL(SUM(ABS(st.quantity) * COALESCE(NULLIF(st.std_cost_mat_snapshot, 0), NULLIF(i.Cost_RM, 0), 0)), 0)
+                  FROM dbo.STOCK_TRANSACTIONS st WITH (NOLOCK) LEFT JOIN dbo.ITEMS i WITH (NOLOCK) ON st.parameter_id = i.item_id
+                  WHERE (st.transaction_type = 'CONSUMPTION' OR st.movement_code = '261') AND ISNULL(st.is_reversed, 0) = 0 AND CAST(st.transaction_timestamp AS DATE) BETWEEN ? AND ? AND ISNULL(LTRIM(RTRIM(st.cost_center_code)), '') = '') AS DECIMAL(18,2)) AS unassigned_rm_val,
+            CAST((SELECT ISNULL(SUM(s.calculated_cost), 0)
+                  FROM dbo.UTILITY_HOURLY_SUMMARY s WITH (NOLOCK) JOIN dbo.UTILITY_METERS m WITH (NOLOCK) ON s.meter_id = m.meter_id
+                  WHERE s.log_date BETWEEN ? AND ? AND m.is_active = 1 AND m.meter_name != 'MDB' AND m.cost_center_id IS NULL) AS DECIMAL(18,2)) AS unassigned_utility_val,
+            CAST((SELECT ISNULL(SUM(ABS(t.quantity) * ISNULL(i.unit_price, 0)), 0)
+                  FROM dbo.MT_TRANSACTIONS t WITH (NOLOCK) JOIN dbo.MT_ITEMS i WITH (NOLOCK) ON t.item_id = i.item_id
+                  LEFT JOIN dbo.MAINTENANCE_REQUESTS mr WITH (NOLOCK) ON t.pe_wo_id = mr.id
+                  LEFT JOIN dbo.PE_MACHINES pm WITH (NOLOCK) ON mr.machine_id = pm.machine_id
+                  WHERE t.quantity < 0 AND CAST(t.created_at AS DATE) BETWEEN ? AND ? AND pm.cost_center_id IS NULL) AS DECIMAL(18,2)) AS unassigned_pe_parts_val
+    ");
+    $unStmt->execute([$startDate, $endDate, $startDate, $endDate, $startDate, $endDate, $startDate, $endDate]);
+    $unassigned = $unStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+    ccJsonSuccess([
+        'start_date' => $startDate,
+        'end_date' => $endDate,
+        'rows' => $rows,
+        'unassigned' => $unassigned,
+    ], 'Loaded Cost Center Actual Costing summary');
 }
 
 // ============================================================================
