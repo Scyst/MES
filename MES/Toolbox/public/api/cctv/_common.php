@@ -96,15 +96,20 @@ function getCctvDownloadsDir(): string {
     if ($envDir !== '') {
         $dir = rtrim($envDir, '/\\');
     } else {
-        $mesLegacyDir = __DIR__ . '/../../../MES/MES/page/cctv_downloader/downloads';
-        $legacyDir = __DIR__ . '/../../../page/cctv_downloader/downloads';
         $toolboxDir = __DIR__ . '/../../uploads/cctv_downloads';
-        if (is_dir($mesLegacyDir)) {
-            $dir = $mesLegacyDir;
-        } elseif (is_dir($legacyDir)) {
-            $dir = $legacyDir;
-        } else {
-            $dir = $toolboxDir;
+        $candidates = [
+            __DIR__ . '/../../../MES/MES/uploads/CCTV',
+            __DIR__ . '/../../../../uploads/CCTV',
+            __DIR__ . '/../../../uploads/CCTV',
+            __DIR__ . '/../../../MES/MES/page/cctv_downloader/downloads',
+            __DIR__ . '/../../../page/cctv_downloader/downloads',
+        ];
+        $dir = $toolboxDir;
+        foreach ($candidates as $candidate) {
+            if (is_dir($candidate)) {
+                $dir = $candidate;
+                break;
+            }
         }
     }
 

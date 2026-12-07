@@ -203,7 +203,7 @@ try {
                     $mp4Name = substr($entry, 0, -12);
                     $info = (string)@file_get_contents($fullPath);
                     if (strpos($info, 'ERROR') !== false) {
-                        $parts = explode('|', $info, 2);
+                        $parts = explode('|', $info, 3);
                         $downloading[] = [
                             'filename' => $mp4Name,
                             'status' => 'error',
