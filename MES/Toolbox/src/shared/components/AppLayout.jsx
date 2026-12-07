@@ -10,6 +10,7 @@ import {
   Clock,
   Calendar as CalendarIcon,
   User,
+  RotateCcw,
 } from 'lucide-react';
 import axios from 'axios';
 
@@ -17,6 +18,7 @@ import { useAuth } from '../contexts/AuthContext';
 import DesktopSidebar from './DesktopSidebar';
 import AccountSettingsModal from './AccountSettingsModal';
 import { getProfileAvatarCandidates } from '../utils/mediaUrl';
+import { getLegacyFallbackUrl } from '../utils/legacyRouteMap';
 
 /**
  * Isolated real-time header clock so ticking every second does not re-render AppLayout or child routes.
@@ -221,6 +223,8 @@ export default function AppLayout() {
     location.search.includes('kiosk=1') ||
     window.location.hash.includes('kiosk=1');
 
+  const legacyFallbackUrl = getLegacyFallbackUrl(location.pathname, location.search);
+
 
   if (isTvMode) {
     return (
@@ -263,8 +267,18 @@ export default function AppLayout() {
           </div>
         </div>
 
-        {/* Right: Live Clock/Date & Profile */}
+        {/* Right: Legacy Fallback, Live Clock/Date & Profile */}
         <div className="flex items-center gap-2">
+          {legacyFallbackUrl && (
+            <a
+              href={legacyFallbackUrl}
+              title="กลับไปเปิดหน้านี้บนระบบเดิม (Legacy)"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors whitespace-nowrap"
+            >
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>กลับหน้าเดิม</span>
+            </a>
+          )}
           <LiveHeaderClock />
 
           {/* Profile Dropdown */}
@@ -427,6 +441,16 @@ export default function AppLayout() {
                   >
                     <Settings size={16} /> <span>ตั้งค่าบัญชีแบบด่วน</span>
                   </button>
+
+                  {legacyFallbackUrl && (
+                    <a
+                      href={legacyFallbackUrl}
+                      onClick={() => setIsProfileDropdownOpen(false)}
+                      className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors border-t border-gray-100 dark:border-gray-700"
+                    >
+                      <RotateCcw size={16} /> <span>กลับไปใช้งานหน้าเดิม (Legacy)</span>
+                    </a>
+                  )}
 
                   <button
                     onClick={handleLogout}

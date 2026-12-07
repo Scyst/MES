@@ -63,70 +63,61 @@ if (!defined('MES_LEGACY_SUNSET_RENDERED')):
         }
         $toolboxTarget = '/iot-toolbox/sandbox-b9/Toolbox' . $mappedRoute;
         $safeTarget = htmlspecialchars($toolboxTarget, ENT_QUOTES, 'UTF-8');
-        $safeRouteLabel = htmlspecialchars($mappedRoute, ENT_QUOTES, 'UTF-8');
 ?>
-<div id="legacySunsetBanner" class="alert alert-warning border border-warning rounded-4 mb-0 py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-lg" style="background: linear-gradient(90deg, #fffbeb 0%, #fef3c7 100%); position: fixed; <?= $legacyBypass ? 'bottom: 14px;' : 'top: 78px;' ?> left: 50%; transform: translateX(-50%); width: min(940px, calc(100vw - 24px)); z-index: 1060;">
-    <div class="d-flex align-items-center gap-2 small">
-        <span class="badge bg-primary text-uppercase">TOOLBOX OS</span>
-        <span class="fw-bold text-dark">หน้านี้ถูกย้ายไปใช้งานบนระบบใหม่ (<?= $safeRouteLabel ?>) แล้ว</span>
-        <?php if (!$legacyBypass): ?>
-        <span id="legacySunsetCountdownWrap" class="text-secondary">
-            • กำลังพาท่านไปอัตโนมัติใน <strong id="legacySunsetSec">4</strong> วินาที...
-        </span>
-        <?php endif; ?>
+<div id="legacySunsetBanner" style="position: fixed; bottom: 14px; left: 14px; z-index: 1055; max-width: min(340px, calc(100vw - 28px));">
+    <div id="legacySunsetCard" class="card border-warning-subtle shadow-lg rounded-4 overflow-hidden <?= $legacyBypass ? 'd-none' : '' ?>" style="background: rgba(255, 251, 235, 0.96); backdrop-filter: blur(8px);">
+        <div class="card-body p-2 px-3 d-flex flex-column gap-2">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary text-uppercase" style="font-size: 0.65rem;">TOOLBOX OS ใหม่</span>
+                    <span class="small fw-semibold text-dark" style="font-size: 0.78rem;">หน้านี้พร้อมใช้งานบนระบบใหม่แล้ว</span>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="<?= $safeTarget ?>" class="btn btn-primary btn-sm fw-bold rounded-pill px-3 flex-grow-1" style="font-size: 0.75rem;">
+                    <i class="fas fa-rocket me-1"></i> เปิดบน TOOLBOX OS
+                </a>
+                <button type="button" id="legacySunsetMinimizeBtn" class="btn btn-outline-secondary btn-sm rounded-pill px-2" style="font-size: 0.72rem;">
+                    ซ่อนไว้ก่อน
+                </button>
+            </div>
+        </div>
     </div>
-    <div class="d-flex align-items-center gap-2">
-        <a href="<?= $safeTarget ?>" class="btn btn-primary btn-sm fw-bold rounded-pill px-3">
-            <i class="fas fa-rocket me-1"></i> ไปที่ TOOLBOX OS ทันที
-        </a>
-        <button type="button" id="legacySunsetStayBtn" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-            ใช้งานหน้าเดิมชั่วคราว
-        </button>
-    </div>
+    <button type="button" id="legacySunsetPill" class="btn btn-sm bg-white text-primary border border-primary-subtle shadow rounded-pill px-3 py-1 fw-bold <?= $legacyBypass ? '' : 'd-none' ?>" style="font-size: 0.75rem; backdrop-filter: blur(8px);" title="เปิดทางลัดไปยัง TOOLBOX OS">
+        <i class="fas fa-rocket me-1"></i> TOOLBOX OS ↗
+    </button>
 </div>
 <script>
 (function() {
-    var targetUrl = <?= json_encode($toolboxTarget) ?>;
-    var bypassKey = 'mes_legacy_bypass_' + <?= json_encode($legacyScriptKey) ?>;
-    var bannerEl = document.getElementById('legacySunsetBanner');
-    var stayBtn = document.getElementById('legacySunsetStayBtn');
-    var wrap = document.getElementById('legacySunsetCountdownWrap');
-    var secEl = document.getElementById('legacySunsetSec');
-    var isBypass = <?= $legacyBypass ? 'true' : 'false' ?> || (sessionStorage.getItem(bypassKey) === '1');
-    var timer = null;
+    var minStorageKey = 'mes_legacy_popup_min';
+    var cardEl = document.getElementById('legacySunsetCard');
+    var pillEl = document.getElementById('legacySunsetPill');
+    var minBtn = document.getElementById('legacySunsetMinimizeBtn');
+    var isStartMinimized = <?= $legacyBypass ? 'true' : 'false' ?> || (sessionStorage.getItem(minStorageKey) === '1');
 
-    function cancelRedirect() {
-        if (timer) {
-            clearInterval(timer);
-            timer = null;
-        }
-        sessionStorage.setItem(bypassKey, '1');
-        if (bannerEl) {
-            bannerEl.style.top = 'auto';
-            bannerEl.style.bottom = '14px';
-        }
-        if (wrap) wrap.textContent = ' • โหมดใช้งานหน้าเดิมชั่วคราว';
-        if (stayBtn) stayBtn.classList.add('d-none');
+    function setMinimized(minimized) {
+        if (cardEl) cardEl.classList.toggle('d-none', minimized);
+        if (pillEl) pillEl.classList.toggle('d-none', !minimized);
+        try {
+            sessionStorage.setItem(minStorageKey, minimized ? '1' : '0');
+        } catch (e) {}
     }
 
-    if (stayBtn) {
-        stayBtn.addEventListener('click', cancelRedirect);
+    if (isStartMinimized) {
+        setMinimized(true);
     }
 
-    if (isBypass) {
-        cancelRedirect();
-        return;
+    if (minBtn) {
+        minBtn.addEventListener('click', function() {
+            setMinimized(true);
+        });
     }
 
-    var remaining = 4;
-    timer = setInterval(function() {
-        remaining -= 1;
-        if (secEl) secEl.textContent = String(Math.max(remaining, 0));
-        if (remaining <= 0) {
-            clearInterval(timer);
-            window.location.replace(targetUrl);
-        }
-    }, 1000);
+    if (pillEl) {
+        pillEl.addEventListener('click', function() {
+            setMinimized(false);
+        });
+    }
 })();
 </script>
 <?php
