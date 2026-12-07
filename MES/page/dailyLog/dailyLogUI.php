@@ -285,5 +285,6 @@ function renderServiceLink($title, $desc, $icon, $url, $requiredPermission, $ico
     <?php include __DIR__ . '/components/morningBriefModal.php'; ?>
 
     <script src="script/dailyLog.js?v=<?php echo filemtime(__DIR__ . '/script/dailyLog.js'); ?>"></script>
+<?php include_once __DIR__ . '/../components/php/legacy_sunset_banner.php'; ?>
 </body>
 </html>

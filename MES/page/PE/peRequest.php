@@ -641,5 +641,6 @@ if ($preselectedCode !== '') {
         const CURRENT_USER = <?php echo json_encode($currentUserForJS); ?>;
     </script>
     <script src="script/peRequest.js?v=<?php echo time(); ?>"></script>
+<?php include_once __DIR__ . '/../components/php/legacy_sunset_banner.php'; ?>
 </body>
 </html>

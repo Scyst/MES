@@ -248,10 +248,10 @@ export default function CostCenterTab() {
   };
 
   const handleChangePeriodStatus = async (period, nextStatus) => {
-    if (nextStatus === 'HARD_CLOSE') {
+    if (nextStatus === 'HARD_CLOSE' || (period.status === 'HARD_CLOSE' && nextStatus !== 'HARD_CLOSE')) {
       setESignPassword('');
       setESignNotes('');
-      setESignTarget({ type: 'update', period });
+      setESignTarget({ type: 'update', period, nextStatus, fromStatus: period.status });
       return;
     }
     try {
@@ -270,13 +270,14 @@ export default function CostCenterTab() {
       toast.warning('กรุณากรอกรหัสผ่านสำหรับลงนาม E-Signature');
       return;
     }
+    const targetStatus = eSignTarget.nextStatus || 'HARD_CLOSE';
     setSubmitting(true);
     try {
       let res;
       if (eSignTarget.type === 'update') {
         res = await systemSettingsApi.updatePeriodStatus(
           eSignTarget.period.period_id,
-          'HARD_CLOSE',
+          targetStatus,
           eSignNotes.trim(),
           eSignPassword,
         );
@@ -284,13 +285,18 @@ export default function CostCenterTab() {
         res = await systemSettingsApi.saveAccountingPeriod({
           fiscal_year: Number(periodForm.fiscal_year),
           fiscal_month: Number(periodForm.fiscal_month),
-          status: 'HARD_CLOSE',
+          status: targetStatus,
           notes: eSignNotes.trim() || periodForm.notes.trim(),
           password: eSignPassword,
         });
         setPeriodModalOpen(false);
       }
-      toast.success(res?.message || 'ปิดงวดบัญชีถาวร (HARD_CLOSE) สำเร็จ');
+      toast.success(
+        res?.message ||
+          (targetStatus === 'HARD_CLOSE'
+            ? 'ปิดงวดบัญชีถาวร (HARD_CLOSE) สำเร็จ'
+            : `ปลดล็อกงวดบัญชีเป็น ${targetStatus} สำเร็จ`),
+      );
       setESignTarget(null);
       setESignPassword('');
       loadOverview();
@@ -304,10 +310,22 @@ export default function CostCenterTab() {
 
   const handleSavePeriod = async (e) => {
     e.preventDefault();
-    if (periodForm.status === 'HARD_CLOSE') {
+    const existingPeriod = periods.find(
+      (p) =>
+        Number(p.fiscal_year) === Number(periodForm.fiscal_year) &&
+        Number(p.fiscal_month) === Number(periodForm.fiscal_month),
+    );
+    if (
+      periodForm.status === 'HARD_CLOSE' ||
+      (existingPeriod?.status === 'HARD_CLOSE' && periodForm.status !== 'HARD_CLOSE')
+    ) {
       setESignPassword('');
       setESignNotes(periodForm.notes.trim());
-      setESignTarget({ type: 'save' });
+      setESignTarget({
+        type: 'save',
+        nextStatus: periodForm.status,
+        fromStatus: existingPeriod?.status || null,
+      });
       return;
     }
     setSubmitting(true);
@@ -989,50 +1007,71 @@ export default function CostCenterTab() {
           </div>
         </div>
       )}
-      {/* E-Signature Modal for HARD_CLOSE */}
-      {eSignTarget && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-              <h3 className="text-base font-bold text-rose-700 dark:text-rose-400 flex items-center gap-2">
-                <KeyRound className="h-4 w-4" /> ลงนาม E-Signature เพื่อปิดงวดถาวร (HARD_CLOSE)
-              </h3>
-              <button type="button" onClick={() => setESignTarget(null)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><X className="h-4 w-4" /></button>
+      {/* E-Signature Modal for HARD_CLOSE Lock / Unlock */}
+      {eSignTarget && (() => {
+        const targetStatus = eSignTarget.nextStatus || 'HARD_CLOSE';
+        const isHardCloseAction = targetStatus === 'HARD_CLOSE';
+        return (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3">
+            <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+                <h3 className="text-base font-bold text-rose-700 dark:text-rose-400 flex items-center gap-2">
+                  <KeyRound className="h-4 w-4" />
+                  {isHardCloseAction
+                    ? 'ลงนาม E-Signature เพื่อปิดงวดถาวร (HARD_CLOSE)'
+                    : `ลงนาม E-Signature เพื่อปลดล็อกงวดบัญชีเป็น ${targetStatus}`}
+                </h3>
+                <button type="button" onClick={() => setESignTarget(null)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><X className="h-4 w-4" /></button>
+              </div>
+              <form onSubmit={handleConfirmHardClose} className="space-y-3 text-xs">
+                <div className="rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 p-3 text-rose-800 dark:text-rose-200">
+                  {isHardCloseAction ? (
+                    <>
+                      การตั้งค่า <strong>HARD_CLOSE</strong> จะบล็อกการบันทึกผลิต, Reversal, Reprocess COGI และปรับยอดทั้งหมดในงวดดังกล่าวทันที
+                    </>
+                  ) : (
+                    <>
+                      งวดบัญชีนี้อยู่ในสถานะ <strong>HARD_CLOSE</strong> การปลดล็อกเป็น <strong>{targetStatus}</strong> ต้องยืนยันตัวตนผู้มีอำนาจและบันทึกลง Audit Trail
+                    </>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold">
+                    {isHardCloseAction ? 'หมายเหตุการปิดงวด' : 'เหตุผลการปลดล็อกงวดบัญชี'}
+                  </label>
+                  <input
+                    value={eSignNotes}
+                    onChange={(e) => setESignNotes(e.target.value)}
+                    placeholder={isHardCloseAction ? 'เช่น ปิดงวดประจำเดือนเรียบร้อย...' : 'เช่น ปลดล็อกเพื่อปรับปรุงรายการบัญชี...'}
+                    className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold">รหัสผ่านผู้ใช้งานปัจจุบัน (E-Signature) *</label>
+                  <input
+                    type="password"
+                    required
+                    value={eSignPassword}
+                    onChange={(e) => setESignPassword(e.target.value)}
+                    placeholder="กรอกรหัสผ่านเพื่อยืนยันตัวตน..."
+                    className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button type="button" onClick={() => setESignTarget(null)} className="min-h-[40px] rounded-xl border border-slate-300 dark:border-slate-700 px-4 text-xs font-bold cursor-pointer">ยกเลิก</button>
+                  <button type="submit" disabled={submitting} className="min-h-[40px] rounded-xl bg-rose-600 px-5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer">
+                    {submitting
+                      ? 'กำลังยืนยัน...'
+                      : isHardCloseAction
+                        ? 'ลงนามปิดงวด HARD_CLOSE'
+                        : `ลงนามปลดล็อกเป็น ${targetStatus}`}
+                  </button>
+                </div>
+              </form>
             </div>
-            <form onSubmit={handleConfirmHardClose} className="space-y-3 text-xs">
-              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 p-3 text-rose-800 dark:text-rose-200">
-                การตั้งค่า <strong>HARD_CLOSE</strong> จะบล็อกการบันทึกผลิต, Reversal, Reprocess COGI และปรับยอดทั้งหมดในงวดดังกล่าวทันที
-              </div>
-              <div>
-                <label className="mb-1 block font-semibold">หมายเหตุการปิดงวด</label>
-                <input
-                  value={eSignNotes}
-                  onChange={(e) => setESignNotes(e.target.value)}
-                  placeholder="เช่น ปิดงวดประจำเดือนเรียบร้อย..."
-                  className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-semibold">รหัสผ่านผู้ใช้งานปัจจุบัน (E-Signature) *</label>
-                <input
-                  type="password"
-                  required
-                  value={eSignPassword}
-                  onChange={(e) => setESignPassword(e.target.value)}
-                  placeholder="กรอกรหัสผ่านเพื่อยืนยันตัวตน..."
-                  className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setESignTarget(null)} className="min-h-[40px] rounded-xl border border-slate-300 dark:border-slate-700 px-4 text-xs font-bold cursor-pointer">ยกเลิก</button>
-                <button type="submit" disabled={submitting} className="min-h-[40px] rounded-xl bg-rose-600 px-5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer">
-                  {submitting ? 'กำลังยืนยัน...' : 'ลงนามปิดงวด HARD_CLOSE'}
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

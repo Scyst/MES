@@ -165,5 +165,6 @@ $targetCode = $_GET['code'] ?? '';
             });
         }
     </script>
+<?php include_once __DIR__ . '/../components/php/legacy_sunset_banner.php'; ?>
 </body>
 </html>

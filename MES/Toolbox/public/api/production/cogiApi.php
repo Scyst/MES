@@ -447,11 +447,25 @@ function handleCancelCogi(PDO $pdo, array $input, int $userId): void {
     if ($reason === '') throw new InvalidArgumentException('กรุณาระบุเหตุผลการยกเลิกรายการ COGI');
 
     $pdo->beginTransaction();
-    $oldStmt = $pdo->prepare("SELECT cogi_id, status, required_qty, component_item_id FROM dbo.MES_BACKFLUSH_ERROR_QUEUE WITH (UPDLOCK, HOLDLOCK) WHERE cogi_id = ?");
+    $oldStmt = $pdo->prepare("SELECT cogi_id, status, required_qty, component_item_id, created_at FROM dbo.MES_BACKFLUSH_ERROR_QUEUE WITH (UPDLOCK, HOLDLOCK) WHERE cogi_id = ?");
     $oldStmt->execute([$cogiId]);
     $old = $oldStmt->fetch(PDO::FETCH_ASSOC);
     if (!$old) throw new InvalidArgumentException('ไม่พบรายการ COGI');
     if ($old['status'] !== 'OPEN') throw new InvalidArgumentException('สามารถยกเลิกได้เฉพาะรายการสถานะ OPEN เท่านั้น');
+
+    if (!empty($old['created_at'])) {
+        $periodStmt = $pdo->prepare("
+            SELECT TOP 1 period_id
+            FROM dbo.ACCOUNTING_PERIODS WITH (NOLOCK)
+            WHERE fiscal_year = YEAR(CAST(? AS DATETIME))
+              AND fiscal_month = MONTH(CAST(? AS DATETIME))
+              AND status = 'HARD_CLOSE'
+        ");
+        $periodStmt->execute([$old['created_at'], $old['created_at']]);
+        if ($periodStmt->fetchColumn()) {
+            throw new InvalidArgumentException('ไม่สามารถยกเลิกรายการ COGI ในงวดบัญชีที่ปิดถาวร (HARD_CLOSE) ได้');
+        }
+    }
 
     $upd = $pdo->prepare("
         UPDATE dbo.MES_BACKFLUSH_ERROR_QUEUE
@@ -487,7 +501,21 @@ function handleBatchCancelCogi(PDO $pdo, array $input, int $userId): void {
         $cleanIds = array_values(array_unique(array_filter(array_map('intval', $rawIds), fn($v) => $v > 0)));
         if (empty($cleanIds)) throw new InvalidArgumentException('ไม่พบ cogi_id ที่ถูกต้อง');
         $ph = implode(',', array_fill(0, count($cleanIds), '?'));
-        $sql = "UPDATE dbo.MES_BACKFLUSH_ERROR_QUEUE SET status = 'CANCELLED', resolved_by_user_id = ?, resolved_at = GETDATE(), resolution_note = ? WHERE status = 'OPEN' AND cogi_id IN ({$ph})";
+        $sql = "
+            UPDATE dbo.MES_BACKFLUSH_ERROR_QUEUE
+            SET status = 'CANCELLED',
+                resolved_by_user_id = ?,
+                resolved_at = GETDATE(),
+                resolution_note = ?
+            WHERE status = 'OPEN'
+              AND cogi_id IN ({$ph})
+              AND NOT EXISTS (
+                  SELECT 1 FROM dbo.ACCOUNTING_PERIODS ap WITH (NOLOCK)
+                  WHERE ap.fiscal_year = YEAR(created_at)
+                    AND ap.fiscal_month = MONTH(created_at)
+                    AND ap.status = 'HARD_CLOSE'
+              )
+        ";
         $stmt = $pdo->prepare($sql);
         $stmt->execute(array_merge([$userId, $note], $cleanIds));
         $affected = $stmt->rowCount();
@@ -500,7 +528,14 @@ function handleBatchCancelCogi(PDO $pdo, array $input, int $userId): void {
                 q.resolution_note = ?
             FROM dbo.MES_BACKFLUSH_ERROR_QUEUE q
             INNER JOIN dbo.STOCK_TRANSACTIONS ptx ON ptx.transaction_id = q.parent_transaction_id
-            WHERE q.status = 'OPEN' AND ISNULL(ptx.is_reversed, 0) = 1
+            WHERE q.status = 'OPEN'
+              AND ISNULL(ptx.is_reversed, 0) = 1
+              AND NOT EXISTS (
+                  SELECT 1 FROM dbo.ACCOUNTING_PERIODS ap WITH (NOLOCK)
+                  WHERE ap.fiscal_year = YEAR(q.created_at)
+                    AND ap.fiscal_month = MONTH(q.created_at)
+                    AND ap.status = 'HARD_CLOSE'
+              )
         ";
         $stmt = $pdo->prepare($sql);
         $stmt->execute([$userId, $note]);
@@ -521,7 +556,15 @@ function handleBatchCancelCogi(PDO $pdo, array $input, int $userId): void {
                 resolved_by_user_id = ?,
                 resolved_at = GETDATE(),
                 resolution_note = ?
-            WHERE status = 'OPEN' AND issue_location_id = ? AND CAST(created_at AS DATE) <= ?
+            WHERE status = 'OPEN'
+              AND issue_location_id = ?
+              AND CAST(created_at AS DATE) <= ?
+              AND NOT EXISTS (
+                  SELECT 1 FROM dbo.ACCOUNTING_PERIODS ap WITH (NOLOCK)
+                  WHERE ap.fiscal_year = YEAR(created_at)
+                    AND ap.fiscal_month = MONTH(created_at)
+                    AND ap.status = 'HARD_CLOSE'
+              )
         ";
         $stmt = $pdo->prepare($sql);
         $stmt->execute([$userId, $note, $locationId, $beforeDate]);

@@ -413,16 +413,16 @@ function handleUnmapMachine(PDO $pdo, array $input): void {
     ccJsonSuccess(['work_center_id' => $wcId, 'machine_id' => $machineId], 'ยกเลิกการผูกเครื่องจักรแล้ว');
 }
 
-function verifyClosingESignature(PDO $pdo, int $userId, string $password, string $targetLabel): void {
+function verifyClosingESignature(PDO $pdo, int $userId, string $password, string $targetLabel, string $actionLabel = 'HARD_CLOSE'): void {
     $pwd = trim($password);
     if ($pwd === '') {
-        throw new InvalidArgumentException('กรุณากรอกรหัสผ่านเพื่อลงนามอิเล็กทรอนิกส์ (E-Signature) สำหรับปิดงวดถาวร HARD_CLOSE');
+        throw new InvalidArgumentException('กรุณากรอกรหัสผ่านเพื่อลงนามอิเล็กทรอนิกส์ (E-Signature) สำหรับการปิดหรือปลดล็อกงวดบัญชี HARD_CLOSE');
     }
     $stmt = $pdo->prepare('SELECT password, is_active FROM dbo.' . USERS_TABLE . ' WITH (NOLOCK) WHERE id = ?');
     $stmt->execute([$userId]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$row || (int)($row['is_active'] ?? 1) !== 1 || !password_verify($pwd, (string)$row['password'])) {
-        writeLog($pdo, 'E_SIGN_FAILED', 'COST_CENTER_API', $targetLabel, null, ['action' => 'HARD_CLOSE'], 'Failed E-Signature verification on Accounting Period HARD_CLOSE');
+        writeLog($pdo, 'E_SIGN_FAILED', 'COST_CENTER_API', $targetLabel, null, ['action' => $actionLabel], "Failed E-Signature verification ({$actionLabel})");
         ccJsonError('รหัสผ่านลงนามอิเล็กทรอนิกส์ (E-Signature) ไม่ถูกต้อง', 403);
     }
 }
@@ -440,8 +440,15 @@ function handleSaveAccountingPeriod(PDO $pdo, array $input, int $userId): void {
     if (!in_array($status, ['OPEN', 'SOFT_CLOSE', 'HARD_CLOSE'], true)) {
         throw new InvalidArgumentException('สถานะงวดบัญชีต้องเป็น OPEN, SOFT_CLOSE หรือ HARD_CLOSE');
     }
-    if ($status === 'HARD_CLOSE') {
-        verifyClosingESignature($pdo, $userId, $password, "{$year}-{$month}");
+
+    $preStmt = $pdo->prepare('SELECT period_id, status FROM dbo.ACCOUNTING_PERIODS WITH (NOLOCK) WHERE fiscal_year = ? AND fiscal_month = ?');
+    $preStmt->execute([$year, $month]);
+    $existing = $preStmt->fetch(PDO::FETCH_ASSOC);
+    $prevStatus = strtoupper((string)($existing['status'] ?? ''));
+    $requiresESign = ($status === 'HARD_CLOSE') || ($prevStatus === 'HARD_CLOSE' && $status !== 'HARD_CLOSE');
+    if ($requiresESign) {
+        $actionLabel = $status === 'HARD_CLOSE' ? 'HARD_CLOSE' : "UNLOCK_HARD_CLOSE:{$status}";
+        verifyClosingESignature($pdo, $userId, $password, "{$year}-{$month}", $actionLabel);
     }
 
     $startDate = sprintf('%04d-%02d-01', $year, $month);
@@ -449,6 +456,16 @@ function handleSaveAccountingPeriod(PDO $pdo, array $input, int $userId): void {
 
     $pdo->beginTransaction();
     try {
+        if (!$requiresESign) {
+            $lockStmt = $pdo->prepare('SELECT status FROM dbo.ACCOUNTING_PERIODS WITH (UPDLOCK) WHERE fiscal_year = ? AND fiscal_month = ?');
+            $lockStmt->execute([$year, $month]);
+            $lockedStatus = strtoupper((string)($lockStmt->fetchColumn() ?: ''));
+            if ($lockedStatus === 'HARD_CLOSE' && $status !== 'HARD_CLOSE') {
+                $pdo->rollBack();
+                throw new InvalidArgumentException('งวดบัญชีนี้ถูกปิดถาวร (HARD_CLOSE) แล้ว กรุณารีเฟรชและลงนาม E-Signature ก่อนปลดล็อก');
+            }
+        }
+
         $pdo->prepare("
             MERGE dbo.ACCOUNTING_PERIODS AS T
             USING (SELECT ? AS fiscal_year, ? AS fiscal_month) AS S
@@ -466,7 +483,7 @@ function handleSaveAccountingPeriod(PDO $pdo, array $input, int $userId): void {
             $startDate, $endDate, $status, $status, $userId, $status, $notes !== '' ? $notes : null,
         ]);
 
-        writeLog($pdo, 'SAVE_ACCOUNTING_PERIOD', 'COST_CENTER_API', "{$year}-{$month}", null, ['status' => $status, 'notes' => $notes, 'e_signed' => $status === 'HARD_CLOSE'], "Set accounting period {$year}-{$month} to {$status}");
+        writeLog($pdo, 'SAVE_ACCOUNTING_PERIOD', 'COST_CENTER_API', "{$year}-{$month}", $existing ?: null, ['status' => $status, 'notes' => $notes, 'e_signed' => $requiresESign], "Set accounting period {$year}-{$month} to {$status}");
         $pdo->commit();
         ccJsonSuccess(['fiscal_year' => $year, 'fiscal_month' => $month, 'status' => $status], "บันทึกงวดบัญชี {$month}/{$year} ({$status}) เรียบร้อยแล้ว");
     } catch (Throwable $e) {
@@ -484,8 +501,19 @@ function handleUpdatePeriodStatus(PDO $pdo, array $input, int $userId): void {
     if ($periodId <= 0 || !in_array($status, ['OPEN', 'SOFT_CLOSE', 'HARD_CLOSE'], true)) {
         throw new InvalidArgumentException('ข้อมูล Period ID หรือสถานะไม่ถูกต้อง');
     }
-    if ($status === 'HARD_CLOSE') {
-        verifyClosingESignature($pdo, $userId, $password, "period:{$periodId}");
+
+    $preStmt = $pdo->prepare('SELECT period_id, status FROM dbo.ACCOUNTING_PERIODS WITH (NOLOCK) WHERE period_id = ?');
+    $preStmt->execute([$periodId]);
+    $preRow = $preStmt->fetch(PDO::FETCH_ASSOC);
+    if (!$preRow) {
+        ccJsonError('ไม่พบงวดบัญชีที่ระบุ', 404);
+    }
+
+    $prevStatus = strtoupper((string)($preRow['status'] ?? ''));
+    $requiresESign = ($status === 'HARD_CLOSE') || ($prevStatus === 'HARD_CLOSE' && $status !== 'HARD_CLOSE');
+    if ($requiresESign) {
+        $actionLabel = $status === 'HARD_CLOSE' ? 'HARD_CLOSE' : "UNLOCK_HARD_CLOSE:{$status}";
+        verifyClosingESignature($pdo, $userId, $password, "period:{$periodId}", $actionLabel);
     }
 
     $pdo->beginTransaction();
@@ -497,6 +525,10 @@ function handleUpdatePeriodStatus(PDO $pdo, array $input, int $userId): void {
             $pdo->rollBack();
             ccJsonError('ไม่พบงวดบัญชีที่ระบุ', 404);
         }
+        if (strtoupper((string)$old['status']) === 'HARD_CLOSE' && $status !== 'HARD_CLOSE' && !$requiresESign) {
+            $pdo->rollBack();
+            throw new InvalidArgumentException('งวดบัญชีนี้ถูกปิดถาวร (HARD_CLOSE) แล้ว กรุณารีเฟรชและลงนาม E-Signature ก่อนปลดล็อก');
+        }
 
         $pdo->prepare("
             UPDATE dbo.ACCOUNTING_PERIODS
@@ -507,7 +539,7 @@ function handleUpdatePeriodStatus(PDO $pdo, array $input, int $userId): void {
             WHERE period_id = ?
         ")->execute([$status, $notes, $notes, $status, $userId, $status, $periodId]);
 
-        writeLog($pdo, 'UPDATE_PERIOD_STATUS', 'COST_CENTER_API', (string)$periodId, $old, ['status' => $status, 'notes' => $notes, 'e_signed' => $status === 'HARD_CLOSE'], "Changed period {$old['fiscal_month']}/{$old['fiscal_year']} to {$status}");
+        writeLog($pdo, 'UPDATE_PERIOD_STATUS', 'COST_CENTER_API', (string)$periodId, $old, ['status' => $status, 'notes' => $notes, 'e_signed' => $requiresESign], "Changed period {$old['fiscal_month']}/{$old['fiscal_year']} to {$status}");
         $pdo->commit();
         ccJsonSuccess(['period_id' => $periodId, 'status' => $status], "เปลี่ยนสถานะงวดบัญชี {$old['fiscal_month']}/{$old['fiscal_year']} เป็น {$status} สำเร็จ");
     } catch (Throwable $e) {
@@ -621,10 +653,10 @@ function handleGetCostCenterActuals(PDO $pdo, array $input): void {
                 SUM(ABS(t.quantity) * ISNULL(i.unit_price, 0)) AS pe_parts_cost
             FROM dbo.MT_TRANSACTIONS t WITH (NOLOCK)
             JOIN dbo.MT_ITEMS i WITH (NOLOCK) ON t.item_id = i.item_id
-            LEFT JOIN dbo.MAINTENANCE_REQUESTS mr WITH (NOLOCK) ON t.pe_wo_id = mr.id
-            LEFT JOIN dbo.PE_MACHINES pm WITH (NOLOCK) ON mr.machine_id = pm.machine_id
+            LEFT JOIN dbo.PE_WORK_ORDERS j WITH (NOLOCK) ON COALESCE(t.pe_wo_id, t.ref_job_id) = j.wo_id
+            LEFT JOIN dbo.PE_MACHINES pm WITH (NOLOCK) ON j.machine_id = pm.machine_id
             LEFT JOIN dbo.COST_CENTERS cc WITH (NOLOCK) ON pm.cost_center_id = cc.cost_center_id
-            WHERE t.quantity < 0
+            WHERE t.transaction_type = 'ISSUE'
               AND CAST(t.created_at AS DATE) BETWEEN ? AND ?
             GROUP BY ISNULL(cc.cost_center_code, 'UNASSIGNED')
         )
@@ -667,9 +699,9 @@ function handleGetCostCenterActuals(PDO $pdo, array $input): void {
                   WHERE s.log_date BETWEEN ? AND ? AND m.is_active = 1 AND m.meter_name != 'MDB' AND m.cost_center_id IS NULL) AS DECIMAL(18,2)) AS unassigned_utility_val,
             CAST((SELECT ISNULL(SUM(ABS(t.quantity) * ISNULL(i.unit_price, 0)), 0)
                   FROM dbo.MT_TRANSACTIONS t WITH (NOLOCK) JOIN dbo.MT_ITEMS i WITH (NOLOCK) ON t.item_id = i.item_id
-                  LEFT JOIN dbo.MAINTENANCE_REQUESTS mr WITH (NOLOCK) ON t.pe_wo_id = mr.id
-                  LEFT JOIN dbo.PE_MACHINES pm WITH (NOLOCK) ON mr.machine_id = pm.machine_id
-                  WHERE t.quantity < 0 AND CAST(t.created_at AS DATE) BETWEEN ? AND ? AND pm.cost_center_id IS NULL) AS DECIMAL(18,2)) AS unassigned_pe_parts_val
+                  LEFT JOIN dbo.PE_WORK_ORDERS j WITH (NOLOCK) ON COALESCE(t.pe_wo_id, t.ref_job_id) = j.wo_id
+                  LEFT JOIN dbo.PE_MACHINES pm WITH (NOLOCK) ON j.machine_id = pm.machine_id
+                  WHERE t.transaction_type = 'ISSUE' AND CAST(t.created_at AS DATE) BETWEEN ? AND ? AND pm.cost_center_id IS NULL) AS DECIMAL(18,2)) AS unassigned_pe_parts_val
     ");
     $unStmt->execute([$startDate, $endDate, $startDate, $endDate, $startDate, $endDate, $startDate, $endDate]);
     $unassigned = $unStmt->fetch(PDO::FETCH_ASSOC) ?: [];

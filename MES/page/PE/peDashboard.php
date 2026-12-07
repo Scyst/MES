@@ -324,6 +324,7 @@ $pageTitle = "PE Enterprise";
 
 <script type="module" src="script/machineTimelineModule.js?v=<?php echo filemtime(__DIR__ . '/script/machineTimelineModule.js'); ?>"></script>
 
+<?php include_once __DIR__ . '/../components/php/legacy_sunset_banner.php'; ?>
 </body>
 </html>
 

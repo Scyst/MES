@@ -293,5 +293,6 @@ $pageTitle = "Technician Portal";
 
     <script type="module" src="script/peApp.js?v=<?php echo time(); ?>"></script>
     <script type="module" src="script/peTechModule.js?v=<?php echo time(); ?>"></script>
+<?php include_once __DIR__ . '/../components/php/legacy_sunset_banner.php'; ?>
 </body>
 </html>
