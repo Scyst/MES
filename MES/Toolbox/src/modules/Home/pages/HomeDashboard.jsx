@@ -17,7 +17,7 @@ import MorningBriefModal from '../components/MorningBriefModal';
 import NotificationMenu from '../components/NotificationMenu';
 import LogModal from '../components/LogModal';
 import { useAuth } from '../../../shared/contexts/AuthContext';
-import { hasCentralWarehouseAccess } from '../../../shared/utils/storeAccess';
+import { hasCentralWarehouseAccess, hasWarehouseViewAccess } from '../../../shared/utils/storeAccess';
 
 const ServiceCard = ({ title, desc, icon: Icon, colorClass, to }) => {
   const isLegacy = to.includes('.php') || to.includes('.html') || to.startsWith('http') || to.startsWith('/iot-toolbox');
@@ -364,7 +364,7 @@ export default function HomeDashboard() {
 
   const warehouseServices = useMemo(() => [
     { title: 'Inbound Hub (SCM-Store)', desc: 'ศูนย์กลางเชื่อมเอกสาร ลูกค้า–SCM–สโตร์', icon: Package, colorClass: 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300', to: '/inbound-hub', checkAccess: hasCentralWarehouseAccess },
-    { title: 'Store & Inventory Hub', desc: 'ศูนย์กลางสต็อกคงคลังและอนุมัติตัดยอด', icon: Store, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/store', checkAccess: hasCentralWarehouseAccess },
+    { title: 'Store & Inventory Hub', desc: 'ศูนย์กลางสต็อกคงคลังและอนุมัติตัดยอด', icon: Store, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/store', checkAccess: hasWarehouseViewAccess },
     { title: 'Visual Cycle Count', desc: 'ตรวจนับสินค้าคลังแบบ Visual Map & Blind Count', icon: Boxes, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/store?tab=cycle-count', checkAccess: hasCentralWarehouseAccess },
     { title: 'Store KDS & PRD Return', desc: 'คิวจ่ายพัสดุสโตร์ เปิด K2 และรับคืนวัตถุดิบ', icon: Warehouse, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/store?tab=kds', checkAccess: hasCentralWarehouseAccess },
     { title: 'RM Receiving', desc: 'รับวัตถุดิบเข้าคลังและพิมพ์แท็ก QR', icon: Package, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/store?tab=receiving', checkAccess: hasCentralWarehouseAccess },

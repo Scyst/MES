@@ -24,7 +24,7 @@ function cctvEnv(string $key, string $default = ''): string {
     if ($val === false || $val === null) {
         return $default;
     }
-    return trim((string)$val);
+    return trim((string)$val, " \t\n\r\0\x0B\"'");
 }
 
 /** Emits standard JSON success response and terminates execution. */
@@ -96,9 +96,16 @@ function getCctvDownloadsDir(): string {
     if ($envDir !== '') {
         $dir = rtrim($envDir, '/\\');
     } else {
+        $mesLegacyDir = __DIR__ . '/../../../MES/MES/page/cctv_downloader/downloads';
         $legacyDir = __DIR__ . '/../../../page/cctv_downloader/downloads';
         $toolboxDir = __DIR__ . '/../../uploads/cctv_downloads';
-        $dir = is_dir($legacyDir) ? $legacyDir : $toolboxDir;
+        if (is_dir($mesLegacyDir)) {
+            $dir = $mesLegacyDir;
+        } elseif (is_dir($legacyDir)) {
+            $dir = $legacyDir;
+        } else {
+            $dir = $toolboxDir;
+        }
     }
 
     if (!is_dir($dir)) {

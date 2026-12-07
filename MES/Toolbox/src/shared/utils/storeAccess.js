@@ -17,3 +17,14 @@ export function hasCentralWarehouseAccess(user) {
   const line = String(user.line || '').toUpperCase().trim();
   return role === 'supervisor' && WAREHOUSE_LINES.includes(line);
 }
+
+/**
+ * Legacy inventoryDashboard.php / stockTransaction.php parity:
+ * Allows any user with `view_warehouse` or `manage_warehouse` permission to view stock onhand and ledger tabs.
+ */
+export function hasWarehouseViewAccess(user) {
+  if (!user) return false;
+  if (hasCentralWarehouseAccess(user)) return true;
+  const perms = Array.isArray(user.permissions) ? user.permissions : [];
+  return perms.includes('view_warehouse') || perms.includes('manage_warehouse');
+}

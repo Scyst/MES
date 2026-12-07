@@ -9,7 +9,7 @@ import {
   CheckCircle2, Award, CalendarDays, Layers, DollarSign
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { hasCentralWarehouseAccess } from '../utils/storeAccess';
+import { hasCentralWarehouseAccess, hasWarehouseViewAccess } from '../utils/storeAccess';
 import { audit5sApi } from '../services/manpowerApi';
 
 const HOME_ITEM = { name: 'หน้าหลัก (TOOLBOX OS)', icon: Home, to: '/' };
@@ -45,7 +45,7 @@ export const MENU_DATA = [
     title: 'WAREHOUSE & LOGISTICS',
     sectionIcon: Warehouse,
     items: [
-      { name: 'Store Management (คลังสินค้า)', icon: Store, to: '/store', checkAccess: hasCentralWarehouseAccess },
+      { name: 'Store Management (คลังสินค้า)', icon: Store, to: '/store', checkAccess: hasWarehouseViewAccess },
       { name: 'Visual Cycle Count (ตรวจนับ)', icon: MapPin, to: '/store?tab=cycle-count', checkAccess: hasCentralWarehouseAccess },
       { name: 'Inbound Hub (SCM-Store)', icon: Inbox, to: '/inbound-hub', checkAccess: hasCentralWarehouseAccess },
       { name: 'Store KDS & Issue (จ่ายพัสดุ)', icon: Warehouse, to: '/store?tab=kds', checkAccess: hasCentralWarehouseAccess },
@@ -121,7 +121,7 @@ export const ISA95_MENU_DATA = [
     title: 'MM · WAREHOUSE & EWM',
     sectionIcon: Warehouse,
     items: [
-      { name: 'Store Management (คลังสินค้า)', icon: Store, to: '/store', checkAccess: hasCentralWarehouseAccess },
+      { name: 'Store Management (คลังสินค้า)', icon: Store, to: '/store', checkAccess: hasWarehouseViewAccess },
       { name: 'Visual Cycle Count (ตรวจนับ)', icon: MapPin, to: '/store?tab=cycle-count', checkAccess: hasCentralWarehouseAccess },
       { name: 'Inbound Hub (SCM-Store)', icon: Inbox, to: '/inbound-hub', checkAccess: hasCentralWarehouseAccess },
       { name: 'Store KDS & Issue (จ่ายพัสดุ)', icon: Warehouse, to: '/store?tab=kds', checkAccess: hasCentralWarehouseAccess },

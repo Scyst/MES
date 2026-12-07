@@ -131,6 +131,13 @@ try {
         'cancel_my_order',
         'get_material_categories',
     ];
+    $warehouseViewActions = [
+        'get_inventory_dashboard',
+        'get_item_details',
+        'get_stock_ledger',
+        'trace_tag',
+        'trace_tag_v2',
+    ];
     $scrapQaActions = ['get_scrap_requests', 'get_scrap_dashboard', 'create_request'];
     $currentRoleLower = strtolower(trim((string)($currentUser['role'] ?? '')));
     $currentLineUpper = strtoupper(trim((string)($currentUser['line'] ?? '')));
@@ -150,9 +157,14 @@ try {
             $hasCentralStoreAccess = true;
         }
     }
+    $hasWarehouseViewAccess = $hasCentralStoreAccess || hasPermission('view_warehouse') || hasPermission('manage_warehouse');
     $isQaOrProdLead = $hasCentralStoreAccess || hasRole(['qa', 'qa_qc', 'qc']);
     if (!in_array($action, $requisitionSelfServiceActions, true)) {
-        if (in_array($action, $scrapQaActions, true)) {
+        if (in_array($action, $warehouseViewActions, true)) {
+            if (!$hasWarehouseViewAccess) {
+                storeRejectJson(403, 'Forbidden: คุณไม่มีสิทธิ์ดูข้อมูลคลังสินค้า (view_warehouse)');
+            }
+        } elseif (in_array($action, $scrapQaActions, true)) {
             if (!$hasCentralStoreAccess && !$isQaOrProdLead) {
                 storeRejectJson(403, 'Forbidden: คุณไม่มีสิทธิ์เข้าถึงข้อมูลของเสียและทดแทน');
             }

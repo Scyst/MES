@@ -316,9 +316,26 @@ try {
             }
 
             $workerScript = __DIR__ . '/background_worker.php';
-            $phpExe = (PHP_OS_FAMILY === 'Windows')
-                ? (is_file(dirname(PHP_BINARY) . '/php-win.exe') ? dirname(PHP_BINARY) . '/php-win.exe' : PHP_BINARY)
-                : PHP_BINARY;
+            if (PHP_OS_FAMILY === 'Windows') {
+                $extPhpDir = dirname((string)ini_get('extension_dir'));
+                $binDir = dirname(PHP_BINARY);
+                $phpCandidates = [
+                    $extPhpDir . '/php-win.exe',
+                    $extPhpDir . '/php.exe',
+                    $binDir . '/php-win.exe',
+                    $binDir . '/php.exe',
+                    PHP_BINARY,
+                ];
+                $phpExe = PHP_BINARY;
+                foreach ($phpCandidates as $candidate) {
+                    if ($candidate !== '' && is_file($candidate)) {
+                        $phpExe = $candidate;
+                        break;
+                    }
+                }
+            } else {
+                $phpExe = PHP_BINARY;
+            }
 
             $results = ['started' => 0, 'queued' => 0, 'errors' => []];
 

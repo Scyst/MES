@@ -20,16 +20,19 @@ const getQtyFontSize = (val) => {
   return 'text-sm';
 };
 
-export default function InventoryDashboardTab({ onNavigateTab }) {
+export default function InventoryDashboardTab({ onNavigateTab, canManageStore = true }) {
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState({});
   const [categories, setCategories] = useState([]);
+  const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Filters (default locationType = 'STORE' to match Legacy Store Inventory Dashboard)
+  // Filters (default locationType = 'STORE' & sort = 'ZERO_LAST' to match Legacy Store Inventory Dashboard)
   const [search, setSearch] = useState('');
   const [locationType, setLocationType] = useState('STORE');
+  const [locationId, setLocationId] = useState('ALL');
   const [materialType, setMaterialType] = useState('ALL');
+  const [sort, setSort] = useState('ZERO_LAST');
   const [hideZero, setHideZero] = useState(false);
   const [page, setPage] = useState(1);
   const [limit] = useState(100);
@@ -47,8 +50,10 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
         limit,
         search,
         locationType,
+        locationId,
         materialType,
-        hideZero
+        hideZero,
+        sort
       });
 
       if (res && res.success) {
@@ -76,13 +81,30 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
     }
   };
 
+  const fetchLocations = async () => {
+    try {
+      const res = await storeApi.getMasterData();
+      if (res && res.success) {
+        setLocations(Array.isArray(res.data?.locations) ? res.data.locations : []);
+      }
+    } catch (err) {
+      console.error('Failed to load warehouse locations:', err);
+    }
+  };
+
   useEffect(() => {
     fetchCategories();
+    fetchLocations();
   }, []);
 
   useEffect(() => {
     fetchData();
-  }, [page, locationType, materialType, hideZero]);
+  }, [page, locationType, locationId, materialType, hideZero, sort]);
+
+  const filteredLocations = locations.filter((l) => {
+    if (locationType === 'ALL') return true;
+    return String(l.location_type || '').toUpperCase() === locationType.toUpperCase();
+  });
 
   const [isExporting, setIsExporting] = useState(false);
 
@@ -247,6 +269,7 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
             value={locationType}
             onChange={(e) => {
               setLocationType(e.target.value);
+              setLocationId('ALL');
               setPage(1);
             }}
             title="เลือกกลุ่มคลังจัดเก็บ"
@@ -258,6 +281,24 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
             <option value="FG">สินค้าสำเร็จรูป (FG)</option>
             <option value="WAREHOUSE">คลัง Warehouse</option>
             <option value="MAINTENANCE">คลังอะไหล่ (PE/MT)</option>
+          </select>
+
+          {/* Specific Location Selector (Matches legacy locationFilter parity) */}
+          <select
+            value={locationId}
+            onChange={(e) => {
+              setLocationId(e.target.value);
+              setPage(1);
+            }}
+            title="เลือกคลังจัดเก็บเฉพาะจุด"
+            className="text-xs h-8 px-2.5 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200 max-w-[180px] flex-shrink-0"
+          >
+            <option value="ALL">ทุกคลังในกลุ่ม (ALL)</option>
+            {filteredLocations.map((loc) => (
+              <option key={loc.location_id} value={String(loc.location_id)}>
+                {loc.location_name}
+              </option>
+            ))}
           </select>
 
           {/* Material Category Selector */}
@@ -281,6 +322,22 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
             })}
           </select>
 
+          {/* Sort Selector (Matches legacy sortFilter parity) */}
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value);
+              setPage(1);
+            }}
+            title="การเรียงลำดับข้อมูล"
+            className="text-xs h-8 px-2.5 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200 flex-shrink-0"
+          >
+            <option value="ZERO_LAST">เรียง: มีของขึ้นก่อน</option>
+            <option value="DEFAULT">เรียง: ติดลบ/0 ขึ้นก่อน</option>
+            <option value="QTY_DESC">เรียง: ยอดมากขึ้นก่อน</option>
+            <option value="ITEM_ASC">เรียง: รหัส A-Z</option>
+          </select>
+
           {/* Hide Zero Qty Toggle */}
           <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer px-2.5 py-1 h-8 rounded-lg bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap flex-shrink-0">
             <input
@@ -295,16 +352,18 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
             <span>ซ่อนยอดศูนย์</span>
           </label>
 
-          {/* Compare MES vs SAP Button */}
-          <button
-            type="button"
-            onClick={() => setIsSapReconcileOpen(true)}
-            title="เทียบยอดสต็อก MES กับ SAP และนำเข้าไฟล์ MB52"
-            className="flex items-center gap-1.5 px-3 py-1 h-8 rounded-lg text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer flex-shrink-0"
-          >
-            <ArrowLeftRight className="w-3.5 h-3.5" />
-            <span>เทียบยอด SAP</span>
-          </button>
+          {/* Compare MES vs SAP Button (Central Store Staff Only) */}
+          {canManageStore && (
+            <button
+              type="button"
+              onClick={() => setIsSapReconcileOpen(true)}
+              title="เทียบยอดสต็อก MES กับ SAP และนำเข้าไฟล์ MB52"
+              className="flex items-center gap-1.5 px-3 py-1 h-8 rounded-lg text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer flex-shrink-0"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>เทียบยอด SAP</span>
+            </button>
+          )}
 
           {/* Export to Excel Button */}
           <button
@@ -628,11 +687,13 @@ export default function InventoryDashboardTab({ onNavigateTab }) {
       />
 
       {/* MES vs SAP Reconciliation Modal */}
-      <SapReconcileModal
-        isOpen={isSapReconcileOpen}
-        onClose={() => setIsSapReconcileOpen(false)}
-        onReconciled={fetchData}
-      />
+      {canManageStore && (
+        <SapReconcileModal
+          isOpen={isSapReconcileOpen}
+          onClose={() => setIsSapReconcileOpen(false)}
+          onReconciled={fetchData}
+        />
+      )}
     </div>
   );
 }

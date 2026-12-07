@@ -28,8 +28,8 @@ if (!is_array($data)) {
 
 require_once __DIR__ . '/../../config.php';
 
-$camUser = trim((string)($_ENV['CCTV_CAM_USER'] ?? $_SERVER['CCTV_CAM_USER'] ?? getenv('CCTV_CAM_USER') ?: ''));
-$camPass = trim((string)($_ENV['CCTV_CAM_PASS'] ?? $_SERVER['CCTV_CAM_PASS'] ?? getenv('CCTV_CAM_PASS') ?: ''));
+$camUser = trim((string)($_ENV['CCTV_CAM_USER'] ?? $_SERVER['CCTV_CAM_USER'] ?? getenv('CCTV_CAM_USER') ?: ''), " \t\n\r\0\x0B\"'");
+$camPass = trim((string)($_ENV['CCTV_CAM_PASS'] ?? $_SERVER['CCTV_CAM_PASS'] ?? getenv('CCTV_CAM_PASS') ?: ''), " \t\n\r\0\x0B\"'");
 
 $markerFile = (string)($data['marker'] ?? '');
 $logFile = (string)($data['log'] ?? '');
