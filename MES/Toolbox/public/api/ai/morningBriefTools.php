@@ -10,6 +10,8 @@ if (!defined('MORNING_BRIEF_AI_ENTRY')) {
     exit;
 }
 
+require_once __DIR__ . '/ragHelper.php';
+
 const AI_TOOL_MAX_RANGE_DAYS = 92;
 const AI_TOOL_MAX_MODEL_ROWS = 15;
 
@@ -1368,8 +1370,65 @@ function getToolDeclarations(): array {
                     'required' => ['query'],
                 ],
             ],
+            [
+                'name' => 'search_factory_knowledge',
+                'description' => 'ค้นหาองค์ความรู้ มาตรฐานโรงงาน และคู่มือวิศวกรรมภายในโรงงาน B9 (RAG Vector Search): ใช้เมื่อผู้ใช้ถามเรื่องขั้นตอนปฏิบัติงาน, ค่ามาตรฐานเคมีบ่อชุบสี PaintChem, เกณฑ์น้ำ DI, การไทเทรต, เตาอบสีฝุ่น, การแก้ปัญหาคุณภาพผิวพ่นสี, หรือมาตรฐาน ISO/ASTM ภายในโรงงาน',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'query' => [
+                            'type' => 'STRING',
+                            'description' => 'คำถามหรือคำค้นหาเชิงเทคนิค/มาตรฐานโรงงาน (ภาษาไทยหรืออังกฤษ)',
+                        ],
+                        'top_k' => [
+                            'type' => 'INTEGER',
+                            'description' => 'จำนวนหัวข้อที่ต้องการดึง (1-6, ค่าเริ่มต้น 3)',
+                        ],
+                    ],
+                    'required' => ['query'],
+                ],
+            ],
         ],
     ]];
+}
+
+/**
+ * Recursively lower-cases schema type strings for Ollama/OpenAI tool definitions.
+ *
+ * @param array<string,mixed> $schema
+ * @return array<string,mixed>
+ */
+function normalizeSchemaTypesLower(array $schema): array {
+    foreach ($schema as $k => $v) {
+        if ($k === 'type' && is_string($v)) {
+            $schema[$k] = strtolower($v);
+        } elseif (is_array($v)) {
+            $schema[$k] = normalizeSchemaTypesLower($v);
+        }
+    }
+    return $schema;
+}
+
+/**
+ * Returns tool declarations formatted for Ollama /api/chat.
+ *
+ * @return array<int,array<string,mixed>>
+ */
+function getOllamaToolDeclarations(): array {
+    $gemini = getToolDeclarations();
+    $decls = $gemini[0]['functionDeclarations'] ?? [];
+    $out = [];
+    foreach ($decls as $fn) {
+        $out[] = [
+            'type' => 'function',
+            'function' => [
+                'name' => $fn['name'],
+                'description' => $fn['description'],
+                'parameters' => normalizeSchemaTypesLower($fn['parameters'] ?? ['type' => 'object', 'properties' => []]),
+            ],
+        ];
+    }
+    return $out;
 }
 
 /**
@@ -1445,6 +1504,13 @@ function executeTool(string $toolName, array $arguments, ?string $team, array &$
             $category = (string)($arguments['category'] ?? 'GENERAL');
             $scopeLog[] = "ท่องเน็ต: " . mb_substr($query, 0, 25);
             return queryExternalWebSearch($query, $category);
+        }
+
+        if ($toolName === 'search_factory_knowledge') {
+            $query = (string)($arguments['query'] ?? '');
+            $topK = isset($arguments['top_k']) ? (int)$arguments['top_k'] : 3;
+            $scopeLog[] = "คลังความรู้ RAG: " . mb_substr($query, 0, 25);
+            return searchFactoryKnowledge($query, $topK, 0.25);
         }
 
         return ['error' => "ไม่รู้จักเครื่องมือ {$toolName}"];

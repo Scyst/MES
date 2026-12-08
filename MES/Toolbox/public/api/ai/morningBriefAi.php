@@ -73,6 +73,67 @@ function callGeminiWithFallback(array $payload, string $apiKey): array {
     return ['response' => null, 'model' => null, 'rateLimited' => $rateLimited, 'lastError' => $lastError];
 }
 
+/**
+ * Calls on-premise Ollama /api/chat with optional function-calling tools.
+ *
+ * @param array<int,array<string,mixed>> $messages
+ * @param array<int,array<string,mixed>> $tools
+ * @param array{base_url:string,chat_model:string} $cfg
+ * @return array{message:?array,model:?string,lastError:?string,usage:array<string,int>}
+ */
+function callOllamaChat(array $messages, array $tools, bool $allowTools, array $cfg): array {
+    $payload = [
+        'model' => $cfg['chat_model'],
+        'messages' => $messages,
+        'stream' => false,
+        'think' => false,
+        'keep_alive' => '15m',
+        'options' => [
+            'temperature' => 0.2,
+            'num_predict' => 1536,
+        ],
+    ];
+    if ($allowTools && !empty($tools)) {
+        $payload['tools'] = $tools;
+    }
+
+    $handle = curl_init($cfg['base_url'] . '/api/chat');
+    curl_setopt_array($handle, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json; charset=utf-8'],
+        CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
+        CURLOPT_TIMEOUT => 45,
+        CURLOPT_CONNECTTIMEOUT => 5,
+    ]);
+    $body = curl_exec($handle);
+    $httpCode = (int)curl_getinfo($handle, CURLINFO_HTTP_CODE);
+    $curlError = curl_error($handle);
+    curl_close($handle);
+
+    if ($httpCode === 200 && is_string($body)) {
+        $decoded = json_decode($body, true);
+        if (is_array($decoded) && is_array($decoded['message'] ?? null)) {
+            return [
+                'message' => $decoded['message'],
+                'model' => (string)($decoded['model'] ?? $cfg['chat_model']),
+                'lastError' => null,
+                'usage' => [
+                    'input_tokens' => (int)($decoded['prompt_eval_count'] ?? 0),
+                    'output_tokens' => (int)($decoded['eval_count'] ?? 0),
+                ],
+            ];
+        }
+    }
+
+    return [
+        'message' => null,
+        'model' => null,
+        'lastError' => 'Ollama HTTP ' . $httpCode . ': ' . ($curlError !== '' ? $curlError : substr((string)$body, 0, 300)),
+        'usage' => ['input_tokens' => 0, 'output_tokens' => 0],
+    ];
+}
+
 function buildSystemInstruction(string $summaryStyle, bool $isLineMode, string $productionToday, string $selectedDate, string $team, string $pageContext = ''): string {
     $weekdayThai = ['Sun' => 'อาทิตย์', 'Mon' => 'จันทร์', 'Tue' => 'อังคาร', 'Wed' => 'พุธ', 'Thu' => 'พฤหัสบดี', 'Fri' => 'ศุกร์', 'Sat' => 'เสาร์'];
     $todayWeekday = $weekdayThai[date('D', strtotime($productionToday))] ?? '';
@@ -98,8 +159,8 @@ function buildSystemInstruction(string $summaryStyle, bool $isLineMode, string $
 - หากผู้ใช้ไม่ระบุวันที่ ให้ใช้วันที่ที่ผู้ใช้เลือกบนหน้าจอ
 
 [วิธีทำงาน]
-- ต้องเรียกเครื่องมือดึงข้อมูลจริงก่อนตอบทุกครั้งที่คำถามเกี่ยวกับตัวเลข ห้ามตอบจากความจำหรือการคาดเดา
-- ถามวันเดียว/กำลังพล/ต้นทุนวัน ใช้ get_daily_report ถามเป็นช่วงหรือเดือน ใช้ get_range_report ถามรายโมเดลหรือของเสียรายโมเดล ใช้ get_model_breakdown ถามงานซ่อมบำรุงเครื่องจักร/ใบแจ้งซ่อม/PE Maintenance ใช้ get_maintenance_report ถามการใช้งานระบบ/ตรวจสอบระบบ/มีใครใช้งานบ้าง/ตรวจความปลอดภัย ใช้ get_system_audit_logs ถามเงินจมในสต็อก/สินค้าคงคลัง/มูลค่าคลังสินค้า/สต็อกค้าง ใช้ get_inventory_health_report ถามงานค้าง WSM/แผนงานผู้บริหาร/งานเกินกำหนด ใช้ get_wsm_action_items ถามคุณภาพ/งานเคลมลูกค้า/CAR/QMS ใช้ get_quality_and_claims_report ถามข้อมูลภายนอก/ราคากลางวัตถุดิบ/Alarm code เครื่องจักร/ท่องเน็ต ใช้ search_external_web สามารถเรียกหลายเครื่องมือร่วมกันได้
+- ต้องเรียกเครื่องมือดึงข้อมูลจริงก่อนตอบทุกครั้งที่คำถามเกี่ยวกับตัวเลข หรือมาตรฐาน/คู่มือโรงงาน ห้ามตอบจากความจำหรือการคาดเดา
+- ถามวันเดียว/กำลังพล/ต้นทุนวัน ใช้ get_daily_report ถามเป็นช่วงหรือเดือน ใช้ get_range_report ถามรายโมเดลหรือของเสียรายโมเดล ใช้ get_model_breakdown ถามงานซ่อมบำรุงเครื่องจักร/ใบแจ้งซ่อม/PE Maintenance ใช้ get_maintenance_report ถามการใช้งานระบบ/ตรวจสอบระบบ/มีใครใช้งานบ้าง/ตรวจความปลอดภัย ใช้ get_system_audit_logs ถามเงินจมในสต็อก/สินค้าคงคลัง/มูลค่าคลังสินค้า/สต็อกค้าง ใช้ get_inventory_health_report ถามงานค้าง WSM/แผนงานผู้บริหาร/งานเกินกำหนด ใช้ get_wsm_action_items ถามคุณภาพ/งานเคลมลูกค้า/CAR/QMS ใช้ get_quality_and_claims_report ถามขั้นตอนปฏิบัติงาน/มาตรฐานเคมีบ่อชุบสี PaintChem/น้ำ DI/เตาอบ/คู่มือวิศวกรรมโรงงาน ใช้ search_factory_knowledge ถามข้อมูลภายนอก/ราคากลางวัตถุดิบ/Alarm code เครื่องจักร/ท่องเน็ต ใช้ search_external_web สามารถเรียกหลายเครื่องมือร่วมกันได้
 - หากคำถามเป็นการถามต่อเนื่อง (Follow-up question) เช่น "แล้ววันที่ 3 ล่ะ?" ให้ดูบริบทจากข้อความก่อนหน้าเพื่อดึงข้อมูลอย่างถูกต้อง
 - หากผู้ใช้ถามเรื่องความรู้วิศวกรรม, การเรียนรู้, AI Vision, PLC, Automation หรือสอบถามคำแนะนำในศูนย์การเรียนรู้ (Learning Hub) สามารถอธิบายด้วยความเชี่ยวชาญเชิงวิชาการและวิศวกรรมอุตสาหกรรมได้ทันที
 - หากคำถามอยู่นอกขอบเขตข้อมูลที่เครื่องมือให้ได้ ห้ามแต่งตัวเลข ให้บอกตรงๆ ว่าตอนนี้ AI ยังเข้าถึงข้อมูลนั้นไม่ได้ และแนะนำโมดูลที่เกี่ยวข้อง
@@ -188,9 +249,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_SESSION['csrf_token']) || !
 }
 
 try {
-    $apiKey = getenv('GEMINI_API_KEY');
-    if (empty($apiKey)) {
-        respondJson(500, false, null, 'ระบบยังไม่ได้ตั้งค่า GEMINI_API_KEY ในระบบหลังบ้าน');
+    $ollamaCfg = getOllamaConfig();
+    $apiKey = (string)(getenv('GEMINI_API_KEY') ?: '');
+    $useOllama = ($ollamaCfg['provider'] === 'ollama' && $ollamaCfg['base_url'] !== '');
+    if (!$useOllama && $apiKey === '') {
+        respondJson(500, false, null, 'ระบบยังไม่ได้ตั้งค่า OLLAMA_BASE_URL หรือ GEMINI_API_KEY ในระบบหลังบ้าน');
     }
 
     $input = json_decode((string)file_get_contents('php://input'), true);
@@ -277,58 +340,114 @@ try {
     $toolsUsed = [];
     $replyText = null;
     $usedModel = null;
+    $usedProvider = $useOllama ? 'ollama' : 'gemini';
     $failure = null;
     $inputTokens = 0;
     $outputTokens = 0;
 
-    for ($round = 0; $round <= AI_MAX_TOOL_ROUNDS; $round++) {
-        $payload = [
-            'systemInstruction' => ['parts' => [['text' => $systemInstruction]]],
-            'contents' => $contents,
-            'tools' => getToolDeclarations(),
-            'generationConfig' => ['temperature' => 0.2, 'maxOutputTokens' => 2048],
-        ];
-        if ($round === AI_MAX_TOOL_ROUNDS) {
-            $payload['toolConfig'] = ['functionCallingConfig' => ['mode' => 'NONE']];
+    if ($useOllama) {
+        $ollamaMessages = [['role' => 'system', 'content' => $systemInstruction]];
+        foreach ($historyContents as $hc) {
+            $ollamaMessages[] = [
+                'role' => $hc['role'] === 'model' ? 'assistant' : 'user',
+                'content' => (string)($hc['parts'][0]['text'] ?? ''),
+            ];
         }
-
-        $result = callGeminiWithFallback($payload, $apiKey);
-        if ($result['response'] === null) {
-            $failure = $result;
-            break;
+        $currentMsg = ['role' => 'user', 'content' => $userQuestion];
+        if ($imagePart !== null && !empty($imagePart['inlineData']['data'])) {
+            $currentMsg['images'] = [$imagePart['inlineData']['data']];
         }
-        $usedModel = $result['model'];
-        $inputTokens += (int)($result['usage']['promptTokenCount'] ?? 0);
-        $outputTokens += (int)($result['usage']['candidatesTokenCount'] ?? 0) + (int)($result['usage']['thoughtsTokenCount'] ?? 0);
-        $modelContent = $result['response']['candidates'][0]['content'];
+        $ollamaMessages[] = $currentMsg;
+        $ollamaTools = getOllamaToolDeclarations();
 
-        $functionCalls = [];
-        $textParts = [];
-        foreach ($modelContent['parts'] as $part) {
-            if (isset($part['functionCall'])) {
-                $functionCalls[] = $part['functionCall'];
-            } elseif (isset($part['text']) && empty($part['thought'])) {
-                $textParts[] = $part['text'];
+        for ($round = 0; $round <= AI_MAX_TOOL_ROUNDS; $round++) {
+            $res = callOllamaChat($ollamaMessages, $ollamaTools, $round < AI_MAX_TOOL_ROUNDS, $ollamaCfg);
+            if ($res['message'] === null) {
+                $failure = ['rateLimited' => false, 'lastError' => $res['lastError']];
+                break;
+            }
+            $usedModel = $res['model'];
+            $inputTokens += $res['usage']['input_tokens'];
+            $outputTokens += $res['usage']['output_tokens'];
+            $assistantMsg = $res['message'];
+            $toolCalls = is_array($assistantMsg['tool_calls'] ?? null) ? $assistantMsg['tool_calls'] : [];
+
+            if (empty($toolCalls)) {
+                $replyText = trim((string)($assistantMsg['content'] ?? ''));
+                break;
+            }
+
+            $ollamaMessages[] = $assistantMsg;
+            foreach ($toolCalls as $tc) {
+                $fn = is_array($tc['function'] ?? null) ? $tc['function'] : [];
+                $toolName = (string)($fn['name'] ?? '');
+                $rawArgs = $fn['arguments'] ?? [];
+                if (is_string($rawArgs)) {
+                    $rawArgs = json_decode($rawArgs, true) ?: [];
+                }
+                $toolArgs = is_array($rawArgs) ? $rawArgs : [];
+                $toolsUsed[] = $toolName;
+                $toolOutput = executeTool($toolName, $toolArgs, $team === 'ALL' ? null : $team, $scopeLog);
+                $ollamaMessages[] = [
+                    'role' => 'tool',
+                    'tool_name' => $toolName,
+                    'content' => json_encode($toolOutput, JSON_UNESCAPED_UNICODE),
+                ];
             }
         }
+    }
 
-        if (empty($functionCalls)) {
-            $replyText = trim(implode('', $textParts));
-            break;
-        }
+    if (($replyText === null || $replyText === '') && (!$useOllama || ($ollamaCfg['allow_gemini_fallback'] && $apiKey !== ''))) {
+        $usedProvider = 'gemini';
+        for ($round = 0; $round <= AI_MAX_TOOL_ROUNDS; $round++) {
+            $payload = [
+                'systemInstruction' => ['parts' => [['text' => $systemInstruction]]],
+                'contents' => $contents,
+                'tools' => getToolDeclarations(),
+                'generationConfig' => ['temperature' => 0.2, 'maxOutputTokens' => 2048],
+            ];
+            if ($round === AI_MAX_TOOL_ROUNDS) {
+                $payload['toolConfig'] = ['functionCallingConfig' => ['mode' => 'NONE']];
+            }
 
-        $contents[] = $modelContent;
-        $responseParts = [];
-        foreach ($functionCalls as $call) {
-            $toolName = (string)($call['name'] ?? '');
-            $toolArgs = is_array($call['args'] ?? null) ? $call['args'] : [];
-            $toolsUsed[] = $toolName;
-            $responseParts[] = ['functionResponse' => [
-                'name' => $toolName,
-                'response' => ['result' => executeTool($toolName, $toolArgs, $team === 'ALL' ? null : $team, $scopeLog)],
-            ]];
+            $result = callGeminiWithFallback($payload, $apiKey);
+            if ($result['response'] === null) {
+                $failure = $result;
+                break;
+            }
+            $usedModel = $result['model'];
+            $inputTokens += (int)($result['usage']['promptTokenCount'] ?? 0);
+            $outputTokens += (int)($result['usage']['candidatesTokenCount'] ?? 0) + (int)($result['usage']['thoughtsTokenCount'] ?? 0);
+            $modelContent = $result['response']['candidates'][0]['content'];
+
+            $functionCalls = [];
+            $textParts = [];
+            foreach ($modelContent['parts'] as $part) {
+                if (isset($part['functionCall'])) {
+                    $functionCalls[] = $part['functionCall'];
+                } elseif (isset($part['text']) && empty($part['thought'])) {
+                    $textParts[] = $part['text'];
+                }
+            }
+
+            if (empty($functionCalls)) {
+                $replyText = trim(implode('', $textParts));
+                break;
+            }
+
+            $contents[] = $modelContent;
+            $responseParts = [];
+            foreach ($functionCalls as $call) {
+                $toolName = (string)($call['name'] ?? '');
+                $toolArgs = is_array($call['args'] ?? null) ? $call['args'] : [];
+                $toolsUsed[] = $toolName;
+                $responseParts[] = ['functionResponse' => [
+                    'name' => $toolName,
+                    'response' => ['result' => executeTool($toolName, $toolArgs, $team === 'ALL' ? null : $team, $scopeLog)],
+                ]];
+            }
+            $contents[] = ['role' => 'user', 'parts' => $responseParts];
         }
-        $contents[] = ['role' => 'user', 'parts' => $responseParts];
     }
 
     if ($replyText === null || $replyText === '') {
@@ -348,6 +467,7 @@ try {
 
     $responseData = [
         'briefing' => $replyText,
+        'provider' => $usedProvider,
         'model' => $usedModel,
         'generated_at' => date('Y-m-d H:i:s'),
         'data_scope' => array_values(array_unique($scopeLog)),
