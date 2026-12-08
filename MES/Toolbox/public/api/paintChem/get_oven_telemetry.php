@@ -234,7 +234,27 @@ try {
         ORDER BY log_date DESC
     ");
     $stmtDaily->execute([$startTs, $endTs]);
-    $dailySummary = $stmtDaily->fetchAll(PDO::FETCH_ASSOC);
+    $rawDaily = $stmtDaily->fetchAll(PDO::FETCH_ASSOC);
+    $dailySummary = array_map(static function (array $row): array {
+        return [
+            'log_date'        => $row['log_date'],
+            'total_samples'   => (int)$row['total_samples'],
+            'running_samples' => (int)$row['running_samples'],
+            'null_samples'    => (int)$row['null_samples'],
+            'span_hours'      => $row['span_hours'] !== null ? round((float)$row['span_hours'], 2) : 0,
+            'running_pct'     => $row['running_pct'] !== null ? round((float)$row['running_pct'], 1) : 0,
+            'running_hours'   => $row['running_hours'] !== null ? round((float)$row['running_hours'], 1) : 0,
+            'avg_speed'       => $row['avg_speed'] !== null ? round((float)$row['avg_speed'], 2) : null,
+            'min_bake_pv'     => $row['min_bake_pv'] !== null ? (int)$row['min_bake_pv'] : null,
+            'max_bake_pv'     => $row['max_bake_pv'] !== null ? (int)$row['max_bake_pv'] : null,
+            'avg_bake_pv'     => $row['avg_bake_pv'] !== null ? round((float)$row['avg_bake_pv'], 1) : null,
+            'min_dry_pv'      => $row['min_dry_pv'] !== null ? (int)$row['min_dry_pv'] : null,
+            'max_dry_pv'      => $row['max_dry_pv'] !== null ? (int)$row['max_dry_pv'] : null,
+            'avg_dry_pv'      => $row['avg_dry_pv'] !== null ? round((float)$row['avg_dry_pv'], 1) : null,
+            'max_bake_exch'   => $row['max_bake_exch'] !== null ? (int)$row['max_bake_exch'] : null,
+            'max_dry_exch'    => $row['max_dry_exch'] !== null ? (int)$row['max_dry_exch'] : null,
+        ];
+    }, $rawDaily);
 
     echo json_encode([
         'success' => true,

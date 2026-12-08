@@ -432,9 +432,15 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
                         <tr key={d.log_date} className="hover:bg-blue-50/30 dark:hover:bg-blue-950/20 text-gray-700 dark:text-gray-200">
                           <td className="py-2 px-3 font-mono font-semibold">{d.log_date}</td>
                           <td className="py-2 px-2 text-right font-mono">{runPct}% ({runHrs} ชม.)</td>
-                          <td className="py-2 px-2 text-right font-mono font-bold text-blue-600 dark:text-blue-400">{d.avg_speed ?? '—'} m/min</td>
-                          <td className="py-2 px-2 text-right font-mono">{d.min_bake_pv ?? '—'} / <strong>{d.avg_bake_pv ?? '—'}</strong> / {d.max_bake_pv ?? '—'} °C</td>
-                          <td className="py-2 px-2 text-right font-mono">{d.min_dry_pv ?? '—'} / <strong>{d.avg_dry_pv ?? '—'}</strong> / {d.max_dry_pv ?? '—'} °C</td>
+                          <td className="py-2 px-2 text-right font-mono font-bold text-blue-600 dark:text-blue-400">
+                            {d.avg_speed !== null && d.avg_speed !== undefined ? Number(d.avg_speed).toFixed(2) : '—'} m/min
+                          </td>
+                          <td className="py-2 px-2 text-right font-mono">
+                            {d.min_bake_pv ?? '—'} / <strong>{d.avg_bake_pv !== null && d.avg_bake_pv !== undefined ? Number(d.avg_bake_pv).toFixed(1) : '—'}</strong> / {d.max_bake_pv ?? '—'} °C
+                          </td>
+                          <td className="py-2 px-2 text-right font-mono">
+                            {d.min_dry_pv ?? '—'} / <strong>{d.avg_dry_pv !== null && d.avg_dry_pv !== undefined ? Number(d.avg_dry_pv).toFixed(1) : '—'}</strong> / {d.max_dry_pv ?? '—'} °C
+                          </td>
                           <td className="py-2 px-2 text-right font-mono">{d.max_bake_exch ?? '—'} / {d.max_dry_exch ?? '—'} °C</td>
                           <td className="py-2 px-3 text-right font-mono text-gray-500">{d.null_samples} ({d.total_samples > 0 ? ((d.null_samples / d.total_samples) * 100).toFixed(1) : '0'}%)</td>
                         </tr>
