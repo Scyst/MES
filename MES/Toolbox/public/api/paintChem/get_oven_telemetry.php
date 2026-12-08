@@ -64,6 +64,7 @@ try {
             COUNT(*) AS total_samples,
             SUM(CASE WHEN line_speed > 0 THEN 1 ELSE 0 END) AS running_samples,
             SUM(CASE WHEN line_speed IS NULL OR baking_oven_room_pv IS NULL OR dryoff_oven_room_pv IS NULL THEN 1 ELSE 0 END) AS ocr_null_samples,
+            DATEDIFF(MINUTE, MIN(ts), MAX(ts)) / 60.0 AS span_hours,
             AVG(CASE WHEN line_speed > 0 AND line_speed <= 10 THEN CAST(line_speed AS FLOAT) END) AS avg_speed,
             MIN(CASE WHEN line_speed > 0 THEN line_speed END) AS min_speed,
             MAX(CASE WHEN line_speed <= 10 THEN line_speed END) AS max_speed,
@@ -80,12 +81,13 @@ try {
     $totalSamples = (int)($kpiRaw['total_samples'] ?? 0);
     $runningSamples = (int)($kpiRaw['running_samples'] ?? 0);
     $nullSamples = (int)($kpiRaw['ocr_null_samples'] ?? 0);
+    $spanHours = (float)($kpiRaw['span_hours'] ?? 0);
 
     $kpi = [
         'totalSamples'     => $totalSamples,
         'runningSamples'   => $runningSamples,
         'runningPct'       => $totalSamples > 0 ? round(($runningSamples / $totalSamples) * 100, 1) : 0,
-        'runningHours'     => round(($runningSamples * 10) / 3600, 1),
+        'runningHours'     => $totalSamples > 0 ? round(($runningSamples / $totalSamples) * $spanHours, 1) : 0,
         'ocrNullSamples'   => $nullSamples,
         'ocrSuccessPct'    => $totalSamples > 0 ? round((($totalSamples - $nullSamples) / $totalSamples) * 100, 1) : 100,
         'avgSpeed'         => $kpiRaw['avg_speed'] !== null ? round((float)$kpiRaw['avg_speed'], 2) : null,
@@ -146,6 +148,7 @@ try {
             COUNT(*) AS total_samples,
             SUM(CASE WHEN line_speed > 0 THEN 1 ELSE 0 END) AS running_samples,
             SUM(CASE WHEN line_speed IS NULL OR baking_oven_room_pv IS NULL OR dryoff_oven_room_pv IS NULL THEN 1 ELSE 0 END) AS null_samples,
+            ROUND(DATEDIFF(MINUTE, MIN(ts), MAX(ts)) / 60.0, 2) AS span_hours,
             ROUND(AVG(CASE WHEN line_speed > 0 AND line_speed <= 10 THEN CAST(line_speed AS FLOAT) END), 2) AS avg_speed,
             MIN(CASE WHEN line_speed > 0 AND baking_oven_room_pv BETWEEN 20 AND 400 THEN baking_oven_room_pv END) AS min_bake_pv,
             MAX(CASE WHEN baking_oven_room_pv BETWEEN 20 AND 400 THEN baking_oven_room_pv END) AS max_bake_pv,

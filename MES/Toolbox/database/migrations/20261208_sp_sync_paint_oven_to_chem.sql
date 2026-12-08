@@ -156,6 +156,12 @@ BEGIN
     BEGIN
         BEGIN TRY
             EXEC dbo.sp_SyncPaintOvenToChem @LookbackDays = 1;
+
+            -- Run daily compaction check during minute 00-02 of the hour (exits in <2ms if already compacted)
+            IF DATEPART(MINUTE, GETDATE()) < 3
+            BEGIN
+                EXEC dbo.sp_CompactPaintOvenLog @KeepDays = 1, @BucketMinutes = 5;
+            END
         END TRY
         BEGIN CATCH
             -- Never block incoming IIoT OCR inserts if sync encounters a transient issue

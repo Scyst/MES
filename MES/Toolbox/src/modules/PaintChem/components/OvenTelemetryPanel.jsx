@@ -389,7 +389,8 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, isMaximized, onSy
                   <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                     {dailySummary.map((d) => {
                       const runPct = d.total_samples > 0 ? ((d.running_samples / d.total_samples) * 100).toFixed(1) : '0.0';
-                      const runHrs = ((d.running_samples * 10) / 3600).toFixed(1);
+                      const spanHrs = Number(d.span_hours || 24);
+                      const runHrs = d.total_samples > 0 ? ((d.running_samples / d.total_samples) * spanHrs).toFixed(1) : '0.0';
                       return (
                         <tr key={d.log_date} className="hover:bg-blue-50/30 dark:hover:bg-blue-950/20 text-gray-700 dark:text-gray-200">
                           <td className="py-2 px-3 font-mono font-semibold">{d.log_date}</td>
