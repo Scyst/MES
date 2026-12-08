@@ -287,7 +287,7 @@ export default function GlobalAiAssistant() {
       generated_at: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
     };
 
-    // Format past history for multi-turn Gemini API
+    // Format past history for multi-turn Local LLM API
     const historyPayload = messages
       .filter((m) => m.id !== 'welcome')
       .map((m) => ({
@@ -325,7 +325,7 @@ export default function GlobalAiAssistant() {
           generated_at: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
           data_scope: res.data.data_scope || [],
           cached: res.data.cached || false,
-          model: res.data.model || 'Gemini Flash'
+          model: res.data.model || 'Local LLM'
         };
         setMessages((prev) => [...prev, newAiMsg]);
       } else {
@@ -832,7 +832,7 @@ export default function GlobalAiAssistant() {
               }`}
               title={
                 allowWebSearch
-                  ? 'โหมดท่องเน็ต: เปิดอยู่ (อนุญาตให้ค้นหาข้อมูลภายนอกผ่าน DuckDuckGo — คลิกเพื่อปิด)'
+                  ? 'โหมดท่องเน็ต: เปิดอยู่ (อนุญาตให้สืบค้นข้อมูลภายนอกผ่าน Google News / DuckDuckGo API / Wikipedia — คลิกเพื่อปิด)'
                   : 'โหมดท่องเน็ต: ปิดอยู่ (100% On-Premise ไม่ส่งข้อมูลออกนอกเครือข่าย — คลิกเพื่อเปิด)'
               }
             >

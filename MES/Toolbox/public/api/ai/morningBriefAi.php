@@ -256,7 +256,7 @@ function buildSystemInstruction(string $summaryStyle, bool $isLineMode, string $
         ? "On-Premise Local LLM (Ollama ภายในโรงงาน B9) โมเดลแชท: `{$modelName}` และโมเดล Embedding RAG: `{$embedModel}` (1024 มิติ)"
         : "Cloud API (Google Gemini) โมเดล: `{$modelName}`";
     $webStatusLabel = $allowWeb
-        ? "เปิดใช้งาน (ส่งเฉพาะคำค้นหาสั้นๆ <= 150 ตัวอักษรไปที่ DuckDuckGo และกรอง URL/IP ภายในออกก่อนเสมอ ไม่ส่งฐานข้อมูลโรงงานออก)"
+        ? "เปิดใช้งาน (ส่งเฉพาะคำค้นหาสั้นๆ <= 150 ตัวอักษรไปที่ Google News RSS / DuckDuckGo API / Wikipedia และกรอง URL/IP ภายในออกก่อนเสมอ ไม่ส่งฐานข้อมูลโรงงานออก)"
         : "ปิดอยู่ (100% On-Premise — ไม่มีการส่งข้อมูลออกนอกเครือข่ายโรงงาน หากผู้ใช้ต้องการค้นเว็บให้แนะนำกดเปิดปุ่ม 🌐 ท่องเน็ต)";
 
     $identityBlock = <<<ID
@@ -423,10 +423,10 @@ try {
     $pageContext = mb_substr(trim((string)($input['page_context'] ?? '')), 0, 100);
     $rawHistory = is_array($input['history'] ?? null) ? $input['history'] : [];
 
-    // Sanitize multi-turn history (keep up to 6 messages = 3 turns max for token efficiency)
+    // Sanitize multi-turn history (keep up to 10 messages = 5 turns max within num_ctx 8192)
     $historyContents = [];
     if (!empty($rawHistory)) {
-        $recent = array_slice($rawHistory, -6);
+        $recent = array_slice($rawHistory, -10);
         foreach ($recent as $msg) {
             if (!is_array($msg)) continue;
             $r = (($msg['role'] ?? '') === 'model' || ($msg['role'] ?? '') === 'assistant') ? 'model' : 'user';
