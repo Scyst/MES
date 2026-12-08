@@ -107,12 +107,14 @@ export default function GlobalAiAssistant() {
   const [isRedFlagsOpen, setIsRedFlagsOpen] = useState(false);
   const [loadingRedFlags, setLoadingRedFlags] = useState(false);
   const [attachedImage, setAttachedImage] = useState(null); // { mime, base64, previewUrl, name }
+  const [allowWebSearch, setAllowWebSearch] = useState(false);
+  const [activeEngine, setActiveEngine] = useState(null); // { provider, model }
 
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
       role: 'model',
-      text: 'สวัสดีครับ ผมคือ **MES AI Copilot** ผู้ช่วยฝ่ายบริหารและปฏิบัติการโรงงาน B9 Real-time\n\nเชื่อมต่อข้อมูลยอดผลิต, EBITDA, วินัยการเงิน 135-100-35%, สต็อก, WSM, ท่องเน็ต (🌐) หรือแนบภาพตรวจ Defect (📷) พิมพ์ถามหรือเลือกหัวขอด้านล่างได้เลยครับ',
+      text: 'สวัสดีครับ ผมคือ **MES AI Copilot** ผู้ช่วยฝ่ายบริหารและปฏิบัติการโรงงาน B9 Real-time\n\nเชื่อมต่อข้อมูลยอดผลิต, EBITDA, วินัยการเงิน 135-100-35%, สต็อก, WSM, คลังความรู้โรงงาน (RAG) หรือแนบภาพตรวจ Defect (📷) พิมพ์ถามหรือเลือกหัวข้อด้านล่างได้เลยครับ',
       generated_at: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
     }
   ]);
@@ -307,10 +309,14 @@ export default function GlobalAiAssistant() {
         pageContext: currentModuleName,
         summaryStyle,
         team: user?.team_group || 'ALL',
-        image: currentImg ? { mime_type: currentImg.mime, data: currentImg.base64 } : null
+        image: currentImg ? { mime_type: currentImg.mime, data: currentImg.base64 } : null,
+        allowWebSearch
       });
 
       if (res.success && res.data?.briefing) {
+        if (res.data.model) {
+          setActiveEngine({ provider: res.data.provider || 'ollama', model: res.data.model });
+        }
         const aiMsgId = 'ai_' + Date.now();
         const newAiMsg = {
           id: aiMsgId,
@@ -451,7 +457,7 @@ export default function GlobalAiAssistant() {
                 <div className="flex items-center gap-2">
                   <h3 className="font-bold text-base leading-tight">MES AI Copilot</h3>
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                    <Sparkles size={10} /> Active
+                    <Sparkles size={10} /> {activeEngine?.model ? (activeEngine.provider === 'ollama' ? `Local: ${activeEngine.model}` : activeEngine.model) : 'On-Premise'}
                   </span>
                 </div>
                 <p className="text-xs text-white/70">ผู้ช่วยวิเคราะห์ข้อมูลโรงงาน B9 Real-time</p>
@@ -815,6 +821,24 @@ export default function GlobalAiAssistant() {
               <Camera size={16} />
             </button>
 
+            {/* External Web Search toggle */}
+            <button
+              type="button"
+              onClick={() => setAllowWebSearch((prev) => !prev)}
+              className={`p-2 rounded-xl border transition-all cursor-pointer shrink-0 ${
+                allowWebSearch
+                  ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                  : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+              }`}
+              title={
+                allowWebSearch
+                  ? 'โหมดท่องเน็ต: เปิดอยู่ (อนุญาตให้ค้นหาข้อมูลภายนอกผ่าน DuckDuckGo — คลิกเพื่อปิด)'
+                  : 'โหมดท่องเน็ต: ปิดอยู่ (100% On-Premise ไม่ส่งข้อมูลออกนอกเครือข่าย — คลิกเพื่อเปิด)'
+              }
+            >
+              <Globe size={16} />
+            </button>
+
             <div className="relative flex-1 flex items-center">
               <textarea
                 ref={inputRef}
@@ -839,11 +863,15 @@ export default function GlobalAiAssistant() {
           </div>
           <div className="hidden sm:flex justify-between items-center mt-1 px-1 text-[10px] text-slate-400">
             <span>กด Enter ส่ง (Shift+Enter ขึ้นบรรทัดใหม่ | Ctrl+V วางภาพ)</span>
-            <span className="flex items-center gap-1"><Globe size={10} /> Web Search + AI Vision + SQL Live</span>
+            <span className={`flex items-center gap-1 ${allowWebSearch ? 'text-sky-600 dark:text-sky-400 font-semibold' : 'text-emerald-600 dark:text-emerald-400'}`}>
+              <Globe size={10} /> {allowWebSearch ? 'Web Search ON + RAG + SQL Live' : '100% On-Premise (RAG + SQL Live)'}
+            </span>
           </div>
           <div className="flex sm:hidden justify-between items-center mt-1 px-1 text-[9px] text-slate-400">
             <span>แตะส่ง หรือกด 📷 แนบภาพ</span>
-            <span className="flex items-center gap-0.5 text-indigo-500 font-semibold"><Globe size={9} /> SQL Live</span>
+            <span className={`flex items-center gap-0.5 font-semibold ${allowWebSearch ? 'text-sky-500' : 'text-emerald-500'}`}>
+              <Globe size={9} /> {allowWebSearch ? 'Web ON' : 'On-Premise'}
+            </span>
           </div>
         </div>
       </div>

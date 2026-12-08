@@ -90,7 +90,9 @@ function callOllamaChat(array $messages, array $tools, bool $allowTools, array $
         'keep_alive' => '15m',
         'options' => [
             'temperature' => 0.2,
+            'num_ctx' => 8192,
             'num_predict' => 1536,
+            'repeat_penalty' => 1.08,
         ],
     ];
     if ($allowTools && !empty($tools)) {
@@ -134,10 +136,146 @@ function callOllamaChat(array $messages, array $tools, bool $allowTools, array $
     ];
 }
 
-function buildSystemInstruction(string $summaryStyle, bool $isLineMode, string $productionToday, string $selectedDate, string $team, string $pageContext = ''): string {
+/**
+ * Classify user prompt intent to prune irrelevant tool schemas and shrink system prompt for small local LLMs.
+ *
+ * @return array{intent:string,tools:array<int,string>,compact:bool,prefetch_rag:bool}
+ */
+function classifyPromptIntent(string $question, bool $hasImage, bool $allowWebSearch, bool $hasHistory): array {
+    if ($hasImage) {
+        return [
+            'intent' => 'vision',
+            'tools' => ['get_daily_report', 'get_maintenance_report', 'get_quality_and_claims_report', 'search_factory_knowledge'],
+            'compact' => false,
+            'prefetch_rag' => false,
+        ];
+    }
+
+    $isProd = (bool)preg_match('/ผลิต|ยอดขาย|รายได้|กำไร|ebitda|margin|มาร์จิ้น|oee|ของเสีย|scrap|hold|พนักงาน|กำลังพล|กะเช้า|กะดึก|ot|ค่าแรง|พลังงาน|เป้า|135-100|run\s*rate|วันนี้|เมื่อวาน|เดือนนี้|เดือนก่อน|เดือนที่แล้ว|สัปดาห์|วันผลิต|สรุป|รายงาน|รายโมเดล|ไลน์|team\s*[12]/iu', $question);
+    $isMaint = (bool)preg_match('/ซ่อม|เครื่องจักร|pe\b|maintenance|ขัดข้อง|downtime|backlog|robot|press|ใบแจ้งซ่อม/iu', $question);
+    $isInv = (bool)preg_match('/สต็อก|คลัง|เงินจม|\bfg\b|\bsemi\b|\brm\b|สินค้าคงคลัง/iu', $question);
+    $isWsm = (bool)preg_match('/wsm|งานค้าง|planner|กำหนดส่ง|overdue/iu', $question);
+    $isQms = (bool)preg_match('/เคลม|คุณภาพ|qms|car\b|claim/iu', $question);
+    $isAudit = (bool)preg_match('/audit|ความปลอดภัยในระบบ|มีใครใช้|ใช้งานระบบ|api_error|ผิดปกติ|แปลก|เช็คระบบ/iu', $question);
+    $isRag = (bool)preg_match('/paint|ชุบสี|พ่นสี|อบสี|เตาอบ|เคมี|ไทเทรต|น้ำ\s*di|phosphate|degreasing|zirc|ecoat|lead\s*time|sop\b|iso\b|astm|มาตรฐาน|คู่มือ|ขั้นตอนปฏิบัติ|อุณหภูมิ|oven|conveyor|บ่อ/iu', $question);
+    $isIdentity = (bool)preg_match('/โมเดล|model|localllm|local\s*llm|api\s*key|ollama|qwen|bge-m3|ส่งข้อมูลออก|ความเป็นส่วนตัว|privacy|คุณคืออะไร|ใช้\s*ai\s*ตัวไหน/iu', $question);
+
+    if ($isIdentity && !$isMaint && !$isInv && !$isWsm && !$isQms && !$isAudit && !preg_match('/ยอดขาย|ยอดผลิต|รายได้|กำไร|ebitda|oee|ของเสีย|scrap|พนักงาน|กำลังพล|135-100/iu', $question)) {
+        return ['intent' => 'identity', 'tools' => [], 'compact' => true, 'prefetch_rag' => false];
+    }
+
+    $selectedTools = [];
+    if ($isProd) {
+        array_push($selectedTools, 'get_daily_report', 'get_range_report', 'get_model_breakdown', 'calculate_oee_metrics');
+    }
+    if ($isMaint) {
+        $selectedTools[] = 'get_maintenance_report';
+    }
+    if ($isInv) {
+        $selectedTools[] = 'get_inventory_health_report';
+    }
+    if ($isWsm) {
+        $selectedTools[] = 'get_wsm_action_items';
+    }
+    if ($isQms) {
+        $selectedTools[] = 'get_quality_and_claims_report';
+    }
+    if ($isAudit) {
+        array_push($selectedTools, 'get_system_audit_logs', 'get_maintenance_report', 'get_daily_report', 'get_wsm_action_items');
+    }
+    if ($isRag) {
+        $selectedTools[] = 'search_factory_knowledge';
+    }
+
+    // Follow-up question with active conversation history (e.g. "แล้ววันที่ 3 ล่ะ?")
+    if (empty($selectedTools) && $hasHistory && mb_strlen($question) < 120 && preg_match('/วันที่|วันนั้น|เดือน|แล้ว|ต่อ|เปรียบเทียบ|ตัวเลข|สรุป/iu', $question)) {
+        $selectedTools = ['get_daily_report', 'get_range_report', 'get_maintenance_report', 'get_wsm_action_items'];
+    }
+
+    if (!empty($selectedTools)) {
+        if ($allowWebSearch) {
+            $selectedTools[] = 'search_external_web';
+        }
+        return [
+            'intent' => ($isRag && !$isProd && !$isMaint && !$isAudit) ? 'rag_knowledge' : 'factory_ops',
+            'tools' => array_values(array_unique($selectedTools)),
+            'compact' => false,
+            'prefetch_rag' => $isRag,
+        ];
+    }
+
+    if ($allowWebSearch) {
+        return ['intent' => 'web_search', 'tools' => ['search_external_web'], 'compact' => true, 'prefetch_rag' => false];
+    }
+
+    return ['intent' => 'general_chat', 'tools' => [], 'compact' => true, 'prefetch_rag' => false];
+}
+
+/**
+ * Format pre-fetched RAG chunks into concise context for local LLMs.
+ *
+ * @param array<int,string> $scopeLog
+ */
+function buildPrefetchedRagContext(string $question, array &$scopeLog): string {
+    $rag = searchFactoryKnowledge($question, 4, 0.25);
+    $matches = $rag['results'] ?? [];
+    if (empty($matches)) {
+        return '';
+    }
+    $scopeLog[] = 'คลังความรู้ RAG (Auto): ' . mb_substr($question, 0, 25);
+    $lines = ["[ข้อมูลอ้างอิงจากคลังความรู้โรงงาน B9 (RAG Vector Search — ใช้ตอบคำถามนี้ได้ทันที)]"];
+    foreach ($matches as $idx => $m) {
+        $title = (string)($m['section'] ?? $m['source'] ?? 'Manual');
+        $score = (string)($m['score'] ?? '');
+        $content = mb_substr(trim((string)($m['content'] ?? '')), 0, 700);
+        $lines[] = ($idx + 1) . ". [{$title}] (score: {$score}):\n{$content}";
+    }
+    return implode("\n\n", $lines);
+}
+
+/**
+ * @param array{provider:string,model:string,embed_model:string,allow_web_search:bool,compact:bool,rag_context:string} $runtimeInfo
+ */
+function buildSystemInstruction(string $summaryStyle, bool $isLineMode, string $productionToday, string $selectedDate, string $team, string $pageContext = '', array $runtimeInfo = []): string {
     $weekdayThai = ['Sun' => 'อาทิตย์', 'Mon' => 'จันทร์', 'Tue' => 'อังคาร', 'Wed' => 'พุธ', 'Thu' => 'พฤหัสบดี', 'Fri' => 'ศุกร์', 'Sat' => 'เสาร์'];
     $todayWeekday = $weekdayThai[date('D', strtotime($productionToday))] ?? '';
     $pageContextText = !empty($pageContext) ? "\n- หน้าจอที่ผู้ใช้กำลังเปิดอยู่ขณะนี้: {$pageContext} (ให้คำนึงถึงบริบทของหน้านี้เป็นพิเศษ)" : '';
+
+    $provider = $runtimeInfo['provider'] ?? 'ollama';
+    $modelName = $runtimeInfo['model'] ?? 'qwen3.5:4b';
+    $embedModel = $runtimeInfo['embed_model'] ?? 'bge-m3:567m';
+    $allowWeb = (bool)($runtimeInfo['allow_web_search'] ?? false);
+    $isCompact = (bool)($runtimeInfo['compact'] ?? false);
+    $ragContext = trim((string)($runtimeInfo['rag_context'] ?? ''));
+
+    $engineLabel = $provider === 'ollama'
+        ? "On-Premise Local LLM (Ollama ภายในโรงงาน B9) โมเดลแชท: `{$modelName}` และโมเดล Embedding RAG: `{$embedModel}` (1024 มิติ)"
+        : "Cloud API (Google Gemini) โมเดล: `{$modelName}`";
+    $webStatusLabel = $allowWeb
+        ? "เปิดใช้งาน (ส่งเฉพาะคำค้นหาสั้นๆ <= 150 ตัวอักษรไปที่ DuckDuckGo และกรอง URL/IP ภายในออกก่อนเสมอ ไม่ส่งฐานข้อมูลโรงงานออก)"
+        : "ปิดอยู่ (100% On-Premise — ไม่มีการส่งข้อมูลออกนอกเครือข่ายโรงงาน หากผู้ใช้ต้องการค้นเว็บให้แนะนำกดเปิดปุ่ม 🌐 ท่องเน็ต)";
+
+    $identityBlock = <<<ID
+[ข้อมูลระบบและความปลอดภัย (Runtime Identity & Privacy)]
+- สถาปัตยกรรมที่กำลังทำงานจริง: {$engineLabel}
+- สถานะโหมดท่องเน็ต (External Web Search): {$webStatusLabel}
+- หากผู้ใช้ถามว่าเป็น LocalLLM หรือ API Key หรือถามชื่อโมเดล ให้ตอบตามความจริงด้านบนอย่างชัดเจน ตรงไปตรงมา (ห้ามเลี่ยงคำตอบ)
+- กฎภาษา: ตอบเป็นภาษาไทยทางการที่ถูกต้องชัดเจน ห้ามปนตัวอักษรภาษาเกาหลี จีน หรือญี่ปุ่นโดยเด็ดขาด ยกเว้นคำศัพท์เทคนิคหรือรหัสภาษาอังกฤษ
+ID;
+
+    if ($isCompact) {
+        $webHint = $allowWeb ? '- สามารถใช้เครื่องมือ search_external_web เพื่อค้นหาข้อมูลภายนอกได้เมื่อจำเป็น' : '- โหมดท่องเน็ตปิดอยู่ ห้ามเดาข้อมูลสดจากอินเทอร์เน็ต';
+        return <<<COMPACT
+คุณคือ "MES AI Copilot" ผู้ช่วยฝ่ายบริหารและปฏิบัติการโรงงาน B9 บริษัท เอส เอ็น ซี ฟอร์เมอร์ จำกัด (มหาชน)
+
+{$identityBlock}
+
+[แนวทางตอบคำถามทั่วไป / ตัวตนระบบ]
+- ตอบกระชับ ตรงประเด็น สุภาพเป็นทางการ ไม่ต้องอ้างอิงตัวเลขโรงงานถ้าผู้ใช้ไม่ได้ถามเรื่องโรงงาน
+{$webHint}
+- วันผลิตปัจจุบัน: {$productionToday} (วัน{$todayWeekday}){$pageContextText}
+COMPACT;
+    }
 
     if ($isLineMode) {
         $styleRule = "รูปแบบ: ข้อความสำหรับส่ง LINE ผู้บริหาร ตอบเพียง 3-4 บรรทัด ไม่มีคำเกริ่นนำหรือคำลงท้าย ขึ้นต้นด้วย 📌 ตามด้วยช่วงเวลาที่สรุป จากนั้น 1️⃣ ผลผลิตและรายได้ 2️⃣ กำลังพลกะเช้า/กะดึก (ถ้าเป็นข้อมูลรายวัน) หรือต้นทุนค่าแรง/OT (ถ้าเป็นช่วงหลายวัน) 3️⃣ ต้นทุนพลังงานและส่วนต่างรายได้หลังหักค่าแรงและพลังงาน ทุกบรรทัดต้องมีตัวเลขจริง";
@@ -147,8 +285,12 @@ function buildSystemInstruction(string $summaryStyle, bool $isLineMode, string $
         $styleRule = "รูปแบบ: สรุปกระชับสำหรับผู้บริหาร ไม่เกิน 6 บรรทัด ใช้ bullet เข้าประเด็นตัวเลขทันที ไม่เกริ่นนำ ไม่ลงท้ายด้วยคำเชิญชวน";
     }
 
+    $ragSection = $ragContext !== '' ? "\n\n{$ragContext}\n" : '';
+
     return <<<SYS
 คุณคือ "AI ผู้ช่วยฝ่ายบริหารและปฏิบัติการ (MES AI Copilot)" ของโรงงาน B9 บริษัท เอส เอ็น ซี ฟอร์เมอร์ จำกัด (มหาชน) ใช้ระบบ MES เป็นแหล่งข้อมูลเดียว
+
+{$identityBlock}
 
 [บริบทเวลาและระบบ]
 - วันผลิตปัจจุบัน: {$productionToday} (วัน{$todayWeekday}) วันผลิตเปลี่ยนวันเวลา 08:00 น.
@@ -218,7 +360,7 @@ function buildSystemInstruction(string $summaryStyle, bool $isLineMode, string $
 - ถ้าช่วงที่ถูกถามถูกตัดให้สั้นลงเพราะเกินวันผลิตปัจจุบัน ให้แจ้งช่วงที่ใช้จริง
 - ใช้ภาษาไทยทางการแบบโรงงาน ใช้สกุลเงินบาท ตัวเลขใส่ comma
 
-{$styleRule}
+{$styleRule}{$ragSection}
 SYS;
 }
 
@@ -313,8 +455,23 @@ try {
         }
     }
 
+    $allowWebSearch = !empty($input['allow_web_search']);
     $historyHash = !empty($historyContents) ? md5(json_encode($historyContents)) : '';
-    $cacheKey = md5(implode('|', [$_SESSION['user']['id'] ?? 'anon', $team, $summaryStyle, $userQuestion, $selectedDate, $productionToday, $pageContext, $historyHash, $imageHash, (string)intdiv(time(), AI_CACHE_TTL_SECONDS)]));
+    $activeProviderKey = $useOllama ? ('ollama:' . $ollamaCfg['chat_model']) : 'gemini';
+    $cacheKey = md5(implode('|', [
+        $_SESSION['user']['id'] ?? 'anon',
+        $activeProviderKey,
+        $allowWebSearch ? 'web1' : 'web0',
+        $team,
+        $summaryStyle,
+        $userQuestion,
+        $selectedDate,
+        $productionToday,
+        $pageContext,
+        $historyHash,
+        $imageHash,
+        (string)intdiv(time(), AI_CACHE_TTL_SECONDS),
+    ]));
     $cacheFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'mes_ai_brief_' . $cacheKey . '.json';
     if (is_file($cacheFile)) {
         $cached = json_decode((string)@file_get_contents($cacheFile), true);
@@ -324,7 +481,23 @@ try {
         }
     }
 
-    $systemInstruction = buildSystemInstruction($summaryStyle, $isLineMode, $productionToday, $selectedDate, $team, $pageContext);
+    $scopeLog = [];
+    if ($imagePart !== null) {
+        $scopeLog[] = "วิเคราะห์ภาพถ่าย (AI Vision)";
+    }
+
+    $intentProfile = classifyPromptIntent($userQuestion, $imagePart !== null, $allowWebSearch, !empty($historyContents));
+    $prefetchedRagContext = $intentProfile['prefetch_rag'] ? buildPrefetchedRagContext($userQuestion, $scopeLog) : '';
+
+    $runtimeInfo = [
+        'provider' => $useOllama ? 'ollama' : 'gemini',
+        'model' => $useOllama ? $ollamaCfg['chat_model'] : AI_CANDIDATE_MODELS[0],
+        'embed_model' => $ollamaCfg['embed_model'] ?? 'bge-m3:567m',
+        'allow_web_search' => $allowWebSearch,
+        'compact' => $intentProfile['compact'],
+        'rag_context' => $prefetchedRagContext,
+    ];
+    $systemInstruction = buildSystemInstruction($summaryStyle, $isLineMode, $productionToday, $selectedDate, $team, $pageContext, $runtimeInfo);
 
     $userParts = [];
     if ($imagePart !== null) {
@@ -333,10 +506,6 @@ try {
     $userParts[] = ['text' => $userQuestion];
 
     $contents = array_merge($historyContents, [['role' => 'user', 'parts' => $userParts]]);
-    $scopeLog = [];
-    if ($imagePart !== null) {
-        $scopeLog[] = "วิเคราะห์ภาพถ่าย (AI Vision)";
-    }
     $toolsUsed = [];
     $replyText = null;
     $usedModel = null;
@@ -358,10 +527,11 @@ try {
             $currentMsg['images'] = [$imagePart['inlineData']['data']];
         }
         $ollamaMessages[] = $currentMsg;
-        $ollamaTools = getOllamaToolDeclarations();
+        $allowedTools = $intentProfile['tools'];
+        $ollamaTools = empty($allowedTools) ? [] : getOllamaToolDeclarations($allowedTools);
 
         for ($round = 0; $round <= AI_MAX_TOOL_ROUNDS; $round++) {
-            $res = callOllamaChat($ollamaMessages, $ollamaTools, $round < AI_MAX_TOOL_ROUNDS, $ollamaCfg);
+            $res = callOllamaChat($ollamaMessages, $ollamaTools, $round < AI_MAX_TOOL_ROUNDS && !empty($ollamaTools), $ollamaCfg);
             if ($res['message'] === null) {
                 $failure = ['rateLimited' => false, 'lastError' => $res['lastError']];
                 break;
@@ -386,8 +556,12 @@ try {
                     $rawArgs = json_decode($rawArgs, true) ?: [];
                 }
                 $toolArgs = is_array($rawArgs) ? $rawArgs : [];
-                $toolsUsed[] = $toolName;
-                $toolOutput = executeTool($toolName, $toolArgs, $team === 'ALL' ? null : $team, $scopeLog);
+                if ($toolName === 'search_external_web' && !$allowWebSearch) {
+                    $toolOutput = ['error' => 'โหมดท่องเน็ตปิดอยู่ (100% On-Premise) กรุณาเปิดปุ่ม 🌐 ท่องเน็ต ก่อนสืบค้นข้อมูลภายนอก'];
+                } else {
+                    $toolsUsed[] = $toolName;
+                    $toolOutput = executeTool($toolName, $toolArgs, $team === 'ALL' ? null : $team, $scopeLog);
+                }
                 $ollamaMessages[] = [
                     'role' => 'tool',
                     'tool_name' => $toolName,
@@ -469,6 +643,7 @@ try {
         'briefing' => $replyText,
         'provider' => $usedProvider,
         'model' => $usedModel,
+        'intent' => $intentProfile['intent'],
         'generated_at' => date('Y-m-d H:i:s'),
         'data_scope' => array_values(array_unique($scopeLog)),
         'tools_used' => array_values(array_unique($toolsUsed)),

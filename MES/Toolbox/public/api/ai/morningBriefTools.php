@@ -1473,14 +1473,19 @@ function normalizeSchemaTypesLower(array $schema): array {
 
 /**
  * Returns tool declarations formatted for Ollama /api/chat.
+ * Optionally filters declarations to only the specified tool names to reduce prompt bloat on small local models.
  *
+ * @param array<int,string>|null $allowedNames
  * @return array<int,array<string,mixed>>
  */
-function getOllamaToolDeclarations(): array {
+function getOllamaToolDeclarations(?array $allowedNames = null): array {
     $gemini = getToolDeclarations();
     $decls = $gemini[0]['functionDeclarations'] ?? [];
     $out = [];
     foreach ($decls as $fn) {
+        if ($allowedNames !== null && !in_array($fn['name'], $allowedNames, true)) {
+            continue;
+        }
         $out[] = [
             'type' => 'function',
             'function' => [

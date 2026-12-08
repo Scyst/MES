@@ -17,7 +17,7 @@ export const aiCopilotApi = {
    * @param {Object} [params.image] - Optional base64 image data { mime_type, data }
    * @returns {Promise<{success: boolean, data: Object, message: string}>}
    */
-  ask: async ({ prompt, history = [], pageContext = '', summaryStyle = 'concise', team = 'ALL', briefData = null, image = null }) => {
+  ask: async ({ prompt, history = [], pageContext = '', summaryStyle = 'concise', team = 'ALL', briefData = null, image = null, allowWebSearch = false }) => {
     const url = `${import.meta.env.BASE_URL}api/ai/morningBriefAi.php`;
     const response = await axios.post(url, {
       custom_prompt: prompt,
@@ -26,7 +26,8 @@ export const aiCopilotApi = {
       summary_style: summaryStyle,
       team,
       brief_data: briefData,
-      image
+      image,
+      allow_web_search: Boolean(allowWebSearch)
     }, {
       headers: {
         'Content-Type': 'application/json'
