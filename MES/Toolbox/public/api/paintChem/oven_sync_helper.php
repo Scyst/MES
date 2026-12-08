@@ -177,14 +177,17 @@ function syncOvenDataForShift(PDO $pdo, string $logDate, string $shift, ?int $us
 
         // Fetch existing station 10 & 11 logs for this header
         $stmtEx = $pdo->prepare("
-            SELECT time_slot, station_no, parameter_key, before_value
+            SELECT time_slot, station_no, parameter_key, before_value, note
             FROM dbo.PAINT_CHEM_LOG
             WHERE header_id = ? AND station_no IN (10, 11)
         ");
         $stmtEx->execute([$headerId]);
         $existingMap = [];
         foreach ($stmtEx->fetchAll(PDO::FETCH_ASSOC) as $ex) {
-            $existingMap[$ex['time_slot'] . '|' . $ex['station_no'] . '|' . $ex['parameter_key']] = $ex['before_value'];
+            $existingMap[$ex['time_slot'] . '|' . $ex['station_no'] . '|' . $ex['parameter_key']] = [
+                'val'  => $ex['before_value'],
+                'note' => (string)($ex['note'] ?? ''),
+            ];
         }
 
         $stmtMerge = $pdo->prepare("
@@ -194,13 +197,13 @@ function syncOvenDataForShift(PDO $pdo, string $logDate, string $shift, ?int $us
               AND target.time_slot = src.time_slot
               AND target.station_no = src.station_no
               AND target.parameter_key = src.parameter_key
-            WHEN MATCHED AND target.before_value IS NULL THEN
+            WHEN MATCHED AND (target.before_value IS NULL OR target.note = 'AUTO_OCR_SYNC') THEN
                 UPDATE SET
                     before_value = ?,
                     is_out_of_range = ?,
                     recorded_by = ?,
                     recorded_at = GETDATE(),
-                    note = CASE WHEN target.note IS NULL OR target.note = '' THEN 'AUTO_OCR_SYNC' ELSE target.note END
+                    note = 'AUTO_OCR_SYNC'
             WHEN NOT MATCHED THEN
                 INSERT (header_id, time_slot, station_no, parameter_key, before_value, is_out_of_range, recorded_by, recorded_at, note)
                 VALUES (?, ?, ?, ?, ?, ?, ?, GETDATE(), 'AUTO_OCR_SYNC');
@@ -225,8 +228,12 @@ function syncOvenDataForShift(PDO $pdo, string $logDate, string $shift, ?int $us
             foreach ($targets as [$stn, $pKey, $val]) {
                 if ($val === null) continue;
                 $mapKey = "$slotName|$stn|$pKey";
-                if (array_key_exists($mapKey, $existingMap) && $existingMap[$mapKey] !== null) {
-                    continue; // Preserve human-entered or already-synced value
+                $ex = $existingMap[$mapKey] ?? null;
+                if ($ex && $ex['val'] !== null && $ex['note'] !== 'AUTO_OCR_SYNC') {
+                    continue; // Preserve human-edited values
+                }
+                if ($ex && $ex['note'] === 'AUTO_OCR_SYNC' && abs((float)$ex['val'] - (float)$val) < 0.005) {
+                    continue; // Already up to date
                 }
                 $oor = isOvenValueOutOfRange($pKey, $val);
                 $stmtMerge->execute([
