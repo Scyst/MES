@@ -10,7 +10,7 @@ import {
   formatLocalYmd, formatQmsDate, formatQmsQty, normalizeQaStatus, getLoadingUrgency,
   openQmsPrintWindow, escapeHtml
 } from '../utils/qmsFormatters';
-import { QaBulkTicketModal, QaEditPoModal, QaInspectionModal } from './QaInspectionModals';
+import { QaBulkTicketModal, QaEditPoModal, QaInspectionModal, QaInspectorInput } from './QaInspectionModals';
 
 export default function QaScheduleTab({ isOnline }) {
   const { user } = useAuth();
@@ -177,6 +177,7 @@ export default function QaScheduleTab({ isOnline }) {
         <td><b>${escapeHtml(po.po_number)}</b>${escapeHtml(roundLabel)}</td>
         <td>${escapeHtml(po.sku)} - ${escapeHtml(po.description || '')}</td>
         <td style="text-align:right">${escapeHtml(formatQmsQty(po.quantity))}</td>
+        <td style="text-align:center">${po.sampling_qty ? escapeHtml(formatQmsQty(po.sampling_qty)) : '-'}</td>
         <td>${escapeHtml(po.dc_location || '-')}</td>
         <td>${escapeHtml(formatQmsDate(po.inspection_date))}</td>
         <td>${escapeHtml(formatQmsDate(po.loading_date))}</td>
@@ -192,8 +193,8 @@ export default function QaScheduleTab({ isOnline }) {
           <div><div class="doc-title">QA/QC INSPECTION SCHEDULE</div><div class="doc-sub">Range: ${escapeHtml(formatQmsDate(startDate))} to ${escapeHtml(formatQmsDate(endDate))} (${filteredRows.length} POs)</div></div>
         </div>
         <table>
-          <thead><tr><th>Ticket</th><th>PO Number</th><th>Item Details</th><th>Qty</th><th>DC</th><th>Plan Date</th><th>Loading</th><th>Inspector</th><th>Status</th></tr></thead>
-          <tbody>${bodyRows || '<tr><td colspan="9" style="text-align:center">No records</td></tr>'}</tbody>
+          <thead><tr><th>Ticket</th><th>PO Number</th><th>Item Details</th><th>Qty</th><th>Sampling</th><th>DC</th><th>Plan Date</th><th>Loading</th><th>Inspector</th><th>Status</th></tr></thead>
+          <tbody>${bodyRows || '<tr><td colspan="10" style="text-align:center">No records</td></tr>'}</tbody>
         </table>
       </div>`,
     });
@@ -345,6 +346,7 @@ export default function QaScheduleTab({ isOnline }) {
                 <th className="px-3 py-3 font-bold">PO Number</th>
                 <th className="px-3 py-3 font-bold">Item Details</th>
                 <th className="px-3 py-3 font-bold text-right">Qty</th>
+                <th className="px-3 py-3 font-bold text-center">Sampling</th>
                 <th className="px-3 py-3 font-bold text-center">DC</th>
                 <th className="px-3 py-3 font-bold text-center">Plan / Actual</th>
                 <th className="px-3 py-3 font-bold text-center">Loading / Wk</th>
@@ -355,9 +357,9 @@ export default function QaScheduleTab({ isOnline }) {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {loading ? (
-                <tr><td colSpan={11} className="px-4 py-10 text-center text-slate-500">กำลังโหลดตารางตรวจ QA/QC...</td></tr>
+                <tr><td colSpan={12} className="px-4 py-10 text-center text-slate-500">กำลังโหลดตารางตรวจ QA/QC...</td></tr>
               ) : filteredRows.length === 0 ? (
-                <tr><td colSpan={11} className="px-4 py-10 text-center text-slate-500">ไม่พบรายการ PO ที่กำหนดตรวจในช่วงเวลานี้</td></tr>
+                <tr><td colSpan={12} className="px-4 py-10 text-center text-slate-500">ไม่พบรายการ PO ที่กำหนดตรวจในช่วงเวลานี้</td></tr>
               ) : (
                 filteredRows.map((po) => {
                   const st = normalizeQaStatus(po);
@@ -408,6 +410,7 @@ export default function QaScheduleTab({ isOnline }) {
                         <div className="text-xs text-slate-500 line-clamp-1">{po.description} {po.color ? `(${po.color})` : ''}</div>
                       </td>
                       <td className="px-3 py-3 text-right font-bold">{formatQmsQty(po.quantity)}</td>
+                      <td className="px-3 py-3 text-center text-xs text-slate-500">{po.sampling_qty ? formatQmsQty(po.sampling_qty) : '-'}</td>
                       <td className="px-3 py-3 text-center text-xs">{po.dc_location || '-'}</td>
                       <td className="px-3 py-3 text-center text-xs whitespace-nowrap">
                         <div className="font-bold">{formatQmsDate(po.inspection_date)}</div>
@@ -537,10 +540,12 @@ export default function QaScheduleTab({ isOnline }) {
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1">QC Inspector</label>
-                  <input type="text" list="ticket-qc-users" value={ticketForm.qa_inspector} onChange={(e) => setTicketForm((p) => ({ ...p, qa_inspector: e.target.value }))} className="w-full min-h-[40px] px-3 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg" />
-                  <datalist id="ticket-qc-users">
-                    {qcUsers.map((u) => <option key={u.id} value={u.fullname} />)}
-                  </datalist>
+                  <QaInspectorInput
+                    value={ticketForm.qa_inspector}
+                    onChange={(val) => setTicketForm((p) => ({ ...p, qa_inspector: val }))}
+                    qcUsers={qcUsers}
+                    inputClassName="w-full min-h-[40px] px-3 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1">Inspect Type</label>
@@ -621,6 +626,10 @@ export default function QaScheduleTab({ isOnline }) {
         toast={toast}
         onClose={() => setInspectPo(null)}
         onSaved={() => loadSchedule()}
+        onEditPo={(targetPo) => {
+          setInspectPo(null);
+          setEditPo(targetPo);
+        }}
       />
 
       <QaEditPoModal

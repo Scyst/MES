@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Search, Calendar as CalIcon, ListChecks, Lay
 import { useToast } from '../../../shared/contexts/FeedbackContext';
 import { qmsScheduleApi } from '../../../shared/services/qmsApi';
 import { formatLocalYmd, formatQmsDate, formatQmsQty, normalizeQaStatus } from '../utils/qmsFormatters';
-import { QaBulkTicketModal, QaInspectionModal } from './QaInspectionModals';
+import { QaBulkTicketModal, QaEditPoModal, QaInspectionModal } from './QaInspectionModals';
 
 const THAI_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 const DAY_HEADERS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
@@ -25,6 +25,7 @@ export default function QaPlannerCalendarTab({ isOnline }) {
   const [quickAssignDate, setQuickAssignDate] = useState(() => formatLocalYmd());
 
   const [editingPo, setEditingPo] = useState(null);
+  const [editPo, setEditPo] = useState(null);
   const [bulkPoIds, setBulkPoIds] = useState([]);
 
   const fetchCalendarData = useCallback(async () => {
@@ -388,6 +389,18 @@ export default function QaPlannerCalendarTab({ isOnline }) {
         isOnline={isOnline}
         toast={toast}
         onClose={() => setEditingPo(null)}
+        onSaved={() => { fetchCalendarData(); fetchPending(pendingSearch); }}
+        onEditPo={(targetPo) => {
+          setEditingPo(null);
+          setEditPo(targetPo);
+        }}
+      />
+
+      <QaEditPoModal
+        po={editPo}
+        isOnline={isOnline}
+        toast={toast}
+        onClose={() => setEditPo(null)}
         onSaved={() => { fetchCalendarData(); fetchPending(pendingSearch); }}
       />
 

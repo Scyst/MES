@@ -41,6 +41,17 @@ export const qmsCasesApi = {
     }
     return apiPost(QMS_CASES_ENDPOINT, { action: 'save_car_8d', ...payload });
   },
+  issueCar: ({ case_id, qa_issue_description = '', expire_days = 7 }) => apiPost(QMS_CASES_ENDPOINT, {
+    action: 'issue_car',
+    case_id,
+    qa_issue_description,
+    expire_days,
+  }),
+  extendCarLink: ({ case_id, extend_days = 7 }) => apiPost(QMS_CASES_ENDPOINT, {
+    action: 'extend_car_link',
+    case_id,
+    extend_days,
+  }),
   closeClaim: (payload) => apiPost(QMS_CASES_ENDPOINT, { action: 'close_claim', ...payload }),
   rejectCar: (caseId) => apiPost(QMS_CASES_ENDPOINT, { action: 'reject_car', case_id: caseId }),
   cancelCase: (caseId) => apiPost(QMS_CASES_ENDPOINT, { action: 'cancel_case', case_id: caseId }),

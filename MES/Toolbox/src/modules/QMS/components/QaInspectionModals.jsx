@@ -1,13 +1,136 @@
-import React, { useEffect, useState } from 'react';
-import { X, Edit3, Trash2, CheckCircle2, Layers, History, RotateCcw, Lock } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { X, Edit3, Trash2, CheckCircle2, Layers, History, RotateCcw, Lock, UserCheck } from 'lucide-react';
 import { qmsScheduleApi } from '../../../shared/services/qmsApi';
 import { formatLocalYmd, formatQmsDate, formatQmsDateInput, normalizeQaStatus } from '../utils/qmsFormatters';
+
+/**
+ * Autocomplete input for QA/QC Inspectors & external Auditors.
+ * Merges historical SALES_ORDERS / History auditors + internal QC staff so typing 2-3 chars
+ * immediately shows full names regardless of local browser autofill cache.
+ */
+export function QaInspectorInput({
+  value = '',
+  onChange,
+  qcUsers = [],
+  disabled = false,
+  placeholder = 'พิมพ์ชื่อเพื่อค้นหา หรือเลือกผู้ตรวจ / Auditor...',
+  className = '',
+  inputClassName = '',
+}) {
+  const [open, setOpen] = useState(false);
+  const [highlightIdx, setHighlightIdx] = useState(0);
+  const wrapRef = useRef(null);
+
+  const suggestions = useMemo(() => {
+    const q = String(value || '').trim().toLowerCase();
+    const list = Array.isArray(qcUsers) ? qcUsers : [];
+    const matched = q === ''
+      ? list
+      : list.filter((u) => {
+          const hay = `${u.fullname || ''} ${u.aka || ''} ${u.username || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+    return matched.slice(0, 12);
+  }, [value, qcUsers]);
+
+  useEffect(() => {
+    setHighlightIdx(0);
+  }, [value, open]);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const handleKeyDown = (e) => {
+    if (!open || suggestions.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightIdx((i) => Math.min(i + 1, suggestions.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightIdx((i) => Math.max(i - 1, 0));
+    } else if (e.key === 'Enter' && open && suggestions[highlightIdx]) {
+      const picked = suggestions[highlightIdx];
+      if (picked && picked.fullname !== value) {
+        e.preventDefault();
+        onChange?.(picked.fullname);
+        setOpen(false);
+      }
+    } else if (e.key === 'Escape') {
+      setOpen(false);
+    }
+  };
+
+  return (
+    <div ref={wrapRef} className={`relative ${className}`}>
+      <input
+        type="text"
+        name="qa_inspector"
+        autoComplete="on"
+        disabled={disabled}
+        value={value}
+        placeholder={placeholder}
+        onFocus={() => { if (!disabled) setOpen(true); }}
+        onChange={(e) => {
+          onChange?.(e.target.value);
+          if (!disabled) setOpen(true);
+        }}
+        onKeyDown={handleKeyDown}
+        className={inputClassName || 'w-full min-h-[42px] px-3 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg disabled:opacity-60'}
+      />
+      {open && !disabled && suggestions.length > 0 && (
+        <div
+          role="listbox"
+          className="absolute left-0 right-0 top-full mt-1 z-[70] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800"
+        >
+          {suggestions.map((u, idx) => {
+            const count = Number(u.usage_count || 0);
+            const active = idx === highlightIdx;
+            return (
+              <button
+                key={u.id ?? `${u.fullname}-${idx}`}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onChange?.(u.fullname);
+                  setOpen(false);
+                }}
+                onMouseEnter={() => setHighlightIdx(idx)}
+                className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  active ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-200' : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <span className="font-semibold flex items-center gap-1.5 truncate">
+                  <UserCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span className="truncate">{u.fullname}{u.aka ? ` (${u.aka})` : ''}</span>
+                </span>
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                  count > 0 ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
+                }`}>
+                  {count > 0 ? `เคยตรวจ ${count}` : 'QC Staff'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * Shared Inspection Result, PO Detail Editor, and Bulk Ticket Modals
  * reused by both QA/QC Schedule and QA/QC Planner Calendar tabs.
  */
-export function QaInspectionModal({ po, qcUsers, isOnline, toast, onClose, onSaved }) {
+export function QaInspectionModal({ po, qcUsers, isOnline, toast, onClose, onSaved, onEditPo }) {
   const [status, setStatus] = useState('WAITING');
   const [result, setResult] = useState('PENDING');
   const [actualDate, setActualDate] = useState('');
@@ -182,15 +305,25 @@ export function QaInspectionModal({ po, qcUsers, isOnline, toast, onClose, onSav
             </div>
             <div className="text-xs font-mono font-bold text-blue-600 mt-0.5">{po.po_number} • {po.sku}</div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
             {(isArchived || poNorm.isDone) && (
               <button
                 type="button"
                 disabled={!isOnline}
                 onClick={() => setReopenOpen((v) => !v)}
-                className="min-h-[36px] px-2.5 rounded-lg border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold inline-flex items-center gap-1"
+                className="min-h-[36px] px-2.5 rounded-lg border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> เปิดตรวจรอบใหม่
+              </button>
+            )}
+            {onEditPo && !isArchived && (
+              <button
+                type="button"
+                disabled={!isOnline}
+                onClick={() => onEditPo(po)}
+                className="min-h-[36px] px-2.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5" /> แก้ไขข้อมูล PO
               </button>
             )}
             <button type="button" onClick={onClose} className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-slate-200/70">
@@ -225,7 +358,12 @@ export function QaInspectionModal({ po, qcUsers, isOnline, toast, onClose, onSav
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold mb-1">Inspector รอบใหม่</label>
-                  <input type="text" list="qa-qc-users-datalist" value={reopenForm.qa_inspector} onChange={(e) => setReopenForm((p) => ({ ...p, qa_inspector: e.target.value }))} className="w-full min-h-[38px] px-2.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg" />
+                  <QaInspectorInput
+                    value={reopenForm.qa_inspector}
+                    onChange={(val) => setReopenForm((p) => ({ ...p, qa_inspector: val }))}
+                    qcUsers={qcUsers}
+                    inputClassName="w-full min-h-[38px] px-2.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg"
+                  />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold mb-1">รูปแบบการตรวจ</label>
@@ -255,10 +393,12 @@ export function QaInspectionModal({ po, qcUsers, isOnline, toast, onClose, onSav
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Inspector</label>
-                <input type="text" disabled={isArchived} list="qa-qc-users-datalist" value={inspector} onChange={(e) => setInspector(e.target.value)} className="w-full min-h-[42px] px-3 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg disabled:opacity-60" />
-                <datalist id="qa-qc-users-datalist">
-                  {qcUsers.map((u) => <option key={u.id} value={u.fullname}>{u.aka ? `${u.fullname} (${u.aka})` : u.fullname}</option>)}
-                </datalist>
+                <QaInspectorInput
+                  disabled={isArchived}
+                  value={inspector}
+                  onChange={setInspector}
+                  qcUsers={qcUsers}
+                />
               </div>
             </div>
 
@@ -553,10 +693,11 @@ export function QaBulkTicketModal({ poIds, qcUsers, isOnline, toast, onClose, on
           </div>
           <div>
             <label className="block text-xs font-bold mb-1">Inspector</label>
-            <input type="text" list="qa-bulk-qc-list" value={inspector} onChange={(e) => setInspector(e.target.value)} className="w-full min-h-[42px] px-3 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg" />
-            <datalist id="qa-bulk-qc-list">
-              {qcUsers.map((u) => <option key={u.id} value={u.fullname} />)}
-            </datalist>
+            <QaInspectorInput
+              value={inspector}
+              onChange={setInspector}
+              qcUsers={qcUsers}
+            />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>

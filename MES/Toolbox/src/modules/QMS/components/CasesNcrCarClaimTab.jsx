@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Search, SlidersHorizontal, Plus, Printer, FileText, X, Upload,
-  CheckCircle2, Clock, ShieldCheck, Ban, RotateCcw, Edit3, Eye
+  CheckCircle2, Clock, ShieldCheck, Ban, RotateCcw, Edit3, Eye, Link2, Copy
 } from 'lucide-react';
 import { useAuth } from '../../../shared/contexts/AuthContext';
 import { useToast } from '../../../shared/contexts/FeedbackContext';
@@ -272,6 +272,51 @@ export default function CasesNcrCarClaimTab({ isOnline }) {
       toast.error(err.message || 'ไม่สามารถบันทึก CAR 8D ได้');
     } finally {
       setSavingAction(false);
+    }
+  };
+
+  const handleIssueCarLink = async () => {
+    if (!selectedDetail || !isOnline) return;
+    setSavingAction(true);
+    try {
+      const res = await qmsCasesApi.issueCar({
+        case_id: selectedDetail.case_id,
+        qa_issue_description: carForm.qa_issue_description || selectedDetail.defect_description || '',
+        expire_days: 7,
+      });
+      toast.success(res.message || 'สร้างลิงก์ตอบกลับ CAR สำหรับลูกค้าแล้ว');
+      await fetchCases();
+      await openCaseDetail(selectedDetail.case_id, 'car');
+    } catch (err) {
+      toast.error(err.message || 'ไม่สามารถสร้างลิงก์ตอบกลับ CAR ได้');
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleExtendCarLink = async () => {
+    if (!selectedDetail || !isOnline) return;
+    setSavingAction(true);
+    try {
+      const res = await qmsCasesApi.extendCarLink({
+        case_id: selectedDetail.case_id,
+        extend_days: 7,
+      });
+      toast.success(res.message || 'ขยายเวลาลิงก์ตอบกลับ CAR แล้ว');
+      await openCaseDetail(selectedDetail.case_id, 'car');
+    } catch (err) {
+      toast.error(err.message || 'ไม่สามารถขยายเวลาลิงก์ได้');
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleCopyCarLink = async (url) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('คัดลอกลิงก์ CAR สำหรับลูกค้าแล้ว');
+    } catch {
+      toast.error('ไม่สามารถคัดลอกลิงก์อัตโนมัติได้ กรุณาคัดลอกด้วยตนเอง');
     }
   };
 
@@ -965,6 +1010,66 @@ export default function CasesNcrCarClaimTab({ isOnline }) {
                     >
                       <Printer className="w-3.5 h-3.5 text-amber-600" /> พิมพ์ CAR 8D
                     </button>
+                  </div>
+
+                  {/* Customer / Supplier Guest Reply Link (Legacy Parity) */}
+                  <div className="p-3.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+                        <Link2 className="w-4 h-4 text-sky-600" /> ลิงก์สำหรับลูกค้า / Supplier ตอบกลับ CAR (Guest Link)
+                      </span>
+                      {selectedDetail.token_expiry && (
+                        <span className="text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                          หมดอายุ: {formatQmsDateTime(selectedDetail.token_expiry)}
+                        </span>
+                      )}
+                    </div>
+                    {selectedDetail.access_token ? (
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          readOnly
+                          value={`${window.location.origin}/iot-toolbox/sandbox-b9/MES/MES/page/QMS/guest/reply.php?token=${selectedDetail.access_token}`}
+                          onClick={(e) => e.target.select()}
+                          className="flex-1 min-h-[38px] px-3 text-xs font-mono bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200"
+                        />
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyCarLink(`${window.location.origin}/iot-toolbox/sandbox-b9/MES/MES/page/QMS/guest/reply.php?token=${selectedDetail.access_token}`)}
+                            className="min-h-[38px] px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Copy className="w-3.5 h-3.5" /> คัดลอกลิงก์
+                          </button>
+                          {!isClosedOrCancelled && (
+                            <button
+                              type="button"
+                              disabled={savingAction || !isOnline}
+                              onClick={handleExtendCarLink}
+                              className="min-h-[38px] px-3 rounded-lg border border-rose-300 bg-white dark:bg-slate-900 hover:bg-rose-50 text-rose-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              <Clock className="w-3.5 h-3.5" /> ขยายเวลา +7 วัน
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : !isClosedOrCancelled ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs text-slate-600 dark:text-slate-300">
+                          ยังไม่ได้สร้างลิงก์ภายนอก — หากต้องการส่งให้ลูกค้า/Supplier กรอก CAR เองสามารถสร้างลิงก์ได้ทันที
+                        </span>
+                        <button
+                          type="button"
+                          disabled={savingAction || !isOnline}
+                          onClick={handleIssueCarLink}
+                          className="min-h-[38px] px-3.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <Link2 className="w-3.5 h-3.5" /> สร้างลิงก์ให้ลูกค้าตอบ CAR (7 วัน)
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-slate-500">ไม่มีลิงก์ตอบกลับภายนอกสำหรับเคสนี้</span>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 gap-3">

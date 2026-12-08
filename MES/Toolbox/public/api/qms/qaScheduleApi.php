@@ -333,17 +333,69 @@ try {
 
         case 'get_qc_users':
             $sql = "
-                SELECT u.id,
-                       COALESCE(NULLIF(m.name_th, ''), NULLIF(u.fullname, ''), u.username) AS fullname,
-                       u.username,
-                       u.aka
-                FROM dbo.USERS u WITH (NOLOCK)
-                LEFT JOIN dbo.MANPOWER_EMPLOYEES m WITH (NOLOCK) ON u.username = m.emp_id
-                WHERE u.role IN ('qc', 'qa') AND u.is_active = 1
-                  AND COALESCE(NULLIF(m.name_th, ''), NULLIF(u.fullname, ''), u.username) IS NOT NULL
-                ORDER BY fullname ASC
+                WITH HistInspectors AS (
+                    SELECT LTRIM(RTRIM(qa_inspector)) AS fullname, COUNT(*) AS usage_count
+                    FROM (
+                        SELECT qa_inspector FROM dbo.SALES_ORDERS WITH (NOLOCK) WHERE ISNULL(LTRIM(RTRIM(qa_inspector)), '') != ''
+                        UNION ALL
+                        SELECT qa_inspector FROM dbo.QMS_PO_INSPECTION_HISTORY WITH (NOLOCK) WHERE ISNULL(LTRIM(RTRIM(qa_inspector)), '') != ''
+                    ) raw_hist
+                    GROUP BY LTRIM(RTRIM(qa_inspector))
+                ),
+                QcStaff AS (
+                    SELECT u.id,
+                           LTRIM(RTRIM(COALESCE(NULLIF(m.name_th, ''), NULLIF(u.fullname, ''), u.username))) AS fullname,
+                           u.username,
+                           u.aka
+                    FROM dbo.USERS u WITH (NOLOCK)
+                    LEFT JOIN dbo.MANPOWER_EMPLOYEES m WITH (NOLOCK) ON u.username = m.emp_id
+                    WHERE LOWER(ISNULL(u.role, '')) IN ('qc', 'qa', 'qa_qc')
+                      AND u.is_active = 1
+                      AND ISNULL(LTRIM(RTRIM(COALESCE(NULLIF(m.name_th, ''), NULLIF(u.fullname, ''), u.username))), '') != ''
+                )
+                SELECT
+                    COALESCE(s.id, 0) AS id,
+                    COALESCE(h.fullname, s.fullname) AS fullname,
+                    ISNULL(s.username, '') AS username,
+                    s.aka,
+                    ISNULL(h.usage_count, 0) AS usage_count,
+                    CASE WHEN s.id IS NOT NULL THEN 'STAFF' ELSE 'AUDITOR' END AS source_type
+                FROM HistInspectors h
+                FULL OUTER JOIN QcStaff s ON LOWER(h.fullname) = LOWER(s.fullname)
+                ORDER BY ISNULL(h.usage_count, 0) DESC, COALESCE(h.fullname, s.fullname) ASC
             ";
-            $users = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+            $rawUsers = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $deduped = [];
+            foreach ($rawUsers as $row) {
+                $name = trim((string)($row['fullname'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $key = mb_strtolower($name, 'UTF-8');
+                if (!isset($deduped[$key])) {
+                    $deduped[$key] = [
+                        'id' => (int)($row['id'] ?? 0) > 0 ? (int)$row['id'] : ('hist_' . substr(md5($key), 0, 8)),
+                        'fullname' => $name,
+                        'username' => (string)($row['username'] ?? ''),
+                        'aka' => $row['aka'] ?? null,
+                        'usage_count' => (int)($row['usage_count'] ?? 0),
+                        'source_type' => (string)($row['source_type'] ?? 'AUDITOR'),
+                    ];
+                } else {
+                    $deduped[$key]['usage_count'] += (int)($row['usage_count'] ?? 0);
+                    if (empty($deduped[$key]['aka']) && !empty($row['aka'])) {
+                        $deduped[$key]['aka'] = $row['aka'];
+                    }
+                    if ($deduped[$key]['source_type'] !== 'STAFF' && ($row['source_type'] ?? '') === 'STAFF') {
+                        $deduped[$key]['source_type'] = 'STAFF';
+                    }
+                }
+            }
+            $users = array_values($deduped);
+            usort($users, static function ($a, $b) {
+                $cmp = ($b['usage_count'] <=> $a['usage_count']);
+                return $cmp !== 0 ? $cmp : strcmp($a['fullname'], $b['fullname']);
+            });
             qmsJsonSuccess($users);
             break;
 

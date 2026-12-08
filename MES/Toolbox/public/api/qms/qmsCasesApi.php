@@ -139,6 +139,8 @@ try {
                     n.prelim_disposition,
                     n.prelim_remark,
                     car.qa_issue_description,
+                    car.access_token,
+                    car.token_expiry,
                     car.customer_root_cause,
                     car.customer_action_plan,
                     car.containment_action,
@@ -587,6 +589,81 @@ try {
             writeLog($pdo, 'UPDATE', 'QMS_CAR', $caseId, $oldData, $newData, "Updated CAR 8D ({$oldData['car_no']})");
 
             qmsJsonSuccess(['case_id' => $caseId, 'current_status' => $nextStatus], 'บันทึกข้อมูล CAR 8D เรียบร้อยแล้ว');
+            break;
+
+        case 'issue_car':
+            $caseId = parseQmsPositiveInt($input['case_id'] ?? null, 'รหัสเคส QMS');
+            $qaDesc = trim((string)($input['qa_issue_description'] ?? ''));
+            $expireDays = max(1, min(90, (int)($input['expire_days'] ?? 7)));
+
+            $stmtOld = $pdo->prepare("SELECT case_id, car_no, current_status FROM dbo.QMS_CASES WITH (NOLOCK) WHERE case_id = ?");
+            $stmtOld->execute([$caseId]);
+            $oldData = $stmtOld->fetch(PDO::FETCH_ASSOC);
+            if (!$oldData) {
+                qmsJsonError('ไม่พบข้อมูลเคสคุณภาพ', 404);
+            }
+            if (in_array($oldData['current_status'], ['CLOSED', 'CANCELLED'], true)) {
+                throw new InvalidArgumentException('ไม่สามารถสร้างลิงก์ CAR สำหรับเคสที่ปิดงานหรือยกเลิกแล้วได้');
+            }
+
+            $token = bin2hex(random_bytes(16));
+            $expiry = date('Y-m-d H:i:s', strtotime("+{$expireDays} days"));
+
+            $stmt = $pdo->prepare("EXEC dbo.sp_QMS_IssueCAR ?, ?, ?, ?");
+            $stmt->execute([$caseId, $qaDesc, $token, $expiry]);
+
+            insertQmsCaseAuditLog($pdo, $caseId, 'ISSUE_CAR', $oldData['current_status'], 'SENT_TO_CUSTOMER', $actorName);
+            writeLog($pdo, 'ISSUE_CAR', 'QMS_CAR', $caseId, $oldData, ['qa_issue_description' => $qaDesc, 'expiry' => $expiry], "Issued CAR guest link ({$oldData['car_no']})");
+
+            qmsJsonSuccess([
+                'case_id' => $caseId,
+                'access_token' => $token,
+                'token_expiry' => $expiry,
+            ], 'สร้างลิงก์ตอบกลับ CAR สำหรับลูกค้าเรียบร้อยแล้ว');
+            break;
+
+        case 'extend_car_link':
+            $caseId = parseQmsPositiveInt($input['case_id'] ?? null, 'รหัสเคส QMS');
+            $extendDays = max(1, min(90, (int)($input['extend_days'] ?? 7)));
+
+            $stmtCheck = $pdo->prepare(
+                "SELECT c.case_id, c.car_no, c.current_status, car.access_token, car.token_expiry
+                 FROM dbo.QMS_CASES c WITH (NOLOCK)
+                 LEFT JOIN dbo.QMS_CAR car WITH (NOLOCK) ON c.case_id = car.case_id
+                 WHERE c.case_id = ?"
+            );
+            $stmtCheck->execute([$caseId]);
+            $oldData = $stmtCheck->fetch(PDO::FETCH_ASSOC);
+            if (!$oldData) {
+                qmsJsonError('ไม่พบข้อมูลเคสคุณภาพ', 404);
+            }
+            if (empty($oldData['access_token'])) {
+                throw new InvalidArgumentException('เคสนี้ยังไม่มีลิงก์ตอบกลับ CAR กรุณาสร้างลิงก์ก่อน');
+            }
+            if (in_array($oldData['current_status'], ['CLOSED', 'CANCELLED'], true)) {
+                throw new InvalidArgumentException('ไม่สามารถขยายเวลาลิงก์สำหรับเคสที่ปิดงานหรือยกเลิกแล้วได้');
+            }
+
+            $pdo->prepare(
+                "UPDATE dbo.QMS_CAR
+                 SET token_expiry = CASE
+                     WHEN token_expiry IS NULL OR token_expiry < GETDATE() THEN DATEADD(DAY, CAST(? AS INT), GETDATE())
+                     ELSE DATEADD(DAY, CAST(? AS INT), token_expiry)
+                 END
+                 WHERE case_id = ?"
+            )->execute([$extendDays, $extendDays, $caseId]);
+
+            $stmtNew = $pdo->prepare("SELECT token_expiry FROM dbo.QMS_CAR WITH (NOLOCK) WHERE case_id = ?");
+            $stmtNew->execute([$caseId]);
+            $newExpiry = $stmtNew->fetchColumn();
+
+            insertQmsCaseAuditLog($pdo, $caseId, 'EXTEND_CAR_LINK', $oldData['current_status'], $oldData['current_status'], $actorName);
+            writeLog($pdo, 'EXTEND_CAR_LINK', 'QMS_CAR', $caseId, ['token_expiry' => $oldData['token_expiry']], ['token_expiry' => $newExpiry, 'extend_days' => $extendDays], "Extended CAR guest link ({$oldData['car_no']}) by {$extendDays} days");
+
+            qmsJsonSuccess([
+                'case_id' => $caseId,
+                'token_expiry' => $newExpiry,
+            ], "ขยายอายุลิงก์ตอบกลับ CAR เพิ่มอีก {$extendDays} วันเรียบร้อยแล้ว");
             break;
 
         case 'close_claim':
