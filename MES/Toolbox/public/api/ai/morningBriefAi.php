@@ -161,7 +161,7 @@ function classifyPromptIntent(string $question, bool $hasImage, bool $allowWebSe
     $isWsm = (bool)preg_match('/wsm|งานค้าง|planner|กำหนดส่ง|overdue/iu', $question);
     $isQms = (bool)preg_match('/เคลม|คุณภาพ|qms|car\b|claim/iu', $question);
     $isAudit = (bool)preg_match('/audit|ความปลอดภัยในระบบ|มีใครใช้|ใช้งานระบบ|api_error|ผิดปกติ|แปลก|เช็คระบบ/iu', $question);
-    $isRag = (bool)preg_match('/paint|ชุบสี|พ่นสี|อบสี|เตาอบ|เคมี|ไทเทรต|น้ำ\s*di|phosphate|degreasing|zirc|ecoat|lead\s*time|sop\b|iso\b|astm|มาตรฐาน|คู่มือ|ขั้นตอนปฏิบัติ|อุณหภูมิ|oven|conveyor|บ่อ/iu', $question);
+    $isRag = (bool)preg_match('/paint|ชุบสี|พ่นสี|อบสี|เตาอบ|เคมี|ไทเทรต|น้ำ\s*di|phosphate|degreasing|zirc|ecoat|lead\s*time|sop\b|iso\b|astm|มาตรฐาน|คู่มือ|ขั้นตอนปฏิบัติ|อุณหภูมิ|oven|conveyor|บ่อ|ctpat|รง\.?4|หนังสือรับรอง|ใบอนุญาต|เครื่องมือวัด|สอบเทียบ|calibrat|control\s*plan|โฟม|foam|incoming|ตรวจรับ|blueprint|สถาปัตยกรรม/iu', $question);
     $isIdentity = (bool)preg_match('/โมเดล|model|localllm|local\s*llm|api\s*key|ollama|qwen|bge-m3|ส่งข้อมูลออก|ความเป็นส่วนตัว|privacy|คุณคืออะไร|ใช้\s*ai\s*ตัวไหน/iu', $question);
 
     if ($isIdentity && !$isMaint && !$isInv && !$isWsm && !$isQms && !$isAudit && !preg_match('/ยอดขาย|ยอดผลิต|รายได้|กำไร|ebitda|oee|ของเสีย|scrap|พนักงาน|กำลังพล|135-100/iu', $question)) {

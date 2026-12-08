@@ -29,11 +29,20 @@ if ($cfg['base_url'] === '') {
 }
 
 $rootDir = realpath(__DIR__ . '/../..') ?: (__DIR__ . '/../..');
+$toolboxDir = realpath(__DIR__ . '/..') ?: (__DIR__ . '/..');
 $sources = [
     ['path' => $rootDir . '/docs/paint-shop/PAINT_SHOP_ENGINEERING_MANUAL.md', 'label' => 'docs/paint-shop/PAINT_SHOP_ENGINEERING_MANUAL.md'],
+    ['path' => $rootDir . '/docs/blueprint/MES_SYSTEM_BLUEPRINT.md', 'label' => 'docs/blueprint/MES_SYSTEM_BLUEPRINT.md'],
+    ['path' => $rootDir . '/docs/architecture_map.md', 'label' => 'docs/architecture_map.md'],
     ['path' => $rootDir . '/ARCHITECTURE.md', 'label' => 'ARCHITECTURE.md'],
     ['path' => $rootDir . '/ROADMAP.md', 'label' => 'ROADMAP.md'],
 ];
+
+$corpusFiles = glob($toolboxDir . '/docs/rag_corpus/*.md') ?: [];
+sort($corpusFiles, SORT_STRING);
+foreach ($corpusFiles as $cf) {
+    $sources[] = ['path' => $cf, 'label' => 'rag_corpus/' . basename($cf)];
+}
 
 /**
  * Splits a markdown file into heading-aware chunks (~700-1100 chars).
