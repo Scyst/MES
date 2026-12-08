@@ -1169,6 +1169,23 @@ function queryProactiveRedFlags(): array {
  * Uses secure HTTPS cURL to fetch relevant web snippets.
  * Includes sanitization to prevent leaking proprietary customer info or attempting SSRF.
  */
+function fetchExternalEndpoint(string $url, int $timeout = 6): array {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_USERAGENT => 'MES-Toolbox-Copilot/1.0',
+        CURLOPT_TIMEOUT => $timeout,
+        CURLOPT_CONNECTTIMEOUT => 4,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_SSL_VERIFYPEER => false,
+    ]);
+    $body = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr = curl_error($ch);
+    curl_close($ch);
+    return ['code' => $httpCode, 'body' => is_string($body) ? $body : '', 'error' => $curlErr];
+}
+
 function queryExternalWebSearch(string $query, ?string $category = 'GENERAL'): array {
     $cleanQuery = trim($query);
     if ($cleanQuery === '') {
@@ -1177,56 +1194,107 @@ function queryExternalWebSearch(string $query, ?string $category = 'GENERAL'): a
 
     // Safety Sanitization: Strip dangerous internal keywords or IP attempts
     $sanitizedQuery = preg_replace('/\b(https?:\/\/|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|localhost|127\.0\.0\.1)\b/i', '', $cleanQuery);
-    $sanitizedQuery = mb_substr(trim($sanitizedQuery), 0, 150);
+    $sanitizedQuery = mb_substr(trim((string)$sanitizedQuery), 0, 150);
 
     if ($sanitizedQuery === '') {
         return ['error' => 'คำค้นหาไม่ปลอดภัยหรือไม่ถูกต้อง'];
     }
 
+    $results = [];
     $encoded = urlencode($sanitizedQuery);
-    $url = "https://html.duckduckgo.com/html/?q=" . $encoded;
+    $hasThai = (bool)preg_match('/[\x{0E00}-\x{0E7F}]/u', $sanitizedQuery);
 
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        CURLOPT_TIMEOUT => 8,
-        CURLOPT_CONNECTTIMEOUT => 4,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_SSL_VERIFYPEER => false,
-    ]);
-    $html = curl_exec($ch);
-    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlErr = curl_error($ch);
-    curl_close($ch);
+    // 1) Google News RSS (reliable HTTP 200 for live commodity prices, market news & Thai/English queries)
+    $rssUrl = $hasThai
+        ? "https://news.google.com/rss/search?q={$encoded}&hl=th&gl=TH&ceid=TH:th"
+        : "https://news.google.com/rss/search?q={$encoded}&hl=en-US&gl=US&ceid=US:en";
+    $rssRes = fetchExternalEndpoint($rssUrl, 7);
+    if ($rssRes['code'] === 200 && $rssRes['body'] !== '') {
+        $prevErr = libxml_use_internal_errors(true);
+        $xml = @simplexml_load_string($rssRes['body']);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prevErr);
+        if ($xml !== false && isset($xml->channel->item)) {
+            foreach ($xml->channel->item as $item) {
+                if (count($results) >= 5) {
+                    break;
+                }
+                $title = trim(html_entity_decode(strip_tags((string)$item->title), ENT_QUOTES, 'UTF-8'));
+                $source = trim((string)($item->source ?? 'Google News'));
+                $pubDate = trim((string)($item->pubDate ?? ''));
+                if ($title !== '') {
+                    $results[] = [
+                        'index' => count($results) + 1,
+                        'source' => $source !== '' ? $source : 'Google News',
+                        'published' => $pubDate !== '' ? date('Y-m-d', strtotime($pubDate) ?: time()) : '',
+                        'snippet' => $title,
+                    ];
+                }
+            }
+        }
+    }
 
-    if ($httpCode !== 200 || empty($html)) {
+    // 2) DuckDuckGo Instant Answer JSON API (factual summaries)
+    if (count($results) < 5) {
+        $ddgRes = fetchExternalEndpoint("https://api.duckduckgo.com/?q={$encoded}&format=json&no_html=1&skip_disambig=1", 5);
+        if ($ddgRes['code'] === 200 && $ddgRes['body'] !== '') {
+            $ddgJson = json_decode($ddgRes['body'], true);
+            if (is_array($ddgJson)) {
+                $abstract = trim((string)($ddgJson['AbstractText'] ?? ''));
+                if ($abstract !== '') {
+                    $results[] = [
+                        'index' => count($results) + 1,
+                        'source' => (string)($ddgJson['AbstractSource'] ?? 'DuckDuckGo Instant Answer'),
+                        'snippet' => mb_substr($abstract, 0, 320),
+                    ];
+                }
+                foreach (($ddgJson['RelatedTopics'] ?? []) as $topic) {
+                    if (count($results) >= 6) {
+                        break;
+                    }
+                    $txt = trim((string)($topic['Text'] ?? ''));
+                    if ($txt !== '') {
+                        $results[] = [
+                            'index' => count($results) + 1,
+                            'source' => 'DuckDuckGo',
+                            'snippet' => mb_substr($txt, 0, 240),
+                        ];
+                    }
+                }
+            }
+        }
+    }
+
+    // 3) Wikipedia Search API fallback for engineering concepts / standards
+    if (count($results) < 3) {
+        $wikiHost = $hasThai ? 'th.wikipedia.org' : 'en.wikipedia.org';
+        $wikiRes = fetchExternalEndpoint("https://{$wikiHost}/w/api.php?action=query&list=search&srsearch={$encoded}&format=json&srlimit=3", 5);
+        if ($wikiRes['code'] === 200 && $wikiRes['body'] !== '') {
+            $wikiJson = json_decode($wikiRes['body'], true);
+            foreach (($wikiJson['query']['search'] ?? []) as $wItem) {
+                if (count($results) >= 6) {
+                    break;
+                }
+                $snippet = trim(html_entity_decode(strip_tags((string)($wItem['snippet'] ?? '')), ENT_QUOTES, 'UTF-8'));
+                $wTitle = trim((string)($wItem['title'] ?? 'Wikipedia'));
+                if ($snippet !== '') {
+                    $results[] = [
+                        'index' => count($results) + 1,
+                        'source' => "Wikipedia ({$wTitle})",
+                        'snippet' => $snippet,
+                    ];
+                }
+            }
+        }
+    }
+
+    if (empty($results)) {
         return [
             'query' => $sanitizedQuery,
             'status' => 'UNAVAILABLE',
             'results' => [],
-            'note' => 'ไม่สามารถติดต่อบริการสืบค้นภายนอกได้ชั่วคราว: ' . ($curlErr ?: "HTTP {$httpCode}"),
+            'note' => 'ไม่พบผลลัพธ์จากบริการสืบค้นภายนอกสำหรับคำค้นนี้',
         ];
-    }
-
-    preg_match_all('/<a class="result__snippet[^>]*>(.*?)<\/a>/is', $html, $snippetMatches);
-    preg_match_all('/<a class="result__url"[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/is', $html, $urlMatches);
-
-    $results = [];
-    $rawSnippets = $snippetMatches[1] ?? [];
-    $rawUrls = $urlMatches[2] ?? [];
-
-    $count = min(5, count($rawSnippets));
-    for ($i = 0; $i < $count; $i++) {
-        $cleanSnippet = trim(html_entity_decode(strip_tags($rawSnippets[$i]), ENT_QUOTES, 'UTF-8'));
-        $site = trim(html_entity_decode(strip_tags($rawUrls[$i] ?? ''), ENT_QUOTES, 'UTF-8'));
-        if ($cleanSnippet !== '') {
-            $results[] = [
-                'index' => $i + 1,
-                'source' => $site ?: 'Web',
-                'snippet' => $cleanSnippet,
-            ];
-        }
     }
 
     return [
@@ -1234,7 +1302,7 @@ function queryExternalWebSearch(string $query, ?string $category = 'GENERAL'): a
         'category' => $category,
         'total_found' => count($results),
         'results' => $results,
-        'source_attribution' => 'Google / DuckDuckGo Public Web Index',
+        'source_attribution' => 'Google News RSS / DuckDuckGo API / Wikipedia',
         'note' => 'ข้อมูลสืบค้นสดจากอินเทอร์เน็ตภายนอก สำหรับเปรียบเทียบราคาอ้างอิง คู่มือเครื่องจักร หรือมาตรฐานสากล',
     ];
 }
