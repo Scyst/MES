@@ -88,8 +88,8 @@ function syncOvenDataForShift(PDO $pdo, string $logDate, string $shift, ?int $us
         $eTs = "$eDate $t2";
         if ($sTs > $nowStr) continue;
 
-        $bakeRun = []; $bakeAll = [];
-        $dryRun  = []; $dryAll  = [];
+        $bakeRun = [];
+        $dryRun  = [];
         $spdRun  = [];
 
         foreach ($rawRows as $r) {
@@ -102,26 +102,21 @@ function syncOvenDataForShift(PDO $pdo, string $logDate, string $shift, ?int $us
 
             if ($r['baking_oven_room_pv'] !== null) {
                 $b = (float)$r['baking_oven_room_pv'];
-                if ($b >= 20 && $b <= 400) {
-                    $bakeAll[] = $b;
-                    if ($isRun) $bakeRun[] = $b;
+                if ($isRun && $b >= 20 && $b <= 400) {
+                    $bakeRun[] = $b;
                 }
             }
             if ($r['dryoff_oven_room_pv'] !== null) {
                 $d = (float)$r['dryoff_oven_room_pv'];
-                if ($d >= 20 && $d <= 400) {
-                    $dryAll[] = $d;
-                    if ($isRun) $dryRun[] = $d;
+                if ($isRun && $d >= 20 && $d <= 400) {
+                    $dryRun[] = $d;
                 }
             }
         }
 
-        $bList = count($bakeRun) > 0 ? $bakeRun : $bakeAll;
-        $dList = count($dryRun)  > 0 ? $dryRun  : $dryAll;
-
-        $avgBake  = count($bList)  > 0 ? round(array_sum($bList) / count($bList), 1) : null;
-        $avgDry   = count($dList)  > 0 ? round(array_sum($dList) / count($dList), 1) : null;
-        $avgSpeed = count($spdRun) > 0 ? round(array_sum($spdRun) / count($spdRun), 2) : null;
+        $avgBake  = count($bakeRun) > 0 ? round(array_sum($bakeRun) / count($bakeRun), 1) : null;
+        $avgDry   = count($dryRun)  > 0 ? round(array_sum($dryRun)  / count($dryRun),  1) : null;
+        $avgSpeed = count($spdRun)  > 0 ? round(array_sum($spdRun)  / count($spdRun),  2) : null;
 
         if ($avgBake !== null || $avgDry !== null || $avgSpeed !== null) {
             $slotAggs[$slotName] = [

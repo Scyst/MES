@@ -22,15 +22,19 @@ BEGIN
     SELECT
         device_id,
         DATEADD(MINUTE, (DATEDIFF(MINUTE, '2026-01-01', ts) / @BucketMinutes) * @BucketMinutes, '2026-01-01') AS bucket_ts,
-        CAST(ROUND(AVG(CAST(baking_oven_room_pv AS FLOAT)), 0) AS SMALLINT) AS baking_oven_room_pv,
-        CAST(ROUND(AVG(CAST(baking_oven_room_sv AS FLOAT)), 0) AS SMALLINT) AS baking_oven_room_sv,
-        CAST(ROUND(AVG(CAST(baking_exchanger_room_pv AS FLOAT)), 0) AS SMALLINT) AS baking_exchanger_room_pv,
-        CAST(ROUND(AVG(CAST(baking_exchanger_room_sv AS FLOAT)), 0) AS SMALLINT) AS baking_exchanger_room_sv,
-        CAST(ROUND(AVG(CAST(line_speed AS FLOAT)), 2) AS DECIMAL(5,2)) AS line_speed,
-        CAST(ROUND(AVG(CAST(dryoff_oven_room_pv AS FLOAT)), 0) AS SMALLINT) AS dryoff_oven_room_pv,
-        CAST(ROUND(AVG(CAST(dryoff_oven_room_sv AS FLOAT)), 0) AS SMALLINT) AS dryoff_oven_room_sv,
-        CAST(ROUND(AVG(CAST(dryoff_exchanger_room_pv AS FLOAT)), 0) AS SMALLINT) AS dryoff_exchanger_room_pv,
-        CAST(ROUND(AVG(CAST(dryoff_exchanger_room_sv AS FLOAT)), 0) AS SMALLINT) AS dryoff_exchanger_room_sv,
+        CAST(ROUND(AVG(CASE WHEN baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_pv AS FLOAT) END), 0) AS SMALLINT) AS baking_oven_room_pv,
+        CAST(ROUND(AVG(CASE WHEN baking_oven_room_sv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_sv AS FLOAT) END), 0) AS SMALLINT) AS baking_oven_room_sv,
+        CAST(ROUND(AVG(CASE WHEN baking_exchanger_room_pv BETWEEN 20 AND 650 THEN CAST(baking_exchanger_room_pv AS FLOAT) END), 0) AS SMALLINT) AS baking_exchanger_room_pv,
+        CAST(ROUND(AVG(CASE WHEN baking_exchanger_room_sv BETWEEN 20 AND 650 THEN CAST(baking_exchanger_room_sv AS FLOAT) END), 0) AS SMALLINT) AS baking_exchanger_room_sv,
+        CASE
+            WHEN SUM(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN 1 ELSE 0 END) * 2 >= COUNT(*)
+                THEN CAST(ROUND(AVG(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN CAST(line_speed AS FLOAT) END), 2) AS DECIMAL(5,2))
+            ELSE CAST(0.00 AS DECIMAL(5,2))
+        END AS line_speed,
+        CAST(ROUND(AVG(CASE WHEN dryoff_oven_room_pv BETWEEN 20 AND 400 THEN CAST(dryoff_oven_room_pv AS FLOAT) END), 0) AS SMALLINT) AS dryoff_oven_room_pv,
+        CAST(ROUND(AVG(CASE WHEN dryoff_oven_room_sv BETWEEN 20 AND 400 THEN CAST(dryoff_oven_room_sv AS FLOAT) END), 0) AS SMALLINT) AS dryoff_oven_room_sv,
+        CAST(ROUND(AVG(CASE WHEN dryoff_exchanger_room_pv BETWEEN 20 AND 650 THEN CAST(dryoff_exchanger_room_pv AS FLOAT) END), 0) AS SMALLINT) AS dryoff_exchanger_room_pv,
+        CAST(ROUND(AVG(CASE WHEN dryoff_exchanger_room_sv BETWEEN 20 AND 650 THEN CAST(dryoff_exchanger_room_sv AS FLOAT) END), 0) AS SMALLINT) AS dryoff_exchanger_room_sv,
         MAX(inserted_at) AS inserted_at
     INTO #Compacted
     FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)

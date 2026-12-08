@@ -1,5 +1,5 @@
 // OvenTelemetryPanel.jsx — IIoT Oven & Conveyor Speed Dashboard (from dbo.PAINT_OVEN_LOG OCR Telemetry)
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import {
   LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid,
@@ -41,33 +41,40 @@ function OvenTooltip({ active, payload, label }) {
   );
 }
 
-export default function OvenTelemetryPanel({ dateFrom, dateTo, isMaximized, onSynced }) {
+export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refreshTick = 0, isMaximized, onSynced, onStatsChange }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState(null);
   const [resolution, setResolution] = useState('0'); // '0' = auto, '2', '5', '15', '60'
-  const [showExchanger, setShowExchanger] = useState(true);
+  const [showExchanger, setShowExchanger] = useState(false);
+  const onStatsChangeRef = useRef(onStatsChange);
+  onStatsChangeRef.current = onStatsChange;
 
   const fetchTelemetry = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await axios.get(`${API_BASE}/get_oven_telemetry.php`, {
-        params: { date_from: dateFrom, date_to: dateTo, bucket_minutes: resolution },
+        params: { date_from: dateFrom, date_to: dateTo, shift, bucket_minutes: resolution },
       });
       if (res.data?.success) {
         setData(res.data.data);
+        onStatsChangeRef.current?.(res.data.data?.kpi || null);
+      } else {
+        setError(res.data?.message || 'ไม่สามารถโหลดข้อมูล IIoT เตาอบได้');
       }
-    } catch {
-      // handled silently
+    } catch (err) {
+      setError(err?.response?.data?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อข้อมูล IIoT เตาอบ');
     } finally {
       setLoading(false);
     }
-  }, [dateFrom, dateTo, resolution]);
+  }, [dateFrom, dateTo, shift, resolution]);
 
   useEffect(() => {
     fetchTelemetry();
-  }, [fetchTelemetry]);
+  }, [fetchTelemetry, refreshTick]);
 
   const handleSyncNow = async () => {
     setSyncing(true);
@@ -95,7 +102,9 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, isMaximized, onSy
   const kpi = data?.kpi || {};
   const series = data?.series || [];
   const dailySummary = data?.dailySummary || [];
-  const isLiveRunning = Number(latest?.line_speed || 0) > 0;
+  const ageMin = latest?.age_minutes !== null && latest?.age_minutes !== undefined ? Number(latest.age_minutes) : null;
+  const isStale = ageMin !== null && ageMin > 10;
+  const isLiveRunning = !isStale && Number(latest?.line_speed || 0) >= 0.1;
   const chartHeight = isMaximized ? 'h-[360px]' : 'h-64';
 
   return (
@@ -104,12 +113,20 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, isMaximized, onSy
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-wrap">
           <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border ${
-            isLiveRunning
-              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
-              : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+            isStale
+              ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
+              : isLiveRunning
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
           }`}>
-            <span className={`w-2 h-2 rounded-full ${isLiveRunning ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'}`} />
-            {isLiveRunning ? 'LINE RUNNING' : 'LINE STOPPED'}
+            <span className={`w-2 h-2 rounded-full ${
+              isStale
+                ? 'bg-amber-500'
+                : isLiveRunning
+                  ? 'bg-emerald-500 animate-ping'
+                  : 'bg-slate-400'
+            }`} />
+            {isStale ? `OFFLINE / ข้อมูลค้าง (${ageMin} นาที)` : isLiveRunning ? 'LINE RUNNING' : 'LINE STOPPED'}
           </div>
           {latest && (
             <div className="text-xs text-gray-600 dark:text-gray-300 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -169,6 +186,22 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, isMaximized, onSy
         </div>
       </div>
 
+      {error && (
+        <div className="px-4 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between gap-2 border bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800">
+          <div className="flex items-center gap-2">
+            <AlertTriangle size={15} />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={fetchTelemetry}
+            className="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 dark:bg-red-900/50 dark:hover:bg-red-900 font-semibold transition-colors"
+          >
+            ลองใหม่
+          </button>
+        </div>
+      )}
+
       {syncMsg && (
         <div className={`px-4 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 border ${
           syncMsg.type === 'ok'
@@ -192,7 +225,7 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, isMaximized, onSy
             <span className="text-xs text-gray-500">({kpi.runningHours ?? 0} ชม.)</span>
           </div>
           <div className="text-[10px] text-gray-500 mt-1 font-mono">
-            {(kpi.runningSamples ?? 0).toLocaleString()} / {(kpi.totalSamples ?? 0).toLocaleString()} pts
+            จากเวลาทั้งหมด {kpi.totalHours ?? 0} ชม. ({(kpi.totalBuckets ?? 0).toLocaleString()} ช่วง 5 นาที)
           </div>
         </div>
 
@@ -388,9 +421,13 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, isMaximized, onSy
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                     {dailySummary.map((d) => {
-                      const runPct = d.total_samples > 0 ? ((d.running_samples / d.total_samples) * 100).toFixed(1) : '0.0';
+                      const runPct = d.running_pct !== undefined && d.running_pct !== null
+                        ? Number(d.running_pct).toFixed(1)
+                        : (d.total_samples > 0 ? ((d.running_samples / d.total_samples) * 100).toFixed(1) : '0.0');
                       const spanHrs = Number(d.span_hours || 24);
-                      const runHrs = d.total_samples > 0 ? ((d.running_samples / d.total_samples) * spanHrs).toFixed(1) : '0.0';
+                      const runHrs = d.running_hours !== undefined && d.running_hours !== null
+                        ? Number(d.running_hours).toFixed(1)
+                        : (d.total_samples > 0 ? ((d.running_samples / d.total_samples) * spanHrs).toFixed(1) : '0.0');
                       return (
                         <tr key={d.log_date} className="hover:bg-blue-50/30 dark:hover:bg-blue-950/20 text-gray-700 dark:text-gray-200">
                           <td className="py-2 px-3 font-mono font-semibold">{d.log_date}</td>

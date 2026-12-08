@@ -113,9 +113,6 @@ try {
                 'dry_oven_temp'  => $h['dry_oven_temp'] ? (float)$h['dry_oven_temp'] : null,
                 'conveyor_speed' => $h['conveyor_speed'] ? (float)$h['conveyor_speed'] : null,
             ];
-            if ($h['bake_oven_temp']) $allBakeTemps[] = (float)$h['bake_oven_temp'];
-            if ($h['dry_oven_temp'])  $allDryTemps[]  = (float)$h['dry_oven_temp'];
-            if ($h['conveyor_speed']) $allSpeeds[]    = (float)$h['conveyor_speed'];
         }
 
         $val = $l['before_value'] !== null ? (float)$l['before_value'] : null;
@@ -142,15 +139,12 @@ try {
         if ($stn === 9 && $paramKey === 'FlowRate')   $groupedSlots[$key]['FlowRate'] = $val;
         if ($stn === 10 && $paramKey === 'BakeOvenTemp' && $val !== null) {
             $groupedSlots[$key]['bake_oven_temp'] = $val;
-            $allBakeTemps[] = $val;
         }
         if ($stn === 10 && $paramKey === 'DryOvenTemp' && $val !== null) {
             $groupedSlots[$key]['dry_oven_temp'] = $val;
-            $allDryTemps[] = $val;
         }
         if ($stn === 11 && $paramKey === 'ConveyorSpeed' && $val !== null) {
             $groupedSlots[$key]['conveyor_speed'] = $val;
-            $allSpeeds[] = $val;
         }
 
         // OOR & Chemical added tracking
@@ -175,6 +169,11 @@ try {
     }
 
     $timeline = array_values($groupedSlots);
+    foreach ($timeline as $pt) {
+        if ($pt['bake_oven_temp'] !== null) $allBakeTemps[] = (float)$pt['bake_oven_temp'];
+        if ($pt['dry_oven_temp']  !== null) $allDryTemps[]  = (float)$pt['dry_oven_temp'];
+        if ($pt['conveyor_speed'] !== null) $allSpeeds[]    = (float)$pt['conveyor_speed'];
+    }
 
     // Sort timeline by log_date and slot start time
     usort($timeline, function($a, $b) {
@@ -209,7 +208,7 @@ try {
         'AC_ZP'        => ['min' => 2.0,  'max' => 4.0,  'unit' => 'pt',   'label' => 'Zinc Phosphate (AC)'],
         'EC_DI'        => ['min' => null, 'max' => 300.0, 'unit' => 'µS/cm', 'label' => 'DI Water (EC)'],
         'BakeOvenTemp' => ['min' => 175.0,'max' => 220.0,'unit' => '°C',   'label' => 'Bake Oven Temp.'],
-        'DryOvenTemp'  => ['min' => 140.0,'max' => 160.0,'unit' => '°C',   'label' => 'Dry Oven Temp.'],
+        'DryOvenTemp'  => ['min' => 175.0,'max' => 220.0,'unit' => '°C',   'label' => 'Dry Oven Temp.'],
         'ConveyorSpeed'=> ['min' => 2.5,  'max' => 5.0,  'unit' => 'm/min', 'label' => 'Conveyor Speed'],
     ];
 

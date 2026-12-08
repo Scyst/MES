@@ -95,6 +95,8 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
   const [tableSearch, setTableSearch] = useState('');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [ovenRefreshTick, setOvenRefreshTick] = useState(0);
+  const [ovenMeta, setOvenMeta] = useState(null);
 
   const handleClose = () => {
     setIsMaximized(false);
@@ -139,7 +141,11 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
   }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleApplyFilter = () => {
-    fetchAnalytics();
+    if (viewMode === 'oven_iiot') {
+      setOvenRefreshTick((t) => t + 1);
+    } else {
+      fetchAnalytics();
+    }
   };
 
   const handleSetPreset = (preset) => {
@@ -307,13 +313,13 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            {/* View Mode Toggle */}
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {/* View Mode Toggle (Desktop) */}
             <div className="hidden sm:flex items-center bg-gray-200/70 dark:bg-gray-700 p-0.5 rounded-lg border border-gray-300 dark:border-gray-600 mr-1">
               <button
                 type="button"
                 onClick={() => setViewMode('chart')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${viewMode === 'chart'
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${viewMode === 'chart'
                   ? 'bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 shadow-sm'
                   : 'text-gray-600 dark:text-gray-300 hover:text-gray-900'
                   }`}
@@ -324,7 +330,7 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${viewMode === 'table'
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${viewMode === 'table'
                   ? 'bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 shadow-sm'
                   : 'text-gray-600 dark:text-gray-300 hover:text-gray-900'
                   }`}
@@ -335,7 +341,7 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
               <button
                 type="button"
                 onClick={() => setViewMode('oven_iiot')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${viewMode === 'oven_iiot'
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${viewMode === 'oven_iiot'
                   ? 'bg-white dark:bg-gray-800 text-orange-600 dark:text-orange-400 shadow-sm'
                   : 'text-gray-600 dark:text-gray-300 hover:text-gray-900'
                   }`}
@@ -363,6 +369,25 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
               <X size={20} />
             </button>
           </div>
+        </div>
+
+        {/* View Mode Toggle (Mobile) */}
+        <div className="flex sm:hidden items-center gap-1 px-4 py-2 border-b border-gray-200 dark:border-gray-700 bg-gray-100/70 dark:bg-gray-800/80 overflow-x-auto flex-shrink-0">
+          {[
+            { id: 'chart', label: 'กราฟแนวโน้ม', Icon: TrendingUp, activeCls: 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-sm' },
+            { id: 'table', label: 'ตารางสถิติ SPC', Icon: TableIcon, activeCls: 'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-sm' },
+            { id: 'oven_iiot', label: 'มอนิเตอร์เตาอบ IIoT', Icon: Flame, activeCls: 'bg-white dark:bg-gray-700 text-orange-600 dark:text-orange-400 shadow-sm' },
+          ].map(({ id, label, Icon, activeCls }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setViewMode(id)}
+              className={`flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[36px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${viewMode === id ? activeCls : 'text-gray-600 dark:text-gray-300'}`}
+            >
+              <Icon size={13} />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
 
         {/* Filters & KPI Summary Cards */}
@@ -531,7 +556,10 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
           <OvenTelemetryPanel
             dateFrom={dateFrom}
             dateTo={dateTo}
+            shift={shift}
+            refreshTick={ovenRefreshTick}
             isMaximized={isMaximized}
+            onStatsChange={setOvenMeta}
             onSynced={() => {
               fetchAnalytics();
               if (onOvenSynced) onOvenSynced();
@@ -873,7 +901,7 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                             อุณหภูมิเตาอบสี &amp; เตาอบแห้ง (Oven Temperatures) และความเร็วสายพาน
                           </h3>
                           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            เกณฑ์ควบคุม เตาอบสี Bake Oven: 175 – 220 °C | เตาอบแห้ง Dry Oven: 140 – 160 °C | สายพาน Conveyor: 2.5 – 5.0 m/min
+                            เกณฑ์ควบคุม เตาอบสี Bake Oven: 175 – 220 °C | เตาอบแห้ง Dry Oven: 175 – 220 °C | สายพาน Conveyor: 2.5 – 5.0 m/min
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -907,16 +935,12 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                           <LineChart data={timeline} margin={{ top: 15, right: 30, left: 0, bottom: 25 }}>
                             <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
                             <XAxis dataKey="label" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={45} />
-                            <YAxis domain={[120, 235]} tick={{ fontSize: 11 }} />
+                            <YAxis domain={[150, 235]} tick={{ fontSize: 11 }} />
                             <Tooltip content={<CustomTooltip />} />
                             {/* Bake Oven Zone (175 - 220 °C) */}
                             <ReferenceArea y1={175.0} y2={220.0} fill="#f97316" fillOpacity={0.07} />
-                            <ReferenceLine y={175.0} stroke="#f97316" strokeDasharray="3 3" label={{ value: 'Bake Min 175°', fill: '#ea580c', fontSize: 10, position: 'insideTopLeft' }} />
-                            <ReferenceLine y={220.0} stroke="#f97316" strokeDasharray="3 3" label={{ value: 'Bake Max 220°', fill: '#ea580c', fontSize: 10, position: 'insideBottomLeft' }} />
-                            {/* Dry Oven Zone (140 - 160 °C) */}
-                            <ReferenceArea y1={140.0} y2={160.0} fill="#0ea5e9" fillOpacity={0.07} />
-                            <ReferenceLine y={140.0} stroke="#0ea5e9" strokeDasharray="3 3" label={{ value: 'Dry Min 140°', fill: '#0284c7', fontSize: 10, position: 'insideTopLeft' }} />
-                            <ReferenceLine y={160.0} stroke="#0ea5e9" strokeDasharray="3 3" label={{ value: 'Dry Max 160°', fill: '#0284c7', fontSize: 10, position: 'insideBottomLeft' }} />
+                            <ReferenceLine y={175.0} stroke="#f97316" strokeDasharray="3 3" label={{ value: 'Min 175°', fill: '#ea580c', fontSize: 10, position: 'insideTopLeft' }} />
+                            <ReferenceLine y={220.0} stroke="#f97316" strokeDasharray="3 3" label={{ value: 'Max 220°', fill: '#ea580c', fontSize: 10, position: 'insideBottomLeft' }} />
                             {!hiddenSeries['bake_oven_temp'] && (
                               <Line type="monotone" dataKey="bake_oven_temp" name="เตาอบสี Bake Oven (°C)" stroke="#f97316" strokeWidth={2.5} dot={{ r: 2.5 }} />
                             )}
@@ -1097,15 +1121,23 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
 
         {/* Modal Footer */}
         <div className="px-5 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <span>
               ข้อมูลช่วง: <strong className="text-gray-700 dark:text-gray-200">{dateFrom}</strong> ถึง{' '}
               <strong className="text-gray-700 dark:text-gray-200">{dateTo}</strong>
             </span>
             <span>•</span>
-            <span>
-              จำนวนจุดบันทึกทั้งหมด: <strong className="text-blue-600 dark:text-blue-400">{timeline.length}</strong> สล็อต
-            </span>
+            {viewMode === 'oven_iiot' ? (
+              <span>
+                ข้อมูล IIoT: <strong className="text-orange-600 dark:text-orange-400">{(ovenMeta?.totalBuckets ?? 0).toLocaleString()}</strong> ช่วง (5 นาที)
+                {' '}•{' '}
+                <strong className="text-blue-600 dark:text-blue-400">{(ovenMeta?.totalSamples ?? 0).toLocaleString()}</strong> จุดวัด
+              </span>
+            ) : (
+              <span>
+                จำนวนจุดบันทึกทั้งหมด: <strong className="text-blue-600 dark:text-blue-400">{timeline.length}</strong> สล็อต
+              </span>
+            )}
           </div>
           <button
             type="button"

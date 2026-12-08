@@ -44,14 +44,8 @@ BEGIN
             w.log_date,
             w.shift,
             w.time_slot,
-            COALESCE(
-                ROUND(AVG(CASE WHEN o.line_speed BETWEEN 0.1 AND 10.0 AND o.baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(o.baking_oven_room_pv AS FLOAT) END), 1),
-                ROUND(AVG(CASE WHEN o.baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(o.baking_oven_room_pv AS FLOAT) END), 1)
-            ) AS bake_val,
-            COALESCE(
-                ROUND(AVG(CASE WHEN o.line_speed BETWEEN 0.1 AND 10.0 AND o.dryoff_oven_room_pv BETWEEN 20 AND 400 THEN CAST(o.dryoff_oven_room_pv AS FLOAT) END), 1),
-                ROUND(AVG(CASE WHEN o.dryoff_oven_room_pv BETWEEN 20 AND 400 THEN CAST(o.dryoff_oven_room_pv AS FLOAT) END), 1)
-            ) AS dry_val,
+            ROUND(AVG(CASE WHEN o.line_speed BETWEEN 0.1 AND 10.0 AND o.baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(o.baking_oven_room_pv AS FLOAT) END), 1) AS bake_val,
+            ROUND(AVG(CASE WHEN o.line_speed BETWEEN 0.1 AND 10.0 AND o.dryoff_oven_room_pv BETWEEN 20 AND 400 THEN CAST(o.dryoff_oven_room_pv AS FLOAT) END), 1) AS dry_val,
             ROUND(AVG(CASE WHEN o.line_speed BETWEEN 0.1 AND 10.0 THEN CAST(o.line_speed AS FLOAT) END), 2) AS speed_val
         FROM Windows w
         INNER JOIN dbo.PAINT_OVEN_LOG o WITH (NOLOCK)
@@ -128,9 +122,9 @@ BEGIN
         GROUP BY h.header_id
     )
     UPDATE h
-    SET h.bake_oven_temp = COALESCE(ha.avg_bake, h.bake_oven_temp),
-        h.dry_oven_temp  = COALESCE(ha.avg_dry,  h.dry_oven_temp),
-        h.conveyor_speed = COALESCE(ha.avg_speed, h.conveyor_speed),
+    SET h.bake_oven_temp = COALESCE(h.bake_oven_temp, ha.avg_bake),
+        h.dry_oven_temp  = COALESCE(h.dry_oven_temp,  ha.avg_dry),
+        h.conveyor_speed = COALESCE(h.conveyor_speed, ha.avg_speed),
         h.updated_at     = GETDATE()
     FROM dbo.PAINT_CHEM_SHEET_HEADER h
     JOIN HdrAvg ha ON ha.header_id = h.header_id;

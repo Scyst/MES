@@ -15,10 +15,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require_once __DIR__ . '/../../db.php';
 require_once __DIR__ . '/../../utils/check_auth.php';
+require_once __DIR__ . '/../../utils/logger.php';
 
-$dateFrom = $_GET['date_from'] ?? date('Y-m-d', strtotime('-7 days'));
-$dateTo   = $_GET['date_to']   ?? date('Y-m-d');
+$dateFrom  = $_GET['date_from'] ?? date('Y-m-d', strtotime('-7 days'));
+$dateTo    = $_GET['date_to']   ?? date('Y-m-d');
 $bucketReq = (int)($_GET['bucket_minutes'] ?? 0);
+$shift     = strtoupper(trim((string)($_GET['shift'] ?? '')));
+
+if (!in_array($bucketReq, [0, 2, 5, 15, 60], true)) {
+    $bucketReq = 0;
+}
+if (!in_array($shift, ['', 'DAY', 'NIGHT'], true)) {
+    $shift = '';
+}
 
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
     http_response_code(400);
@@ -42,12 +51,19 @@ try {
 
     $startTs = "$dateFrom 00:00:00";
     $endTs   = "$dateTo 23:59:59";
+    $shiftFilter = '';
+    if ($shift === 'DAY') {
+        $shiftFilter = 'AND DATEPART(HOUR, ts) BETWEEN 8 AND 19';
+    } elseif ($shift === 'NIGHT') {
+        $shiftFilter = 'AND (DATEPART(HOUR, ts) >= 20 OR DATEPART(HOUR, ts) < 8)';
+    }
 
-    // 1. Latest reading
+    // 1. Latest reading (includes age in minutes for stale/offline detection)
     $stmtLatest = $pdo->query("
         SELECT TOP 1
             device_id,
             CONVERT(VARCHAR(19), ts, 120) AS ts_str,
+            DATEDIFF(MINUTE, ts, GETDATE()) AS age_minutes,
             baking_oven_room_pv, baking_oven_room_sv,
             baking_exchanger_room_pv, baking_exchanger_room_sv,
             line_speed,
@@ -58,36 +74,58 @@ try {
     ");
     $latest = $stmtLatest->fetch(PDO::FETCH_ASSOC) ?: null;
 
-    // 2. Overall KPI for selected period
+    // 2. Overall KPI weighted equally by uniform 5-minute time buckets
+    // Prevents recent 10-second rows (8,640/day) from outweighing older compacted 5-min rows (288/day) 30:1.
     $stmtKpi = $pdo->prepare("
+        ;WITH Bucket5 AS (
+            SELECT
+                (DATEDIFF(MINUTE, '2026-01-01', ts) / 5) AS b5,
+                AVG(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN 1.0 ELSE 0.0 END) AS run_ratio,
+                AVG(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN CAST(line_speed AS FLOAT) END) AS avg_speed,
+                MIN(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN line_speed END) AS min_speed,
+                MAX(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN line_speed END) AS max_speed,
+                AVG(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 AND baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_pv AS FLOAT) END) AS avg_bake_pv,
+                AVG(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 AND dryoff_oven_room_pv BETWEEN 20 AND 400 THEN CAST(dryoff_oven_room_pv AS FLOAT) END) AS avg_dry_pv,
+                MAX(CASE WHEN baking_exchanger_room_pv BETWEEN 20 AND 600 THEN baking_exchanger_room_pv END) AS max_bake_exch,
+                MAX(CASE WHEN dryoff_exchanger_room_pv BETWEEN 20 AND 650 THEN dryoff_exchanger_room_pv END) AS max_dry_exch,
+                COUNT(*) AS raw_samples,
+                SUM(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN 1 ELSE 0 END) AS raw_running,
+                SUM(CASE WHEN line_speed IS NULL OR baking_oven_room_pv IS NULL OR dryoff_oven_room_pv IS NULL THEN 1 ELSE 0 END) AS raw_nulls
+            FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
+            WHERE ts BETWEEN ? AND ? {$shiftFilter}
+            GROUP BY (DATEDIFF(MINUTE, '2026-01-01', ts) / 5)
+        )
         SELECT
-            COUNT(*) AS total_samples,
-            SUM(CASE WHEN line_speed > 0 THEN 1 ELSE 0 END) AS running_samples,
-            SUM(CASE WHEN line_speed IS NULL OR baking_oven_room_pv IS NULL OR dryoff_oven_room_pv IS NULL THEN 1 ELSE 0 END) AS ocr_null_samples,
-            DATEDIFF(MINUTE, MIN(ts), MAX(ts)) / 60.0 AS span_hours,
-            AVG(CASE WHEN line_speed > 0 AND line_speed <= 10 THEN CAST(line_speed AS FLOAT) END) AS avg_speed,
-            MIN(CASE WHEN line_speed > 0 THEN line_speed END) AS min_speed,
-            MAX(CASE WHEN line_speed <= 10 THEN line_speed END) AS max_speed,
-            AVG(CASE WHEN line_speed > 0 AND baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_pv AS FLOAT) END) AS avg_bake_pv,
-            AVG(CASE WHEN line_speed > 0 AND dryoff_oven_room_pv BETWEEN 20 AND 400 THEN CAST(dryoff_oven_room_pv AS FLOAT) END) AS avg_dry_pv,
-            MAX(CASE WHEN baking_exchanger_room_pv BETWEEN 20 AND 600 THEN baking_exchanger_room_pv END) AS max_bake_exch,
-            MAX(CASE WHEN dryoff_exchanger_room_pv BETWEEN 20 AND 650 THEN dryoff_exchanger_room_pv END) AS max_dry_exch
-        FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
-        WHERE ts BETWEEN ? AND ?
+            COUNT(*) AS total_buckets,
+            SUM(run_ratio) AS running_buckets,
+            SUM(raw_samples) AS total_samples,
+            SUM(raw_running) AS running_samples,
+            SUM(raw_nulls) AS ocr_null_samples,
+            AVG(avg_speed) AS avg_speed,
+            MIN(min_speed) AS min_speed,
+            MAX(max_speed) AS max_speed,
+            AVG(avg_bake_pv) AS avg_bake_pv,
+            AVG(avg_dry_pv) AS avg_dry_pv,
+            MAX(max_bake_exch) AS max_bake_exch,
+            MAX(max_dry_exch) AS max_dry_exch
+        FROM Bucket5
     ");
     $stmtKpi->execute([$startTs, $endTs]);
     $kpiRaw = $stmtKpi->fetch(PDO::FETCH_ASSOC) ?: [];
 
-    $totalSamples = (int)($kpiRaw['total_samples'] ?? 0);
+    $totalBuckets   = (int)($kpiRaw['total_buckets'] ?? 0);
+    $runningBuckets = (float)($kpiRaw['running_buckets'] ?? 0);
+    $totalSamples   = (int)($kpiRaw['total_samples'] ?? 0);
     $runningSamples = (int)($kpiRaw['running_samples'] ?? 0);
-    $nullSamples = (int)($kpiRaw['ocr_null_samples'] ?? 0);
-    $spanHours = (float)($kpiRaw['span_hours'] ?? 0);
+    $nullSamples    = (int)($kpiRaw['ocr_null_samples'] ?? 0);
 
     $kpi = [
+        'totalBuckets'     => $totalBuckets,
+        'totalHours'       => round(($totalBuckets * 5.0) / 60.0, 1),
         'totalSamples'     => $totalSamples,
         'runningSamples'   => $runningSamples,
-        'runningPct'       => $totalSamples > 0 ? round(($runningSamples / $totalSamples) * 100, 1) : 0,
-        'runningHours'     => $totalSamples > 0 ? round(($runningSamples / $totalSamples) * $spanHours, 1) : 0,
+        'runningPct'       => $totalBuckets > 0 ? round(($runningBuckets / $totalBuckets) * 100, 1) : 0,
+        'runningHours'     => round(($runningBuckets * 5.0) / 60.0, 1),
         'ocrNullSamples'   => $nullSamples,
         'ocrSuccessPct'    => $totalSamples > 0 ? round((($totalSamples - $nullSamples) / $totalSamples) * 100, 1) : 100,
         'avgSpeed'         => $kpiRaw['avg_speed'] !== null ? round((float)$kpiRaw['avg_speed'], 2) : null,
@@ -111,7 +149,7 @@ try {
                 dryoff_oven_room_pv, dryoff_oven_room_sv,
                 dryoff_exchanger_room_pv, dryoff_exchanger_room_sv
             FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
-            WHERE ts BETWEEN ? AND ?
+            WHERE ts BETWEEN ? AND ? {$shiftFilter}
         )
         SELECT
             CONVERT(VARCHAR(16), DATEADD(MINUTE, b_idx * {$bucketMin}, '2026-01-01'), 120) AS bucket_ts,
@@ -151,26 +189,48 @@ try {
         ];
     }
 
-    // 4. Daily breakdown
+    // 4. Daily breakdown (time-weighted via 5-min buckets)
     $stmtDaily = $pdo->prepare("
+        ;WITH DailyBucket5 AS (
+            SELECT
+                CONVERT(VARCHAR(10), CAST(ts AS DATE), 120) AS log_date,
+                (DATEDIFF(MINUTE, '2026-01-01', ts) / 5) AS b5,
+                AVG(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN 1.0 ELSE 0.0 END) AS run_ratio,
+                AVG(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN CAST(line_speed AS FLOAT) END) AS avg_speed,
+                MIN(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 AND baking_oven_room_pv BETWEEN 20 AND 400 THEN baking_oven_room_pv END) AS min_bake_pv,
+                MAX(CASE WHEN baking_oven_room_pv BETWEEN 20 AND 400 THEN baking_oven_room_pv END) AS max_bake_pv,
+                AVG(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 AND baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_pv AS FLOAT) END) AS avg_bake_pv,
+                MIN(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 AND dryoff_oven_room_pv BETWEEN 20 AND 400 THEN dryoff_oven_room_pv END) AS min_dry_pv,
+                MAX(CASE WHEN dryoff_oven_room_pv BETWEEN 20 AND 400 THEN dryoff_oven_room_pv END) AS max_dry_pv,
+                AVG(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 AND dryoff_oven_room_pv BETWEEN 20 AND 400 THEN CAST(dryoff_oven_room_pv AS FLOAT) END) AS avg_dry_pv,
+                MAX(CASE WHEN baking_exchanger_room_pv BETWEEN 20 AND 600 THEN baking_exchanger_room_pv END) AS max_bake_exch,
+                MAX(CASE WHEN dryoff_exchanger_room_pv BETWEEN 20 AND 650 THEN dryoff_exchanger_room_pv END) AS max_dry_exch,
+                COUNT(*) AS raw_samples,
+                SUM(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN 1 ELSE 0 END) AS raw_running,
+                SUM(CASE WHEN line_speed IS NULL OR baking_oven_room_pv IS NULL OR dryoff_oven_room_pv IS NULL THEN 1 ELSE 0 END) AS raw_nulls
+            FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
+            WHERE ts BETWEEN ? AND ? {$shiftFilter}
+            GROUP BY CONVERT(VARCHAR(10), CAST(ts AS DATE), 120), (DATEDIFF(MINUTE, '2026-01-01', ts) / 5)
+        )
         SELECT
-            CONVERT(VARCHAR(10), CAST(ts AS DATE), 120) AS log_date,
-            COUNT(*) AS total_samples,
-            SUM(CASE WHEN line_speed > 0 THEN 1 ELSE 0 END) AS running_samples,
-            SUM(CASE WHEN line_speed IS NULL OR baking_oven_room_pv IS NULL OR dryoff_oven_room_pv IS NULL THEN 1 ELSE 0 END) AS null_samples,
-            ROUND(DATEDIFF(MINUTE, MIN(ts), MAX(ts)) / 60.0, 2) AS span_hours,
-            ROUND(AVG(CASE WHEN line_speed > 0 AND line_speed <= 10 THEN CAST(line_speed AS FLOAT) END), 2) AS avg_speed,
-            MIN(CASE WHEN line_speed > 0 AND baking_oven_room_pv BETWEEN 20 AND 400 THEN baking_oven_room_pv END) AS min_bake_pv,
-            MAX(CASE WHEN baking_oven_room_pv BETWEEN 20 AND 400 THEN baking_oven_room_pv END) AS max_bake_pv,
-            ROUND(AVG(CASE WHEN line_speed > 0 AND baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_pv AS FLOAT) END), 1) AS avg_bake_pv,
-            MIN(CASE WHEN line_speed > 0 AND dryoff_oven_room_pv BETWEEN 20 AND 400 THEN dryoff_oven_room_pv END) AS min_dry_pv,
-            MAX(CASE WHEN dryoff_oven_room_pv BETWEEN 20 AND 400 THEN dryoff_oven_room_pv END) AS max_dry_pv,
-            ROUND(AVG(CASE WHEN line_speed > 0 AND dryoff_oven_room_pv BETWEEN 20 AND 400 THEN CAST(dryoff_oven_room_pv AS FLOAT) END), 1) AS avg_dry_pv,
-            MAX(CASE WHEN baking_exchanger_room_pv BETWEEN 20 AND 600 THEN baking_exchanger_room_pv END) AS max_bake_exch,
-            MAX(CASE WHEN dryoff_exchanger_room_pv BETWEEN 20 AND 650 THEN dryoff_exchanger_room_pv END) AS max_dry_exch
-        FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
-        WHERE ts BETWEEN ? AND ?
-        GROUP BY CAST(ts AS DATE)
+            log_date,
+            SUM(raw_samples) AS total_samples,
+            SUM(raw_running) AS running_samples,
+            SUM(raw_nulls) AS null_samples,
+            ROUND(COUNT(*) * 5.0 / 60.0, 2) AS span_hours,
+            ROUND((SUM(run_ratio) / NULLIF(COUNT(*), 0)) * 100.0, 1) AS running_pct,
+            ROUND(SUM(run_ratio) * 5.0 / 60.0, 1) AS running_hours,
+            ROUND(AVG(avg_speed), 2) AS avg_speed,
+            MIN(min_bake_pv) AS min_bake_pv,
+            MAX(max_bake_pv) AS max_bake_pv,
+            ROUND(AVG(avg_bake_pv), 1) AS avg_bake_pv,
+            MIN(min_dry_pv) AS min_dry_pv,
+            MAX(max_dry_pv) AS max_dry_pv,
+            ROUND(AVG(avg_dry_pv), 1) AS avg_dry_pv,
+            MAX(max_bake_exch) AS max_bake_exch,
+            MAX(max_dry_exch) AS max_dry_exch
+        FROM DailyBucket5
+        GROUP BY log_date
         ORDER BY log_date DESC
     ");
     $stmtDaily->execute([$startTs, $endTs]);
@@ -187,6 +247,12 @@ try {
         'message' => 'OK',
     ]);
 } catch (Exception $e) {
+    writeErrorLog($pdo, 'PAINT_CHEM', $e->getMessage(), [
+        'endpoint'  => 'get_oven_telemetry',
+        'date_from' => $dateFrom,
+        'date_to'   => $dateTo,
+        'shift'     => $shift,
+    ]);
     http_response_code(500);
     echo json_encode(['success' => false, 'data' => null, 'message' => 'เกิดข้อผิดพลาดในการดึงข้อมูล IIoT เตาอบ']);
 }
