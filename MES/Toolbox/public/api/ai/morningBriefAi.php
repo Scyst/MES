@@ -19,6 +19,7 @@ require_once __DIR__ . '/morningBriefTools.php';
 const AI_MAX_TOOL_ROUNDS = 4;
 const AI_CACHE_TTL_SECONDS = 60;
 const AI_MAX_PROMPT_CHARS = 500;
+const AI_ALLOW_CLOUD_API = false; // Hard security lock: 100% On-Premise Local LLM only (requires code change + .env + creator role)
 const AI_CANDIDATE_MODELS = [
     'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
@@ -39,6 +40,9 @@ function respondJson(int $httpCode, bool $success, $data, string $message, array
  * @return array{response:?array,model:?string,rateLimited:bool,lastError:?string,usage?:array}
  */
 function callGeminiWithFallback(array $payload, string $apiKey): array {
+    if (!AI_ALLOW_CLOUD_API) {
+        return ['response' => null, 'model' => null, 'rateLimited' => false, 'lastError' => 'Cloud API disabled by on-premise security policy'];
+    }
     $rateLimited = false;
     $lastError = null;
 
@@ -393,9 +397,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_SESSION['csrf_token']) || !
 try {
     $ollamaCfg = getOllamaConfig();
     $apiKey = (string)(getenv('GEMINI_API_KEY') ?: '');
-    $useOllama = ($ollamaCfg['provider'] === 'ollama' && $ollamaCfg['base_url'] !== '');
-    if (!$useOllama && $apiKey === '') {
-        respondJson(500, false, null, 'ระบบยังไม่ได้ตั้งค่า OLLAMA_BASE_URL หรือ GEMINI_API_KEY ในระบบหลังบ้าน');
+    $canUseCloud = AI_ALLOW_CLOUD_API && hasRole(['creator']) && $apiKey !== '';
+    $useOllama = !AI_ALLOW_CLOUD_API || ($ollamaCfg['provider'] === 'ollama' && $ollamaCfg['base_url'] !== '');
+    if ($useOllama && $ollamaCfg['base_url'] === '') {
+        respondJson(503, false, null, 'ระบบล็อกให้ใช้งานเฉพาะ Local LLM ภายในองค์กร (กรุณาตรวจสอบ OLLAMA_BASE_URL ในระบบหลังบ้าน)');
+    }
+    if (!$useOllama && !$canUseCloud) {
+        respondJson(403, false, null, 'Cloud API ถูกปิดใช้งานถาวรตามนโยบายความปลอดภัย 100% On-Premise');
     }
 
     $input = json_decode((string)file_get_contents('php://input'), true);
@@ -571,7 +579,7 @@ try {
         }
     }
 
-    if (($replyText === null || $replyText === '') && (!$useOllama || ($ollamaCfg['allow_gemini_fallback'] && $apiKey !== ''))) {
+    if (AI_ALLOW_CLOUD_API && hasRole(['creator']) && ($replyText === null || $replyText === '') && (!$useOllama || ($ollamaCfg['allow_gemini_fallback'] && $apiKey !== ''))) {
         $usedProvider = 'gemini';
         for ($round = 0; $round <= AI_MAX_TOOL_ROUNDS; $round++) {
             $payload = [
