@@ -67,20 +67,65 @@ function chunkMarkdownFile(string $filePath, string $label): array {
     foreach ($sections as $sec) {
         $txt = $sec['text'];
         if (mb_strlen($txt) < 40) continue;
+        $headerPrefix = "หัวข้อ: {$sec['section']}\n";
         $paragraphs = preg_split('/\n{2,}/u', $txt) ?: [$txt];
         $acc = '';
+        $prevTail = '';
         foreach ($paragraphs as $para) {
             $para = trim($para);
             if ($para === '') continue;
-            if (mb_strlen($acc) + mb_strlen($para) > 950 && $acc !== '') {
+            // Keep markdown tables with their header rows if a single table is long
+            if (mb_strlen($para) > 1100 && str_contains($para, "\n|")) {
+                if ($acc !== '') {
+                    $idx++;
+                    $chunks[] = [
+                        'id' => md5($label) . '_' . $idx,
+                        'source' => $label,
+                        'section' => $sec['section'],
+                        'content' => $headerPrefix . $acc,
+                    ];
+                    $prevTail = mb_substr($acc, -120);
+                    $acc = '';
+                }
+                $tblLines = explode("\n", $para);
+                $tblHeader = implode("\n", array_slice($tblLines, 0, 2));
+                $tblBuf = $tblHeader;
+                for ($ti = 2; $ti < count($tblLines); $ti++) {
+                    if (mb_strlen($tblBuf) + mb_strlen($tblLines[$ti]) > 1050 && $tblBuf !== $tblHeader) {
+                        $idx++;
+                        $chunks[] = [
+                            'id' => md5($label) . '_' . $idx,
+                            'source' => $label,
+                            'section' => $sec['section'],
+                            'content' => $headerPrefix . $tblBuf,
+                        ];
+                        $tblBuf = $tblHeader . "\n" . $tblLines[$ti];
+                    } else {
+                        $tblBuf .= "\n" . $tblLines[$ti];
+                    }
+                }
+                if ($tblBuf !== $tblHeader) {
+                    $idx++;
+                    $chunks[] = [
+                        'id' => md5($label) . '_' . $idx,
+                        'source' => $label,
+                        'section' => $sec['section'],
+                        'content' => $headerPrefix . $tblBuf,
+                    ];
+                    $prevTail = mb_substr($tblBuf, -120);
+                }
+                continue;
+            }
+            if (mb_strlen($acc) + mb_strlen($para) > 1050 && $acc !== '') {
                 $idx++;
                 $chunks[] = [
                     'id' => md5($label) . '_' . $idx,
                     'source' => $label,
                     'section' => $sec['section'],
-                    'content' => $acc,
+                    'content' => $headerPrefix . $acc,
                 ];
-                $acc = $para;
+                $prevTail = mb_substr($acc, -120);
+                $acc = $prevTail !== '' ? ($prevTail . "\n" . $para) : $para;
             } else {
                 $acc = $acc === '' ? $para : ($acc . "\n\n" . $para);
             }
@@ -91,7 +136,7 @@ function chunkMarkdownFile(string $filePath, string $label): array {
                 'id' => md5($label) . '_' . $idx,
                 'source' => $label,
                 'section' => $sec['section'],
-                'content' => $acc,
+                'content' => $headerPrefix . $acc,
             ];
         }
     }

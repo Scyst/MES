@@ -207,6 +207,11 @@ function queryDailyReport(string $targetDate, ?string $teamGroup): ?array {
     // Daily target (from SNC Roadmap 2027 standard: 2M THB/day)
     $dailyTargetRevenue = 2000000.0;
     $dailyTargetAchievementPct = round($revenue / $dailyTargetRevenue * 100, 1);
+    $dailyGapThb = $dailyTargetRevenue - $revenue;
+    $dailyTargetStatusTh = $revenue > $dailyTargetRevenue ? 'สูงกว่าเป้า' : ($revenue < $dailyTargetRevenue ? 'ต่ำกว่าเป้า' : 'ตรงตามเป้า');
+    $dailyGapSummaryTh = $revenue >= $dailyTargetRevenue
+        ? sprintf('สูงกว่าเป้า %s บาท (ทำได้ %.1f%% ของเป้า)', number_format(abs($dailyGapThb), 0), $dailyTargetAchievementPct)
+        : sprintf('ต่ำกว่าเป้า %s บาท (ทำได้ %.1f%% ของเป้า)', number_format(abs($dailyGapThb), 0), $dailyTargetAchievementPct);
 
     return [
         'date' => $targetDate,
@@ -263,7 +268,9 @@ function queryDailyReport(string $targetDate, ?string $teamGroup): ?array {
                 'daily_target_thb' => $dailyTargetRevenue,
                 'actual_revenue_thb' => toMoney($revenue),
                 'achievement_pct' => $dailyTargetAchievementPct,
-                'gap_thb' => toMoney($dailyTargetRevenue - $revenue),
+                'gap_thb' => toMoney($dailyGapThb),
+                'target_status_th' => $dailyTargetStatusTh,
+                'gap_summary_th' => $dailyGapSummaryTh,
             ],
         ],
     ];
@@ -581,6 +588,10 @@ function queryRangeReport(string $startDate, string $endDate, ?string $teamGroup
             'actual_revenue_thb' => toMoney($rev),
             'achievement_pct' => $targetAchievementPct,
             'gap_to_target_thb' => toMoney($gapToTarget),
+            'target_status_th' => $rev > $monthlyTargetRevenue ? 'สูงกว่าเป้า' : ($rev < $monthlyTargetRevenue ? 'ต่ำกว่าเป้า' : 'ตรงตามเป้า'),
+            'gap_summary_th' => $rev >= $monthlyTargetRevenue
+                ? sprintf('สูงกว่าเป้า %s บาท (ทำได้ %.2f%% ของเป้า)', number_format(abs($gapToTarget), 0), $targetAchievementPct)
+                : sprintf('ต่ำกว่าเป้า %s บาท (ทำได้ %.2f%% ของเป้า)', number_format(abs($gapToTarget), 0), $targetAchievementPct),
             'required_daily_run_rate_thb' => toMoney($requiredDailyRevenue),
             'rule_135_100_35' => $rule135,
         ],
@@ -1229,6 +1240,42 @@ function queryExternalWebSearch(string $query, ?string $category = 'GENERAL'): a
 }
 
 /**
+ * Deterministic OEE & target comparison calculator (prevents small-LLM arithmetic errors).
+ *
+ * @return array<string,mixed>
+ */
+function calculateOeeMetrics(float $plannedTimeMin, float $downtimeMin, int $totalProduced, int $defectQty, float $idealCycleTimeMin): array {
+    if ($plannedTimeMin <= 0 || $downtimeMin < 0 || $downtimeMin >= $plannedTimeMin) {
+        return ['error' => 'เวลาเดินเครื่องตามแผนต้องมากกว่า 0 และเวลาหยุดต้องน้อยกว่าเวลาตามแผน'];
+    }
+    if ($totalProduced <= 0 || $defectQty < 0 || $defectQty > $totalProduced || $idealCycleTimeMin <= 0) {
+        return ['error' => 'ยอดผลิตและ Ideal Cycle Time ต้องมากกว่า 0 และของเสียต้องไม่เกินยอดผลิต'];
+    }
+    $runTimeMin = $plannedTimeMin - $downtimeMin;
+    $goodQty = $totalProduced - $defectQty;
+    $availability = $runTimeMin / $plannedTimeMin;
+    $performance = ($totalProduced * $idealCycleTimeMin) / $runTimeMin;
+    $quality = $goodQty / $totalProduced;
+    $oee = $availability * $performance * $quality;
+
+    return [
+        'planned_time_min' => round($plannedTimeMin, 2),
+        'downtime_min' => round($downtimeMin, 2),
+        'actual_run_time_min' => round($runTimeMin, 2),
+        'total_produced_pieces' => $totalProduced,
+        'good_pieces' => $goodQty,
+        'defect_pieces' => $defectQty,
+        'ideal_cycle_time_min' => round($idealCycleTimeMin, 4),
+        'availability_pct' => round($availability * 100, 2),
+        'performance_pct' => round($performance * 100, 2),
+        'quality_pct' => round($quality * 100, 2),
+        'oee_pct' => round($oee * 100, 2),
+        'world_class_benchmark_pct' => 85.0,
+        'oee_status_th' => ($oee * 100) >= 85.0 ? 'ผ่านเกณฑ์ World Class (>= 85%)' : 'ต่ำกว่าเกณฑ์ World Class (< 85%)',
+    ];
+}
+
+/**
  * Gemini function declarations (schema types are upper-case per the REST API).
  *
  * @return array<int,array<string,mixed>>
@@ -1382,10 +1429,25 @@ function getToolDeclarations(): array {
                         ],
                         'top_k' => [
                             'type' => 'INTEGER',
-                            'description' => 'จำนวนหัวข้อที่ต้องการดึง (1-6, ค่าเริ่มต้น 3)',
+                            'description' => 'จำนวนหัวข้อที่ต้องการดึง (1-6, ค่าเริ่มต้น 5)',
                         ],
                     ],
                     'required' => ['query'],
+                ],
+            ],
+            [
+                'name' => 'calculate_oee_metrics',
+                'description' => 'คำนวณค่า Availability, Performance, Quality และ OEE (%) อย่างแม่นยำด้วยสูตรมาตรฐานอุตสาหกรรม ใช้ทุกครั้งที่ผู้ใช้ให้ตัวเลขเวลาเดินเครื่องตามแผน, เวลาหยุด, ยอดผลิต, ของเสีย และ Ideal Cycle Time มาให้คำนวณ',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'planned_time_min' => ['type' => 'NUMBER', 'description' => 'เวลาเดินเครื่องตามแผน (นาที)'],
+                        'downtime_min' => ['type' => 'NUMBER', 'description' => 'เวลาเครื่องหยุด (นาที)'],
+                        'total_produced' => ['type' => 'INTEGER', 'description' => 'จำนวนชิ้นงานที่ผลิตได้ทั้งหมด (ชิ้น)'],
+                        'defect_qty' => ['type' => 'INTEGER', 'description' => 'จำนวนของเสีย (ชิ้น)'],
+                        'ideal_cycle_time_min' => ['type' => 'NUMBER', 'description' => 'เวลาผลิตมาตรฐานต่อชิ้น (นาที/ชิ้น)'],
+                    ],
+                    'required' => ['planned_time_min', 'downtime_min', 'total_produced', 'defect_qty', 'ideal_cycle_time_min'],
                 ],
             ],
         ],
@@ -1508,9 +1570,20 @@ function executeTool(string $toolName, array $arguments, ?string $team, array &$
 
         if ($toolName === 'search_factory_knowledge') {
             $query = (string)($arguments['query'] ?? '');
-            $topK = isset($arguments['top_k']) ? (int)$arguments['top_k'] : 3;
+            $topK = isset($arguments['top_k']) ? (int)$arguments['top_k'] : 5;
             $scopeLog[] = "คลังความรู้ RAG: " . mb_substr($query, 0, 25);
             return searchFactoryKnowledge($query, $topK, 0.25);
+        }
+
+        if ($toolName === 'calculate_oee_metrics') {
+            $scopeLog[] = "คำนวณค่า OEE (PHP Engine)";
+            return calculateOeeMetrics(
+                (float)($arguments['planned_time_min'] ?? 0),
+                (float)($arguments['downtime_min'] ?? 0),
+                (int)($arguments['total_produced'] ?? 0),
+                (int)($arguments['defect_qty'] ?? 0),
+                (float)($arguments['ideal_cycle_time_min'] ?? 0)
+            );
         }
 
         return ['error' => "ไม่รู้จักเครื่องมือ {$toolName}"];

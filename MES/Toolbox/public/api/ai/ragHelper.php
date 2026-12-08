@@ -135,11 +135,24 @@ function callOllamaEmbed(array $inputs, ?string $model = null, ?string $baseUrl 
 }
 
 /**
- * Searches the local 1024-dim factory knowledge vector index using semantic similarity.
+ * Extracts lightweight search tokens (Thai/English words & numbers) for hybrid lexical boost.
+ *
+ * @return array<int,string>
+ */
+function extractRagKeywords(string $text): array {
+    $lower = mb_strtolower($text, 'UTF-8');
+    preg_match_all('/[a-z0-9]{2,}|[ก-๙]{2,}/u', $lower, $matches);
+    $tokens = array_values(array_unique($matches[0] ?? []));
+    $stop = ['คือ', 'เท่าไร', 'เท่าไหร่', 'อะไร', 'อย่างไร', 'และ', 'หรือ', 'ของ', 'ใน', 'ที่', 'มี', 'ได้', 'ให้', 'จาก', 'ตาม', 'การ', 'ความ', 'เป็น', 'ประมาณ'];
+    return array_values(array_filter($tokens, static fn(string $t): bool => !in_array($t, $stop, true)));
+}
+
+/**
+ * Searches the local 1024-dim factory knowledge vector index using hybrid semantic + lexical similarity.
  *
  * @return array<string,mixed>
  */
-function searchFactoryKnowledge(string $query, int $topK = 4, float $minScore = 0.25, ?string $sourceFilter = null): array {
+function searchFactoryKnowledge(string $query, int $topK = 5, float $minScore = 0.25, ?string $sourceFilter = null): array {
     $query = trim($query);
     if ($query === '') {
         return ['ok' => false, 'results' => [], 'error' => 'กรุณาระบุคำค้นหา'];
@@ -161,6 +174,8 @@ function searchFactoryKnowledge(string $query, int $topK = 4, float $minScore = 
         return ['ok' => false, 'results' => [], 'error' => $embedRes['error'] ?? 'สร้างเวกเตอร์คำค้นไม่สำเร็จ'];
     }
     $queryVec = $embedRes['embeddings'][0];
+    $keywords = extractRagKeywords($query);
+    $kwCount = count($keywords);
 
     $scored = [];
     foreach ($chunks as $chunk) {
@@ -171,15 +186,28 @@ function searchFactoryKnowledge(string $query, int $topK = 4, float $minScore = 
         if ($sourceFilter !== null && $sourceFilter !== '' && $sourceFilter !== 'ALL' && stripos($src, $sourceFilter) === false) {
             continue;
         }
-        $score = dotProduct($queryVec, $chunk['embedding']);
-        if ($score < $minScore) {
+        $vecScore = dotProduct($queryVec, $chunk['embedding']);
+        $lexicalBonus = 0.0;
+        if ($kwCount > 0) {
+            $haystack = mb_strtolower(((string)($chunk['section'] ?? '')) . ' ' . ((string)($chunk['content'] ?? '')), 'UTF-8');
+            $hits = 0;
+            foreach ($keywords as $kw) {
+                if (mb_strpos($haystack, $kw) !== false) {
+                    $hits++;
+                }
+            }
+            $lexicalBonus = ($hits / $kwCount);
+        }
+        $hybridScore = (0.85 * $vecScore) + (0.15 * $lexicalBonus);
+        if ($hybridScore < $minScore) {
             continue;
         }
         $scored[] = [
             'id' => (string)($chunk['id'] ?? ''),
             'source' => $src,
             'section' => (string)($chunk['section'] ?? ''),
-            'score' => round($score, 4),
+            'score' => round($hybridScore, 4),
+            'vector_score' => round($vecScore, 4),
             'content' => (string)($chunk['content'] ?? ''),
         ];
     }
