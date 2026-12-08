@@ -100,10 +100,21 @@ try {
         'bucketMinutes'    => $bucketMin,
     ];
 
-    // 3. Time-bucketed series (SQL Server 2016+ compatible DATEDIFF bucket)
+    // 3. Time-bucketed series (CTE avoids SQL Server pdo_sqlsrv GROUP BY param mismatch)
     $stmtSeries = $pdo->prepare("
+        ;WITH Bucketed AS (
+            SELECT
+                (DATEDIFF(MINUTE, '2026-01-01', ts) / {$bucketMin}) AS b_idx,
+                line_speed,
+                baking_oven_room_pv, baking_oven_room_sv,
+                baking_exchanger_room_pv, baking_exchanger_room_sv,
+                dryoff_oven_room_pv, dryoff_oven_room_sv,
+                dryoff_exchanger_room_pv, dryoff_exchanger_room_sv
+            FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
+            WHERE ts BETWEEN ? AND ?
+        )
         SELECT
-            DATEADD(MINUTE, (DATEDIFF(MINUTE, '2026-01-01', ts) / ?) * ?, '2026-01-01') AS bucket_ts,
+            CONVERT(VARCHAR(16), DATEADD(MINUTE, b_idx * {$bucketMin}, '2026-01-01'), 120) AS bucket_ts,
             ROUND(AVG(CASE WHEN line_speed <= 10 THEN CAST(line_speed AS FLOAT) END), 2) AS line_speed,
             ROUND(AVG(CASE WHEN baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_pv AS FLOAT) END), 1) AS bake_pv,
             ROUND(AVG(CASE WHEN baking_oven_room_sv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_sv AS FLOAT) END), 1) AS bake_sv,
@@ -114,12 +125,11 @@ try {
             ROUND(AVG(CASE WHEN dryoff_exchanger_room_pv BETWEEN 20 AND 650 THEN CAST(dryoff_exchanger_room_pv AS FLOAT) END), 1) AS dry_exch_pv,
             ROUND(AVG(CASE WHEN dryoff_exchanger_room_sv BETWEEN 20 AND 650 THEN CAST(dryoff_exchanger_room_sv AS FLOAT) END), 1) AS dry_exch_sv,
             COUNT(*) AS sample_count
-        FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
-        WHERE ts BETWEEN ? AND ?
-        GROUP BY DATEADD(MINUTE, (DATEDIFF(MINUTE, '2026-01-01', ts) / ?) * ?, '2026-01-01')
-        ORDER BY bucket_ts ASC
+        FROM Bucketed
+        GROUP BY b_idx
+        ORDER BY b_idx ASC
     ");
-    $stmtSeries->execute([$bucketMin, $bucketMin, $startTs, $endTs, $bucketMin, $bucketMin]);
+    $stmtSeries->execute([$startTs, $endTs]);
     $rawSeries = $stmtSeries->fetchAll(PDO::FETCH_ASSOC);
 
     $series = [];
