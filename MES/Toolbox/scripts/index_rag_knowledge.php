@@ -44,6 +44,22 @@ foreach ($corpusFiles as $cf) {
     $sources[] = ['path' => $cf, 'label' => 'rag_corpus/' . basename($cf)];
 }
 
+$auditHandbook = $toolboxDir . '/docs/AUDIT_COMPLIANCE_HANDBOOK.md';
+if (is_file($auditHandbook)) {
+    $sources[] = ['path' => $auditHandbook, 'label' => 'docs/AUDIT_COMPLIANCE_HANDBOOK.md'];
+}
+
+$summaryDirs = glob($toolboxDir . '/docs/learningHub/*_summaries', GLOB_ONLYDIR) ?: [];
+sort($summaryDirs, SORT_STRING);
+foreach ($summaryDirs as $sDir) {
+    $folderName = basename($sDir);
+    $mdFiles = glob($sDir . '/*.md') ?: [];
+    sort($mdFiles, SORT_STRING);
+    foreach ($mdFiles as $mf) {
+        $sources[] = ['path' => $mf, 'label' => 'learningHub/' . $folderName . '/' . basename($mf)];
+    }
+}
+
 /**
  * Splits a markdown file into heading-aware chunks (~700-1100 chars).
  *
@@ -173,13 +189,25 @@ for ($i = 0; $i < $total; $i += $batchSize) {
         static fn(array $c): string => "[{$c['section']}]\n{$c['content']}",
         $slice
     );
-    $emb = callOllamaEmbed($inputs, $cfg['embed_model'], $cfg['base_url']);
+    $emb = ['ok' => false, 'error' => 'unknown'];
+    for ($attempt = 1; $attempt <= 3; $attempt++) {
+        $emb = callOllamaEmbed($inputs, $cfg['embed_model'], $cfg['base_url']);
+        if (!empty($emb['ok'])) {
+            break;
+        }
+        if ($attempt < 3) {
+            sleep($attempt * 2);
+        }
+    }
     if (!$emb['ok']) {
         fwrite(STDERR, "Embed batch {$i} failed: " . ($emb['error'] ?? 'unknown') . "\n");
         exit(1);
     }
     foreach ($slice as $j => $_) {
-        $allChunks[$i + $j]['embedding'] = $emb['embeddings'][$j];
+        $allChunks[$i + $j]['embedding'] = array_map(
+            static fn($v): float => round((float)$v, 4),
+            $emb['embeddings'][$j]
+        );
     }
     echo "EMBEDDED " . min($i + $batchSize, $total) . " / {$total}\n";
 }

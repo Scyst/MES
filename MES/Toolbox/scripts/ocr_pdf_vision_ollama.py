@@ -62,14 +62,24 @@ def call_ollama_vision(image_b64: str, page_num: int, total_pages: int, url: str
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(req, timeout=180) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        err_text = e.read().decode("utf-8", errors="replace")[:300]
-        raise RuntimeError(f"Ollama HTTP {e.code}: {err_text}") from e
-    raw = str(body.get("message", {}).get("content", "")).strip()
-    return clean_ocr_markdown(raw)
+    last_err: Exception | None = None
+    for attempt, delay in enumerate((3, 6, 12), start=1):
+        try:
+            with urllib.request.urlopen(req, timeout=180) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            raw = str(body.get("message", {}).get("content", "")).strip()
+            return clean_ocr_markdown(raw)
+        except urllib.error.HTTPError as e:
+            err_text = e.read().decode("utf-8", errors="replace")[:300]
+            last_err = RuntimeError(f"Ollama HTTP {e.code}: {err_text}")
+            if e.code < 500 and e.code != 429:
+                raise last_err from e
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
+            last_err = e
+        if attempt < 3:
+            print(f"  Retry {attempt}/3 page {page_num} after {delay}s ({last_err})", flush=True)
+            time.sleep(delay)
+    raise RuntimeError(f"Vision OCR failed on page {page_num}: {last_err}") from last_err
 
 
 def ocr_pdf(
@@ -85,27 +95,37 @@ def ocr_pdf(
     """Render each PDF page to PNG, run Vision OCR, and save structured Markdown incrementally."""
     if not pdf_path.is_file():
         raise FileNotFoundError(f"PDF not found: {pdf_path}")
-    if skip_existing and out_path.is_file() and out_path.stat().st_size > 200:
-        print(f"SKIP existing: {out_path.name} ({out_path.stat().st_size} bytes)", flush=True)
-        return
-
     doc = pymupdf.open(str(pdf_path))
     total_in_pdf = len(doc)
     limit = total_in_pdf if max_pages <= 0 else min(max_pages, total_in_pdf)
     title = pdf_path.stem.replace("_", " ")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    header = (
-        f"# {title} (Vision OCR)\n\n"
-        f"- ต้นฉบับ: `{pdf_path.name}` ({limit}/{total_in_pdf} หน้า)\n"
-        f"- โมเดล OCR: `{model}` @ `{dpi} DPI` (100% On-Premise)\n\n"
-    )
-    out_path.write_text(header, encoding="utf-8")
+    done_page = 0
+    if out_path.is_file():
+        existing_text = out_path.read_text(encoding="utf-8", errors="ignore")
+        page_nums = [int(m.group(1)) for m in re.finditer(r"^## .+ — หน้าที่ (\d+)\s*$", existing_text, re.MULTILINE)]
+        if page_nums:
+            done_page = max(page_nums)
+    if skip_existing and done_page >= limit:
+        doc.close()
+        print(f"SKIP complete: {out_path.name} ({done_page}/{limit} pages)", flush=True)
+        return
+
+    if done_page == 0:
+        header = (
+            f"# {title} (Vision OCR)\n\n"
+            f"- ต้นฉบับ: `{pdf_path.name}` ({limit}/{total_in_pdf} หน้า)\n"
+            f"- โมเดล OCR: `{model}` @ `{dpi} DPI` (100% On-Premise)\n\n"
+        )
+        out_path.write_text(header, encoding="utf-8")
+    else:
+        print(f"  RESUME {pdf_path.name} from page {done_page + 1}/{limit}", flush=True)
 
     t_start = time.time()
     total_chars = 0
 
-    for idx in range(limit):
+    for idx in range(done_page, limit):
         page_num = idx + 1
         t0 = time.time()
         pix = doc[idx].get_pixmap(dpi=dpi)
