@@ -78,6 +78,7 @@ export default function PaintChemEntryPage() {
   const [slotValues, setSlotVals] = useState(buildEmptySlotValues());
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
+  const [analyticsInitialMode, setAnalyticsInitialMode] = useState('chart');
   const [viewMode, setViewMode] = useState('card');
   const [header, setHeader]       = useState(null);
   const [allLogs, setAllLogs]     = useState([]);
@@ -310,7 +311,8 @@ export default function PaintChemEntryPage() {
 
       <SheetHeader
         onHistoryClick={() => setIsHistoryOpen(true)}
-        onAnalyticsClick={() => setIsAnalyticsOpen(true)}
+        onAnalyticsClick={() => { setAnalyticsInitialMode('chart'); setIsAnalyticsOpen(true); }}
+        onOvenIiotClick={() => { setAnalyticsInitialMode('oven_iiot'); setIsAnalyticsOpen(true); }}
         onUnlockClick={handleUnlock}
         date={date} shift={shift} sheetStatus={header?.status} isTimeLocked={isTimeLocked} canUnlock={canUnlock}
         slotExtras={slotExtras} previousNotes={previousNotes}
@@ -426,6 +428,8 @@ export default function PaintChemEntryPage() {
       <PaintChemAnalyticsModal
         isOpen={isAnalyticsOpen}
         onClose={() => setIsAnalyticsOpen(false)}
+        initialViewMode={analyticsInitialMode}
+        onOvenSynced={fetchSheet}
       />
     </div>
   );

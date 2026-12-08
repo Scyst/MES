@@ -10,6 +10,7 @@ import {
   Calendar, RefreshCw, X, CheckCircle2, Maximize2, Minimize2,
   Table as TableIcon, Download, Search, Check, AlertCircle, FileText
 } from 'lucide-react';
+import OvenTelemetryPanel from './OvenTelemetryPanel';
 
 const API_BASE = `${import.meta.env.BASE_URL}api/paintChem`.replace(/\/$/, '');
 
@@ -77,13 +78,19 @@ function CustomTooltip({ active, payload, label }) {
   );
 }
 
-export default function PaintChemAnalyticsModal({ isOpen, onClose }) {
-  const [dateFrom, setDateFrom] = useState('2026-10-01');
+export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMode = 'chart', onOvenSynced }) {
+  const [dateFrom, setDateFrom] = useState(() => new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA'));
   const [dateTo, setDateTo] = useState(() => new Date().toLocaleDateString('en-CA'));
   const [shift, setShift] = useState('');
   const [activeTab, setActiveTab] = useState('degrease_sc');
-  const [viewMode, setViewMode] = useState('chart'); // 'chart' | 'table'
+  const [viewMode, setViewMode] = useState(initialViewMode); // 'chart' | 'table' | 'oven_iiot'
   const [isMaximized, setIsMaximized] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && initialViewMode) {
+      setViewMode(initialViewMode);
+    }
+  }, [isOpen, initialViewMode]);
   const [hiddenSeries, setHiddenSeries] = useState({});
   const [tableSearch, setTableSearch] = useState('');
   const [data, setData] = useState(null);
@@ -325,6 +332,17 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose }) {
                 <TableIcon size={14} />
                 <span>ตารางสถิติ SPC</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('oven_iiot')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${viewMode === 'oven_iiot'
+                  ? 'bg-white dark:bg-gray-800 text-orange-600 dark:text-orange-400 shadow-sm'
+                  : 'text-gray-600 dark:text-gray-300 hover:text-gray-900'
+                  }`}
+              >
+                <Flame size={14} />
+                <span>มอนิเตอร์เตาอบ IIoT</span>
+              </button>
             </div>
 
             {/* Maximize / Minimize Button */}
@@ -358,7 +376,7 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose }) {
                 onClick={() => handleSetPreset('THIS_MONTH')}
                 className="text-xs px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 rounded-md transition-colors font-medium border border-blue-200/50 dark:border-blue-800/40"
               >
-                เดือนนี้ (ต.ค. 2026)
+                เดือนนี้
               </button>
               <button
                 type="button"
@@ -410,7 +428,8 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose }) {
             </div>
           </div>
 
-          {/* 4 Upgraded KPI Gradient Accent Cards */}
+          {/* 4 Upgraded KPI Gradient Accent Cards (shown for chart & table views) */}
+          {viewMode !== 'oven_iiot' && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {/* KPI 1: Sheets & Slots */}
             <div className="relative overflow-hidden rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-gradient-to-br from-blue-50/90 via-indigo-50/40 to-white dark:from-blue-950/40 dark:via-indigo-950/20 dark:to-gray-800/80 p-3.5 shadow-sm">
@@ -504,7 +523,21 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose }) {
               </div>
             </div>
           </div>
+          )}
         </div>
+
+        {/* View Mode: OVEN IIOT TELEMETRY VIEW */}
+        {viewMode === 'oven_iiot' && (
+          <OvenTelemetryPanel
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            isMaximized={isMaximized}
+            onSynced={() => {
+              fetchAnalytics();
+              if (onOvenSynced) onOvenSynced();
+            }}
+          />
+        )}
 
         {/* View Mode: CHART VIEW */}
         {viewMode === 'chart' && (

@@ -1,0 +1,179 @@
+<?php
+// Toolbox/public/api/paintChem/get_oven_telemetry.php
+// Returns time-bucketed IIoT Oven & Conveyor Speed telemetry from dbo.PAINT_OVEN_LOG.
+
+header('Content-Type: application/json; charset=utf-8');
+$origin = $_SERVER['HTTP_ORIGIN'] ?? 'https://oem.sncformer.com';
+header("Access-Control-Allow-Origin: $origin");
+header("Access-Control-Allow-Credentials: true");
+header("Access-Control-Allow-Methods: GET, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type, X-CSRF-TOKEN");
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit;
+}
+
+require_once __DIR__ . '/../../db.php';
+require_once __DIR__ . '/../../utils/check_auth.php';
+
+$dateFrom = $_GET['date_from'] ?? date('Y-m-d', strtotime('-7 days'));
+$dateTo   = $_GET['date_to']   ?? date('Y-m-d');
+$bucketReq = (int)($_GET['bucket_minutes'] ?? 0);
+
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'data' => null, 'message' => 'รูปแบบวันที่ไม่ถูกต้อง']);
+    exit;
+}
+
+try {
+    $daysDiff = max(1, (int)round((strtotime($dateTo) - strtotime($dateFrom)) / 86400) + 1);
+    if ($bucketReq > 0) {
+        $bucketMin = $bucketReq;
+    } elseif ($daysDiff <= 1) {
+        $bucketMin = 2;
+    } elseif ($daysDiff <= 3) {
+        $bucketMin = 5;
+    } elseif ($daysDiff <= 10) {
+        $bucketMin = 15;
+    } else {
+        $bucketMin = 60;
+    }
+
+    $startTs = "$dateFrom 00:00:00";
+    $endTs   = "$dateTo 23:59:59";
+
+    // 1. Latest reading
+    $stmtLatest = $pdo->query("
+        SELECT TOP 1
+            device_id,
+            CONVERT(VARCHAR(19), ts, 120) AS ts_str,
+            baking_oven_room_pv, baking_oven_room_sv,
+            baking_exchanger_room_pv, baking_exchanger_room_sv,
+            line_speed,
+            dryoff_oven_room_pv, dryoff_oven_room_sv,
+            dryoff_exchanger_room_pv, dryoff_exchanger_room_sv
+        FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
+        ORDER BY ts DESC
+    ");
+    $latest = $stmtLatest->fetch(PDO::FETCH_ASSOC) ?: null;
+
+    // 2. Overall KPI for selected period
+    $stmtKpi = $pdo->prepare("
+        SELECT
+            COUNT(*) AS total_samples,
+            SUM(CASE WHEN line_speed > 0 THEN 1 ELSE 0 END) AS running_samples,
+            SUM(CASE WHEN line_speed IS NULL OR baking_oven_room_pv IS NULL OR dryoff_oven_room_pv IS NULL THEN 1 ELSE 0 END) AS ocr_null_samples,
+            AVG(CASE WHEN line_speed > 0 AND line_speed <= 10 THEN CAST(line_speed AS FLOAT) END) AS avg_speed,
+            MIN(CASE WHEN line_speed > 0 THEN line_speed END) AS min_speed,
+            MAX(CASE WHEN line_speed <= 10 THEN line_speed END) AS max_speed,
+            AVG(CASE WHEN line_speed > 0 AND baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_pv AS FLOAT) END) AS avg_bake_pv,
+            AVG(CASE WHEN line_speed > 0 AND dryoff_oven_room_pv BETWEEN 20 AND 400 THEN CAST(dryoff_oven_room_pv AS FLOAT) END) AS avg_dry_pv,
+            MAX(CASE WHEN baking_exchanger_room_pv BETWEEN 20 AND 600 THEN baking_exchanger_room_pv END) AS max_bake_exch,
+            MAX(CASE WHEN dryoff_exchanger_room_pv BETWEEN 20 AND 650 THEN dryoff_exchanger_room_pv END) AS max_dry_exch
+        FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
+        WHERE ts BETWEEN ? AND ?
+    ");
+    $stmtKpi->execute([$startTs, $endTs]);
+    $kpiRaw = $stmtKpi->fetch(PDO::FETCH_ASSOC) ?: [];
+
+    $totalSamples = (int)($kpiRaw['total_samples'] ?? 0);
+    $runningSamples = (int)($kpiRaw['running_samples'] ?? 0);
+    $nullSamples = (int)($kpiRaw['ocr_null_samples'] ?? 0);
+
+    $kpi = [
+        'totalSamples'     => $totalSamples,
+        'runningSamples'   => $runningSamples,
+        'runningPct'       => $totalSamples > 0 ? round(($runningSamples / $totalSamples) * 100, 1) : 0,
+        'runningHours'     => round(($runningSamples * 10) / 3600, 1),
+        'ocrNullSamples'   => $nullSamples,
+        'ocrSuccessPct'    => $totalSamples > 0 ? round((($totalSamples - $nullSamples) / $totalSamples) * 100, 1) : 100,
+        'avgSpeed'         => $kpiRaw['avg_speed'] !== null ? round((float)$kpiRaw['avg_speed'], 2) : null,
+        'minSpeed'         => $kpiRaw['min_speed'] !== null ? round((float)$kpiRaw['min_speed'], 2) : null,
+        'maxSpeed'         => $kpiRaw['max_speed'] !== null ? round((float)$kpiRaw['max_speed'], 2) : null,
+        'avgBakePv'        => $kpiRaw['avg_bake_pv'] !== null ? round((float)$kpiRaw['avg_bake_pv'], 1) : null,
+        'avgDryPv'         => $kpiRaw['avg_dry_pv'] !== null ? round((float)$kpiRaw['avg_dry_pv'], 1) : null,
+        'maxBakeExch'      => $kpiRaw['max_bake_exch'] !== null ? (int)$kpiRaw['max_bake_exch'] : null,
+        'maxDryExch'       => $kpiRaw['max_dry_exch'] !== null ? (int)$kpiRaw['max_dry_exch'] : null,
+        'bucketMinutes'    => $bucketMin,
+    ];
+
+    // 3. Time-bucketed series (SQL Server 2016+ compatible DATEDIFF bucket)
+    $stmtSeries = $pdo->prepare("
+        SELECT
+            DATEADD(MINUTE, (DATEDIFF(MINUTE, '2026-01-01', ts) / ?) * ?, '2026-01-01') AS bucket_ts,
+            ROUND(AVG(CASE WHEN line_speed <= 10 THEN CAST(line_speed AS FLOAT) END), 2) AS line_speed,
+            ROUND(AVG(CASE WHEN baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_pv AS FLOAT) END), 1) AS bake_pv,
+            ROUND(AVG(CASE WHEN baking_oven_room_sv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_sv AS FLOAT) END), 1) AS bake_sv,
+            ROUND(AVG(CASE WHEN baking_exchanger_room_pv BETWEEN 20 AND 600 THEN CAST(baking_exchanger_room_pv AS FLOAT) END), 1) AS bake_exch_pv,
+            ROUND(AVG(CASE WHEN baking_exchanger_room_sv BETWEEN 20 AND 600 THEN CAST(baking_exchanger_room_sv AS FLOAT) END), 1) AS bake_exch_sv,
+            ROUND(AVG(CASE WHEN dryoff_oven_room_pv BETWEEN 20 AND 400 THEN CAST(dryoff_oven_room_pv AS FLOAT) END), 1) AS dry_pv,
+            ROUND(AVG(CASE WHEN dryoff_oven_room_sv BETWEEN 20 AND 400 THEN CAST(dryoff_oven_room_sv AS FLOAT) END), 1) AS dry_sv,
+            ROUND(AVG(CASE WHEN dryoff_exchanger_room_pv BETWEEN 20 AND 650 THEN CAST(dryoff_exchanger_room_pv AS FLOAT) END), 1) AS dry_exch_pv,
+            ROUND(AVG(CASE WHEN dryoff_exchanger_room_sv BETWEEN 20 AND 650 THEN CAST(dryoff_exchanger_room_sv AS FLOAT) END), 1) AS dry_exch_sv,
+            COUNT(*) AS sample_count
+        FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
+        WHERE ts BETWEEN ? AND ?
+        GROUP BY DATEADD(MINUTE, (DATEDIFF(MINUTE, '2026-01-01', ts) / ?) * ?, '2026-01-01')
+        ORDER BY bucket_ts ASC
+    ");
+    $stmtSeries->execute([$bucketMin, $bucketMin, $startTs, $endTs, $bucketMin, $bucketMin]);
+    $rawSeries = $stmtSeries->fetchAll(PDO::FETCH_ASSOC);
+
+    $series = [];
+    foreach ($rawSeries as $row) {
+        $t = strtotime($row['bucket_ts']);
+        $series[] = [
+            'ts'           => date('Y-m-d H:i', $t),
+            'label'        => $daysDiff <= 1 ? date('H:i', $t) : date('d/m H:i', $t),
+            'line_speed'   => $row['line_speed']   !== null ? (float)$row['line_speed']   : null,
+            'bake_pv'      => $row['bake_pv']      !== null ? (float)$row['bake_pv']      : null,
+            'bake_sv'      => $row['bake_sv']      !== null ? (float)$row['bake_sv']      : null,
+            'bake_exch_pv' => $row['bake_exch_pv'] !== null ? (float)$row['bake_exch_pv'] : null,
+            'bake_exch_sv' => $row['bake_exch_sv'] !== null ? (float)$row['bake_exch_sv'] : null,
+            'dry_pv'       => $row['dry_pv']       !== null ? (float)$row['dry_pv']       : null,
+            'dry_sv'       => $row['dry_sv']       !== null ? (float)$row['dry_sv']       : null,
+            'dry_exch_pv'  => $row['dry_exch_pv']  !== null ? (float)$row['dry_exch_pv']  : null,
+            'dry_exch_sv'  => $row['dry_exch_sv']  !== null ? (float)$row['dry_exch_sv']  : null,
+            'samples'      => (int)$row['sample_count'],
+        ];
+    }
+
+    // 4. Daily breakdown
+    $stmtDaily = $pdo->prepare("
+        SELECT
+            CONVERT(VARCHAR(10), CAST(ts AS DATE), 120) AS log_date,
+            COUNT(*) AS total_samples,
+            SUM(CASE WHEN line_speed > 0 THEN 1 ELSE 0 END) AS running_samples,
+            SUM(CASE WHEN line_speed IS NULL OR baking_oven_room_pv IS NULL OR dryoff_oven_room_pv IS NULL THEN 1 ELSE 0 END) AS null_samples,
+            ROUND(AVG(CASE WHEN line_speed > 0 AND line_speed <= 10 THEN CAST(line_speed AS FLOAT) END), 2) AS avg_speed,
+            MIN(CASE WHEN line_speed > 0 AND baking_oven_room_pv BETWEEN 20 AND 400 THEN baking_oven_room_pv END) AS min_bake_pv,
+            MAX(CASE WHEN baking_oven_room_pv BETWEEN 20 AND 400 THEN baking_oven_room_pv END) AS max_bake_pv,
+            ROUND(AVG(CASE WHEN line_speed > 0 AND baking_oven_room_pv BETWEEN 20 AND 400 THEN CAST(baking_oven_room_pv AS FLOAT) END), 1) AS avg_bake_pv,
+            MIN(CASE WHEN line_speed > 0 AND dryoff_oven_room_pv BETWEEN 20 AND 400 THEN dryoff_oven_room_pv END) AS min_dry_pv,
+            MAX(CASE WHEN dryoff_oven_room_pv BETWEEN 20 AND 400 THEN dryoff_oven_room_pv END) AS max_dry_pv,
+            ROUND(AVG(CASE WHEN line_speed > 0 AND dryoff_oven_room_pv BETWEEN 20 AND 400 THEN CAST(dryoff_oven_room_pv AS FLOAT) END), 1) AS avg_dry_pv,
+            MAX(CASE WHEN baking_exchanger_room_pv BETWEEN 20 AND 600 THEN baking_exchanger_room_pv END) AS max_bake_exch,
+            MAX(CASE WHEN dryoff_exchanger_room_pv BETWEEN 20 AND 650 THEN dryoff_exchanger_room_pv END) AS max_dry_exch
+        FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
+        WHERE ts BETWEEN ? AND ?
+        GROUP BY CAST(ts AS DATE)
+        ORDER BY log_date DESC
+    ");
+    $stmtDaily->execute([$startTs, $endTs]);
+    $dailySummary = $stmtDaily->fetchAll(PDO::FETCH_ASSOC);
+
+    echo json_encode([
+        'success' => true,
+        'data' => [
+            'latest'       => $latest,
+            'kpi'          => $kpi,
+            'series'       => $series,
+            'dailySummary' => $dailySummary,
+        ],
+        'message' => 'OK',
+    ]);
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode(['success' => false, 'data' => null, 'message' => 'เกิดข้อผิดพลาดในการดึงข้อมูล IIoT เตาอบ']);
+}

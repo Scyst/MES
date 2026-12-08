@@ -15,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require_once __DIR__ . '/../../db.php';
 require_once __DIR__ . '/../../utils/check_auth.php';
+require_once __DIR__ . '/oven_sync_helper.php';
 
 $logDate = $_GET['date'] ?? date('Y-m-d');
 $shift   = strtoupper($_GET['shift'] ?? '');
@@ -31,6 +32,13 @@ if (!in_array($shift, ['DAY', 'NIGHT'])) {
 }
 
 try {
+    // Auto-fill missing oven & conveyor speed slots from IIoT OCR telemetry (non-destructive)
+    try {
+        syncOvenDataForShift($pdo, $logDate, $shift, $_SESSION['user']['id'] ?? null);
+    } catch (Exception $syncEx) {
+        // Non-blocking: still load sheet even if IIoT sync fails
+    }
+
     $stmtHeader = $pdo->prepare("
         SELECT
             h.header_id,

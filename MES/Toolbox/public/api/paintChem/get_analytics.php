@@ -140,6 +140,18 @@ try {
             if ($val !== null) $allEcValues[] = $val;
         }
         if ($stn === 9 && $paramKey === 'FlowRate')   $groupedSlots[$key]['FlowRate'] = $val;
+        if ($stn === 10 && $paramKey === 'BakeOvenTemp' && $val !== null) {
+            $groupedSlots[$key]['bake_oven_temp'] = $val;
+            $allBakeTemps[] = $val;
+        }
+        if ($stn === 10 && $paramKey === 'DryOvenTemp' && $val !== null) {
+            $groupedSlots[$key]['dry_oven_temp'] = $val;
+            $allDryTemps[] = $val;
+        }
+        if ($stn === 11 && $paramKey === 'ConveyorSpeed' && $val !== null) {
+            $groupedSlots[$key]['conveyor_speed'] = $val;
+            $allSpeeds[] = $val;
+        }
 
         // OOR & Chemical added tracking
         if ($l['is_out_of_range']) {

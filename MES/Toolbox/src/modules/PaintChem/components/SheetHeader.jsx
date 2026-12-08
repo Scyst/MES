@@ -17,7 +17,7 @@ const STATUS_LABELS = {
 export default function SheetHeader({
   date, shift, slotExtras, previousNotes,
   onDateChange, onShiftChange, onExtraChange, onExtraBlur, onUnlockClick,
-  sheetStatus, disabled, isTimeLocked, canUnlock, onHistoryClick, onAnalyticsClick, selectedSlot, onSlotChange, timeSlots,
+  sheetStatus, disabled, isTimeLocked, canUnlock, onHistoryClick, onAnalyticsClick, onOvenIiotClick, selectedSlot, onSlotChange, timeSlots,
   viewMode, onViewModeChange, isOnline = true,
 }) {
   const speedOutOfRange = isOutOfRange('ConveyorSpeed', slotExtras.conveyorSpeed);
@@ -57,6 +57,11 @@ export default function SheetHeader({
             <button type="button" onClick={onAnalyticsClick} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-700 hover:bg-blue-100 rounded-lg shadow-sm transition-colors">
               <TrendingUp size={14} /><span>วิเคราะห์แนวโน้ม</span>
             </button>
+            {onOvenIiotClick && (
+              <button type="button" onClick={onOvenIiotClick} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-900/40 border border-orange-200 dark:border-orange-700 hover:bg-orange-100 rounded-lg shadow-sm transition-colors">
+                <Thermometer size={14} /><span>กราฟเตาอบ IIoT</span>
+              </button>
+            )}
             <button type="button" onClick={onHistoryClick} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors">
               <History size={14} /><span>ประวัติย้อนหลัง</span>
             </button>
@@ -80,6 +85,11 @@ export default function SheetHeader({
                 <button type="button" onClick={() => { setMenuOpen(false); onAnalyticsClick(); }} className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-left border-b border-gray-100 dark:border-gray-700">
                   <TrendingUp size={16} /> วิเคราะห์แนวโน้ม
                 </button>
+                {onOvenIiotClick && (
+                  <button type="button" onClick={() => { setMenuOpen(false); onOvenIiotClick(); }} className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/30 text-left border-b border-gray-100 dark:border-gray-700">
+                    <Thermometer size={16} /> กราฟเตาอบ IIoT
+                  </button>
+                )}
                 <button type="button" onClick={() => { setMenuOpen(false); onHistoryClick(); }} className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 text-left">
                   <History size={16} /> ประวัติย้อนหลัง
                 </button>
