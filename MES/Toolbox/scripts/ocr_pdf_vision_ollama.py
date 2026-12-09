@@ -37,33 +37,38 @@ def clean_ocr_markdown(text: str) -> str:
 
 def call_ollama_vision(image_b64: str, page_num: int, total_pages: int, url: str, model: str) -> str:
     """Send one rendered page PNG to Ollama Vision /api/chat and return cleaned Markdown text."""
-    payload = {
-        "model": model,
-        "stream": False,
-        "think": False,
-        "keep_alive": "15m",
-        "options": {
-            "temperature": 0.1,
-            "num_ctx": 8192,
-            "num_predict": 1536,
-            "repeat_penalty": 1.05,
-        },
-        "messages": [
-            {
-                "role": "user",
-                "content": f"{OCR_PROMPT}\n\n(เอกสารหน้าที่ {page_num}/{total_pages})",
-                "images": [image_b64],
-            }
-        ],
-    }
-    req = urllib.request.Request(
-        f"{url.rstrip('/')}/api/chat",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+    retry_profiles = [
+        (0.1, 1.05, 3),
+        (0.25, 1.18, 6),
+        (0.4, 1.25, 12),
+    ]
     last_err: Exception | None = None
-    for attempt, delay in enumerate((3, 6, 12), start=1):
+    for attempt, (temp, rep_pen, delay) in enumerate(retry_profiles, start=1):
+        payload = {
+            "model": model,
+            "stream": False,
+            "think": False,
+            "keep_alive": "15m",
+            "options": {
+                "temperature": temp,
+                "num_ctx": 8192,
+                "num_predict": 1536,
+                "repeat_penalty": rep_pen,
+            },
+            "messages": [
+                {
+                    "role": "user",
+                    "content": f"{OCR_PROMPT}\n\n(เอกสารหน้าที่ {page_num}/{total_pages})",
+                    "images": [image_b64],
+                }
+            ],
+        }
+        req = urllib.request.Request(
+            f"{url.rstrip('/')}/api/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
         try:
             with urllib.request.urlopen(req, timeout=180) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
@@ -76,9 +81,13 @@ def call_ollama_vision(image_b64: str, page_num: int, total_pages: int, url: str
                 raise last_err from e
         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
             last_err = e
-        if attempt < 3:
-            print(f"  Retry {attempt}/3 page {page_num} after {delay}s ({last_err})", flush=True)
+        if attempt < len(retry_profiles):
+            print(f"  Retry {attempt}/{len(retry_profiles)} page {page_num} after {delay}s ({last_err})", flush=True)
             time.sleep(delay)
+
+    if last_err is not None and "token repeat limit" in str(last_err):
+        print(f"  WARN page {page_num}: skipped after token repeat limit", flush=True)
+        return "[หมายเหตุ: หน้านี้มีเส้นตาราง/รูปแบบซ้ำกันจนเกินขีดจำกัด OCR อัตโนมัติ]"
     raise RuntimeError(f"Vision OCR failed on page {page_num}: {last_err}") from last_err
 
 
@@ -158,7 +167,7 @@ def main() -> None:
     parser.add_argument("--dpi", type=int, default=150, help="Render DPI (default: 150)")
     parser.add_argument("--max-pages", type=int, default=0, help="Max pages (0 = all)")
     parser.add_argument("--save-sample-png", type=Path, default=None, help="Optional PNG path for page 1")
-    parser.add_argument("--url", default="http://10.1.9.46:11434", help="Ollama base URL")
+    parser.add_argument("--url", default="http://10.1.8.207:11434", help="Ollama base URL")
     parser.add_argument("--model", default="qwen3.5:4b", help="Ollama vision model")
     parser.add_argument("--skip-existing", action="store_true", help="Skip if non-empty output exists")
     args = parser.parse_args()

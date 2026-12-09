@@ -40,7 +40,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Batch Vision OCR for SNC_LocalLLM_Staging PDFs")
     parser.add_argument("--set", dest="dataset", choices=["qa", "licenses", "ctpat", "all"], default="qa")
     parser.add_argument("--dpi", type=int, default=150)
-    parser.add_argument("--url", default="http://10.1.9.46:11434")
+    parser.add_argument("--url", default="http://10.1.8.207:11434")
     parser.add_argument("--model", default="qwen3.5:4b")
     args = parser.parse_args()
 
