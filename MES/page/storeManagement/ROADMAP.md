@@ -28,6 +28,7 @@
 | **Phase 2** | Refactor Master Data (แก้ Hardcode หมวด PKG ใน 4 ไฟล์) | `COMPLETED` | ห้ามกระทบ Logic สต็อก |
 | **Phase 3** | Audit Report (PDF/Excel), Two-Tier Recount, Offline Sync | `COMPLETED` | **Strict Human Choice** |
 | **Phase 4** | Zebra Industrial Network Printer Integration (ZPL Direct Print) | `UPCOMING` | ต้องใช้ IP Printer หรือ Node-RED |
+| **Phase 5** | Dual-Ledger Reconciliation (Onhand vs Serial Tags) & ISO Governance | `PLANNED` | **Strict Manual Approval + Audit Trail** |
 
 ---
 
@@ -160,6 +161,36 @@
   - [x] เพิ่มปุ่ม Header กะทัดรัด `[ ⚡ พิมพ์ด่วน ]` พร้อมจุดเขียว USB และหน้าต่างตั้งค่า `#thermalPrinterModal` มี 3 แท็บกระชับ (Chrome Kiosk, Direct ZPL, ตัวอย่างฉลาก)
   - [x] ระบบ Auto-reconnect กู้คืนการเชื่อมต่อพอร์ต USB Serial อัตโนมัติเมื่อรีเฟรชหน้าเว็บ
   - *ไฟล์ที่เกี่ยวข้อง:* `page/production/script/thermalPrinter.js`, `page/storeManagement/rmReceiving.php`, `page/storeManagement/script/rmReceiving.js`, `page/storeManagement/script/storeScanner.js`
+
+---
+
+## 📍 Phase 5: Dual-Ledger Reconciliation & Perpetual Inventory Governance (Planned — ISO 9001 / IATF 16949 / APICS WMS Standard)
+
+> **บริบทและปัญหา (Baseline ณ วันที่ 2026-12-09):**  
+> ระบบสโตร์ปัจจุบันมี 2 ตารางหลักที่ทำงานคู่กันคือ `dbo.INVENTORY_ONHAND` (ยอดบัญชีรวมราย Location) และ `dbo.RM_SERIAL_TAGS` (ยอดระดับ Tag/Lot รายชิ้น) จากการตรวจสอบคลัง `STORE` (`528` รายการที่มีความเคลื่อนไหว) พบส่วนต่างระหว่าง 2 ตาราง **`134` รายการ** (`57` รายการมียอด Onhand แต่ไม่มี Tag, `76` รายการมีทั้งคู่แต่ยอดไม่ตรง, `1` รายการมี Tag ค้างแต่ไม่มี Onhand)
+
+### 5.1 Immediate Transparency & Non-Destructive Visibility (Completed)
+- [x] ปรับปรุง `get_available_tags_for_item` ใน `api_store.php` และ `storeApi.php` ให้คืนค่า `onhand_total`, `tag_total`, `untagged_qty`, และ `onhand_locations` (แยกตาม Location จริงรวมถึงยอดติดลบ)
+- [x] ปรับปรุง `viewStockTags()` ใน `materialReq.js` ให้แสดง Summary Card เปรียบเทียบ **ยอดบัญชีรวม (หน้าการ์ด)** vs **ยอดรวมในแท็ก**, ชิปยอดคงเหลือรายคลัง, และแบนเนอร์อธิบายส่วนต่าง (Untagged / Pending Tag Closure)
+
+### 5.2 Structured Data Reconciliation Plan (ดำเนินการภายหลัง — Strict HITL & Audit Trail)
+- [ ] **Step 1: ABC-XYZ Variance Classification & Freeze Cutoff (APICS / IATF 16949 Clause 8.5.4)**
+  - จัดทำรายงาน Reconciliation Matrix แยกรายการที่มีส่วนต่าง `134` รายการ ตาม 3 กลุ่มสาเหตุและมูลค่า (Class A/B/C):
+    1. **Type A — Onhand > Tag (`57` รายการที่ไม่มี Tag + รายการปรับยอด Cycle Count เช่น `KIT-W` `15` รายการ)**
+    2. **Type B — Tag > Onhand (`76` รายการที่ Tag ค้าง `AVAILABLE` แต่ Onhand ถูกตัดจ่ายไปแล้ว)**
+    3. **Type C — Negative Phantom Balance (`INVENTORY_ONHAND < 0` ใน Location เช่น `Store`/`B2` ที่ไปหักลบกับคลังอื่น)**
+- [ ] **Step 2: Physical Verification & Blind Cycle Count (Strict No Auto-Approval)**
+  - **ห้าม** ปรับแก้ `RM_SERIAL_TAGS` หรือ `INVENTORY_ONHAND` อัตโนมัติโดยไม่มีหลักฐานการนับจริง
+  - ส่งรายการกลุ่ม Type B และ Type C เข้าคิว Blind Cycle Count (`cycleCount.php`) ให้ทีมคลังตรวจนับของจริงหน้าชั้นวางและให้ผู้จัดการคลังอนุมัติด้วยมือผ่าน `inventoryDashboard.php`
+- [ ] **Step 3: Controlled Tag Reconciliation & Negative Balance Clearance**
+  - **สำหรับ Type A (Untagged Positive Onhand):** หลังทีมคลังยืนยันยอดจริง ให้สร้าง Serial Tag ชดเชยแบบ Bulk-Lot (`ADJ-TAG-YYYYMMDD`) ตาม Location จริง พร้อมบันทึกใน `dbo.TAG_TRANSACTIONS` และ `dbo.SYSTEM_LOGS` (ไม่เปลี่ยนยอดรวมใน `INVENTORY_ONHAND`)
+  - **สำหรับ Type B (Orphaned `AVAILABLE` Tags):** หลังยืนยันว่าของถูกจ่ายออกจากคลังไปแล้ว ให้ปิดสถานะ Tag เก่าแบบ FIFO (`status = 'CONSUMED'` / `'RECONCILED'`) ผ่านหน้าอนุมัติผู้จัดการ พร้อมบันทึก `TAG_TRANSACTIONS` (`RECONCILE_OUT`)
+  - **สำหรับ Type C (Negative Location Balances):** ตรวจสอบประวัติ `STOCK_TRANSACTIONS` หาจุดที่ตัดจ่ายผิด Location แล้วทำ Transfer/Adjustment ย้ายยอดให้ตรง Location จริง (Zero-sum across locations เมื่อยอดรวมถูกต้อง)
+
+### 5.3 Long-Term Architectural Prevention (Single Source of Truth & Dual-Write Enforcement)
+- [ ] **5.3.1 Item Tracking Policy (`is_serial_tracked` Flag):** กำหนดนโยบายใน `dbo.ITEMS` แยกระหว่างรายการที่ **บังคับใช้ Serial Tag 100%** (เช่น `RM` เกรดควบคุม Lot/Traceability) กับรายการ **Bulk Non-Serialized** (`CON`, `PKG` บางชนิด) ที่เบิกจ่ายจาก `INVENTORY_ONHAND` โดยตรง ไม่ต้องบังคับผูก Tag
+- [ ] **5.3.2 Atomic Dual-Ledger Transaction Wrapper:** บังคับให้ทุกจุดที่แก้ `INVENTORY_ONHAND` สำหรับสินค้าประเภท `is_serial_tracked = 1` (รับเข้า, ปรับยอด, โอนย้าย, คืนเข้าคลัง) ต้องทำงานร่วมกับ `RM_SERIAL_TAGS` + `TAG_TRANSACTIONS` ภายใน SQL Transaction (`BEGIN TRAN ... COMMIT`) เดียวกัน
+- [ ] **5.3.3 Negative Onhand Guardrail & Daily Variance Alert:** ปิดช่องทางการตัด `INVENTORY_ONHAND` จนติดลบใน Location ที่ไม่มี Tag (ยกเว้นกรณี Emergency Override ที่มีเหตุผลและ Audit Log) และสร้าง Daily Reconciliation Check รายงานรายการที่ `SUM(INVENTORY_ONHAND) <> SUM(RM_SERIAL_TAGS)` ส่งแจ้งเตือนผู้จัดการคลังทุกวัน
 
 ---
 

@@ -877,48 +877,108 @@ window.viewStockTags = async function(itemCode, itemDesc) {
         });
 
         const res = await fetchAPI(`get_available_tags_for_item&item_code=${encodeURIComponent(itemCode)}`, 'GET');
-        const tags = res.data;
-        
-        if (!tags || tags.length === 0) {
-            Swal.fire('ไม่มีข้อมูล', `ไม่พบแท็กสินค้าคงคลังสำหรับ ${itemCode}`, 'info');
+        const tags = Array.isArray(res.data) ? res.data : [];
+        const onhandTotal = Number(res.onhand_total ?? 0);
+        const onhandLocations = Array.isArray(res.onhand_locations) ? res.onhand_locations : [];
+        const tagTotal = tags.reduce((sum, t) => sum + (Number(t.current_qty) || 0), 0);
+        const untaggedQty = onhandTotal - tagTotal;
+
+        if (tags.length === 0 && onhandTotal <= 0) {
+            Swal.fire('ไม่มีข้อมูล', `ไม่พบแท็กสินค้าคงคลังและไม่มียอดคงเหลือสำหรับ ${escapeHTML(itemCode)}`, 'info');
+            return;
+        }
+
+        const locBadgesHtml = onhandLocations.length > 0
+            ? onhandLocations.map(loc => {
+                const qty = Number(loc.onhand_qty) || 0;
+                const badgeCls = qty < 0 ? 'bg-danger-subtle text-danger border-danger-subtle' : 'bg-white text-dark border';
+                return `<span class="badge ${badgeCls} fw-normal px-2 py-1">${escapeHTML(loc.location_name || '-')}: <strong>${qty.toLocaleString()}</strong></span>`;
+            }).join(' ')
+            : '<span class="text-muted small">- ไม่พบยอดคงเหลือราย Location -</span>';
+
+        let diffBannerHtml = '';
+        if (Math.abs(untaggedQty) > 0.0001) {
+            if (untaggedQty > 0) {
+                diffBannerHtml = `<div class="alert alert-info py-1 px-2 mb-0 mt-2 small d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-info-circle me-1"></i>ยอดคงเหลือที่ยังไม่ได้ผูกแท็ก (เช่น ปรับยอด/รับเข้าแบบรวม)</span>
+                    <strong class="ms-2">+${untaggedQty.toLocaleString()} ชิ้น</strong>
+                </div>`;
+            } else {
+                diffBannerHtml = `<div class="alert alert-warning py-1 px-2 mb-0 mt-2 small d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-exclamation-triangle me-1"></i>ยอดแท็กค้างสูงกว่ายอดบัญชี (รอตรวจสอบ/ตัดแท็ก)</span>
+                    <strong class="ms-2">${untaggedQty.toLocaleString()} ชิ้น</strong>
+                </div>`;
+            }
+        }
+
+        let html = `
+        <div class="bg-light border rounded p-2 mb-3 text-start">
+            <div class="row g-2 text-center">
+                <div class="col-6 border-end">
+                    <div class="text-muted" style="font-size: 0.75rem;">ยอดบัญชีรวม (หน้าการ์ด)</div>
+                    <div class="fw-bold text-success fs-6">${onhandTotal.toLocaleString()} ชิ้น</div>
+                </div>
+                <div class="col-6">
+                    <div class="text-muted" style="font-size: 0.75rem;">ยอดรวมในแท็ก (${tags.length} แท็ก)</div>
+                    <div class="fw-bold text-primary fs-6">${tagTotal.toLocaleString()} ชิ้น</div>
+                </div>
+            </div>
+            <div class="mt-2 pt-2 border-top d-flex flex-wrap gap-1 align-items-center">
+                <span class="small text-muted me-1"><i class="fas fa-warehouse me-1"></i>รายคลัง:</span>
+                ${locBadgesHtml}
+            </div>
+            ${diffBannerHtml}
+        </div>`;
+
+        if (tags.length === 0) {
+            html += `<div class="text-center text-muted py-3 border rounded bg-white small">
+                <i class="fas fa-tags fa-2x mb-2 opacity-25 d-block"></i>
+                รายการนี้ยังไม่มี Serial Tag ในคลัง สามารถระบุจำนวนเบิกจากหน้าการ์ดสินค้าได้ตามปกติ
+            </div>`;
+
+            await Swal.fire({
+                title: `<span style="font-size: 1.1rem;">สต๊อก: ${escapeHTML(itemDesc)}</span>`,
+                html: html,
+                confirmButtonText: 'ปิด',
+                width: '650px'
+            });
             return;
         }
 
         let existingTags = cart[itemCode] ? (cart[itemCode].requested_tags || []) : [];
 
-        let html = `<div class="text-start mb-2 small text-muted">เลือกแท็กสินค้าที่ต้องการเบิก (SAP: ${itemCode}):</div>`;
-        html += `<div class="list-group list-group-flush border rounded overflow-auto" style="max-height: 400px; text-align: left;">`;
-        let total = 0;
+        html += `<div class="text-start mb-2 small text-muted">เลือกแท็กสินค้าที่ต้องการเบิก (SAP: ${escapeHTML(itemCode)}):</div>`;
+        html += `<div class="list-group list-group-flush border rounded overflow-auto" style="max-height: 360px; text-align: left;">`;
         tags.forEach(t => {
             const dateStr = t.received_date ? t.received_date.substring(0, 10) : '-';
-            total += parseInt(t.current_qty, 10) || 0;
+            const qtyVal = Number(t.current_qty) || 0;
             const isChecked = existingTags.includes(t.serial_no) ? 'checked' : '';
-            
-            const safePallet = t.pallet_no ? t.pallet_no.replace(/</g, "&lt;").replace(/>/g, "&gt;") : '-';
-            const safeCtn = t.ctn_number ? t.ctn_number.replace(/</g, "&lt;").replace(/>/g, "&gt;") : '-';
+            const safeSerial = escapeHTML(t.serial_no);
+            const safeLoc = escapeHTML(t.location_name || '-');
+            const safePallet = escapeHTML(t.pallet_no || '-');
+            const safeCtn = escapeHTML(t.ctn_number || '-');
 
             html += `
             <label class="list-group-item d-flex justify-content-between align-items-center list-group-item-action cursor-pointer py-2 px-3">
                 <div class="d-flex align-items-center gap-3">
-                    <input class="form-check-input me-1 req-tag-checkbox" type="checkbox" value="${t.serial_no}" data-qty="${t.current_qty}" ${isChecked} style="transform: scale(1.2);">
+                    <input class="form-check-input me-1 req-tag-checkbox" type="checkbox" value="${safeSerial}" data-qty="${qtyVal}" ${isChecked} style="transform: scale(1.2);">
                     <div style="line-height: 1.4;">
-                        <div class="fw-bold text-dark" style="font-size: 0.95rem;">${t.serial_no}</div>
+                        <div class="fw-bold text-dark" style="font-size: 0.95rem;">${safeSerial}</div>
                         <div class="text-muted d-flex flex-wrap gap-2 mt-1" style="font-size: 0.8rem;">
-                            <span><i class="fas fa-map-marker-alt text-danger opacity-75 me-1"></i>${t.location_name || '-'}</span>
+                            <span><i class="fas fa-map-marker-alt text-danger opacity-75 me-1"></i>${safeLoc}</span>
                             <span class="border-start ps-2"><i class="fas fa-pallet text-secondary opacity-75 me-1"></i>${safePallet}</span>
                             <span class="border-start ps-2"><i class="fas fa-box text-warning opacity-75 me-1"></i>${safeCtn}</span>
                             <span class="border-start ps-2"><i class="far fa-calendar-alt text-info opacity-75 me-1"></i>${dateStr}</span>
                         </div>
                     </div>
                 </div>
-                <span class="badge bg-primary rounded-pill px-3 py-2 shadow-sm" style="font-size: 0.85rem;">${parseInt(t.current_qty, 10).toLocaleString()} ชิ้น</span>
+                <span class="badge bg-primary rounded-pill px-3 py-2 shadow-sm" style="font-size: 0.85rem;">${qtyVal.toLocaleString()} ชิ้น</span>
             </label>`;
         });
         html += `</div>`;
-        html += `<div class="mt-2 text-end fw-bold text-success border-top pt-2" style="font-size: 0.9rem;">สต๊อกรวมทั้งหมด: ${total} ชิ้น</div>`;
 
         const { value: confirmed } = await Swal.fire({
-            title: `<span style="font-size: 1.1rem;">สต๊อก: ${itemDesc}</span>`,
+            title: `<span style="font-size: 1.1rem;">สต๊อก: ${escapeHTML(itemDesc)}</span>`,
             html: html,
             showCancelButton: true,
             confirmButtonText: 'อัปเดตตะกร้า',
@@ -937,7 +997,7 @@ window.viewStockTags = async function(itemCode, itemDesc) {
         });
 
         if (confirmed && confirmed.tags.length > 0) {
-            addToCart(itemCode, itemDesc, total, confirmed.tags, confirmed.totalQty);
+            addToCart(itemCode, itemDesc, onhandTotal > 0 ? onhandTotal : tagTotal, confirmed.tags, confirmed.totalQty);
         } else if (confirmed && confirmed.tags.length === 0) {
             if (cart[itemCode] && cart[itemCode].requested_tags) {
                 cart[itemCode].requested_tags = [];

@@ -264,31 +264,86 @@ try {
             $item_id = $_REQUEST['item_id'] ?? null;
             $location_id = $_REQUEST['location_id'] ?? 'STORE';
             if (!$item_code && !$item_id) throw new Exception("ไม่พบรหัสสินค้า");
-            
+
             if ($item_id) {
-                $cond = "t.item_id = ? AND t.status = 'AVAILABLE'";
-                $params = [$item_id];
+                $resolvedItemId = intval($item_id);
             } else {
-                $cond = "t.item_id = (SELECT TOP 1 item_id FROM dbo.ITEMS WHERE sap_no = ? OR part_no = ?) AND t.status = 'AVAILABLE'";
-                $params = [$item_code, $item_code];
+                $stmtItem = $pdo->prepare("SELECT TOP 1 item_id FROM dbo.ITEMS WITH (NOLOCK) WHERE sap_no = ? OR part_no = ?");
+                $stmtItem->execute([$item_code, $item_code]);
+                $resolvedItemId = $stmtItem->fetchColumn();
             }
-            
+
+            if (!$resolvedItemId) {
+                $response = [
+                    'success' => true,
+                    'data' => [],
+                    'onhand_total' => 0,
+                    'tag_total' => 0,
+                    'untagged_qty' => 0,
+                    'onhand_locations' => []
+                ];
+                break;
+            }
+
+            $tagCond = "t.item_id = ? AND t.status = 'AVAILABLE'";
+            $tagParams = [$resolvedItemId];
+            $ohCond = "oh.parameter_id = ? AND ISNULL(oh.stock_type, 'UNRESTRICTED') = 'UNRESTRICTED'";
+            $ohParams = [$resolvedItemId];
+
             if ($location_id === 'STORE') {
-                $cond .= " AND t.location_id IN (SELECT location_id FROM dbo.LOCATIONS WITH (NOLOCK) WHERE location_type = 'STORE')";
+                $storeLocSub = "SELECT location_id FROM dbo.LOCATIONS WITH (NOLOCK) WHERE location_type = 'STORE'";
+                $tagCond .= " AND t.location_id IN ($storeLocSub)";
+                $ohCond .= " AND oh.location_id IN ($storeLocSub)";
             } elseif ($location_id !== 'ALL') {
-                $cond .= " AND t.location_id = ?";
-                $params[] = $location_id;
+                $tagCond .= " AND t.location_id = ?";
+                $tagParams[] = $location_id;
+                $ohCond .= " AND oh.location_id = ?";
+                $ohParams[] = $location_id;
             }
-            
+
             $stmt = $pdo->prepare("
                 SELECT t.serial_no, t.current_qty, t.location_id, t.master_pallet_no, t.received_date, t.warehouse_no, t.pallet_no, t.ctn_number, l.location_name
                 FROM dbo.RM_SERIAL_TAGS t WITH (NOLOCK)
                 LEFT JOIN dbo.LOCATIONS l WITH (NOLOCK) ON t.location_id = l.location_id
-                WHERE $cond
+                WHERE $tagCond
                 ORDER BY t.received_date ASC, t.created_at ASC
             ");
-            $stmt->execute($params);
-            $response = ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
+            $stmt->execute($tagParams);
+            $tags = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $stmtOh = $pdo->prepare("
+                SELECT oh.location_id, ISNULL(l.location_name, CONCAT('LOC-', oh.location_id)) AS location_name,
+                       SUM(oh.quantity) AS onhand_qty
+                FROM dbo.INVENTORY_ONHAND oh WITH (NOLOCK)
+                LEFT JOIN dbo.LOCATIONS l WITH (NOLOCK) ON oh.location_id = l.location_id
+                WHERE $ohCond
+                GROUP BY oh.location_id, l.location_name
+                HAVING SUM(oh.quantity) <> 0
+                ORDER BY SUM(oh.quantity) DESC, l.location_name ASC
+            ");
+            $stmtOh->execute($ohParams);
+            $onhandLocations = $stmtOh->fetchAll(PDO::FETCH_ASSOC);
+
+            $onhandTotal = 0.0;
+            foreach ($onhandLocations as &$loc) {
+                $loc['onhand_qty'] = (float)$loc['onhand_qty'];
+                $onhandTotal += $loc['onhand_qty'];
+            }
+            unset($loc);
+
+            $tagTotal = 0.0;
+            foreach ($tags as $t) {
+                $tagTotal += (float)$t['current_qty'];
+            }
+
+            $response = [
+                'success' => true,
+                'data' => $tags,
+                'onhand_total' => $onhandTotal,
+                'tag_total' => $tagTotal,
+                'untagged_qty' => $onhandTotal - $tagTotal,
+                'onhand_locations' => $onhandLocations
+            ];
             break;
 
         case 'force_issue_tag':
