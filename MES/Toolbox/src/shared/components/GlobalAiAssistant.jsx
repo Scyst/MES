@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { aiCopilotApi } from '../services/aiCopilotApi';
+import AiMarkdownContent from './AiMarkdownContent';
 import {
   Bot, Sparkles, Send, X, Trash2, Copy, Check, Calendar,
   Zap, FileText, RefreshCw, AlertCircle, ChevronDown, ChevronLeft, ChevronRight, MessageSquare,
@@ -619,8 +620,8 @@ export default function GlobalAiAssistant() {
                 className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} animate-in fade-in duration-200`}
               >
                 <div
-                  className={`max-w-[90%] rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap shadow-xs ${isUser
-                      ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-br-xs'
+                  className={`max-w-[90%] rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed shadow-xs ${isUser
+                      ? 'whitespace-pre-wrap bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-br-xs'
                       : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-bl-xs'
                     }`}
                 >
@@ -637,7 +638,7 @@ export default function GlobalAiAssistant() {
                     </div>
                   )}
 
-                  {msg.text}
+                  {isUser ? msg.text : <AiMarkdownContent text={msg.text} />}
 
                   {/* Scope badges & tools indicator */}
                   {!isUser && msg.data_scope?.length > 0 && (
