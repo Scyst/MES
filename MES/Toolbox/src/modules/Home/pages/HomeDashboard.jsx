@@ -19,8 +19,9 @@ import LogModal from '../components/LogModal';
 import { useAuth } from '../../../shared/contexts/AuthContext';
 import { hasCentralWarehouseAccess, hasWarehouseViewAccess } from '../../../shared/utils/storeAccess';
 
-const ServiceCard = ({ title, desc, icon: Icon, colorClass, to }) => {
-  const isLegacy = to.includes('.php') || to.includes('.html') || to.startsWith('http') || to.startsWith('/iot-toolbox');
+const ServiceCard = ({ title, desc, icon: Icon, colorClass, to, openInNewTab }) => {
+  const isExternalHttp = to.startsWith('http://') || to.startsWith('https://');
+  const isLegacy = to.includes('.php') || to.includes('.html') || isExternalHttp || to.startsWith('/iot-toolbox');
 
   const className = "group bg-white dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xs hover:shadow-md hover:border-transparent hover:ring-2 hover:ring-blue-500/40 hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-3 px-3 py-2.5 xl:px-3.5 xl:py-3 min-h-[58px] xl:min-h-[64px] relative overflow-hidden";
 
@@ -50,7 +51,13 @@ const ServiceCard = ({ title, desc, icon: Icon, colorClass, to }) => {
   );
 
   return isLegacy ? (
-    <a href={to} className={className}>{content}</a>
+    <a
+      href={to}
+      className={className}
+      {...(isExternalHttp || openInNewTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+    >
+      {content}
+    </a>
   ) : (
     <Link to={to} className={className}>{content}</Link>
   );
@@ -163,7 +170,7 @@ const ISA95_DOMAINS = [
     iconColorClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
     routes: [
       '/profile', '/planner', '/learning', '/manpower',
-      '/manpower/grading', '/mood-report', '/area-access', '/cctv-downloader',
+      '/manpower/grading', '/mood-report', '/area-access', '/cctv-downloader', 'http://10.1.8.207:8091/',
     ],
   },
   {
@@ -374,6 +381,23 @@ export default function HomeDashboard() {
     { title: 'Transport & Logistics', desc: 'บัญชีเที่ยวรถและค่าขนส่ง (Freight FleetLog)', icon: Truck, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/fleet-log', roles: ['admin', 'creator', 'manager', 'supervisor'] },
     { title: 'Area Access', desc: 'บันทึกเข้า-ออกพื้นที่หวงห้าม', icon: ShieldCheck, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/area-access' },
     { title: 'CCTV Downloader', desc: 'ดาวน์โหลดข้อมูลกล้องวงจรปิด', icon: Video, colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-300', to: '/cctv-downloader', roles: ['admin', 'creator', 'manager'] },
+    {
+      title: 'CCTV Audit Viewer (LAN)',
+      desc: 'เปิดดูคลิปโหลดงานจาก LocalLLM (เฉพาะ LAN บริษัท)',
+      icon: Video,
+      colorClass: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+      to: 'http://10.1.8.207:8091/',
+      openInNewTab: true,
+      checkAccess: (currentUser) => {
+        if (!currentUser) return false;
+        const userRole = String(currentUser.role || '').toLowerCase().trim();
+        if (['creator', 'admin', 'manager', 'supervisor'].includes(userRole)) {
+          return true;
+        }
+        const perms = Array.isArray(currentUser.permissions) ? currentUser.permissions : [];
+        return perms.includes('view_cctv') || perms.includes('view_loading');
+      },
+    },
   ], []);
 
   const qualityServices = useMemo(() => [
