@@ -369,6 +369,62 @@ try {
                         }
                     }
 
+                    // Fallback: If remaining qty_to_deduct > 0 (no tags or insufficient tags),
+                    // deduct from STORE INVENTORY_ONHAND so ISSUE_STORE is always recorded.
+                    if ($qty_to_deduct > 0 && $itemId) {
+                        $ohStmt = $pdo->prepare("
+                            SELECT oh.location_id, oh.quantity
+                            FROM dbo.INVENTORY_ONHAND oh WITH (NOLOCK)
+                            JOIN dbo.LOCATIONS l WITH (NOLOCK) ON oh.location_id = l.location_id
+                            WHERE oh.parameter_id = ?
+                              AND ISNULL(oh.stock_type, 'UNRESTRICTED') = 'UNRESTRICTED'
+                              AND l.location_type = 'STORE'
+                            ORDER BY oh.quantity DESC, oh.location_id ASC
+                        ");
+                        $ohStmt->execute([$itemId]);
+                        $ohRows = $ohStmt->fetchAll(PDO::FETCH_ASSOC);
+
+                        foreach ($ohRows as $oh) {
+                            if ($qty_to_deduct <= 0) break;
+                            $locId = intval($oh['location_id']);
+                            $key = $itemId . '_' . $locId;
+                            $alreadyDeducted = isset($tagDeductions[$key]) ? floatval($tagDeductions[$key]['qty_deducted']) : 0.0;
+                            $avail = floatval($oh['quantity']) - $alreadyDeducted;
+                            if ($avail <= 0) continue;
+
+                            $take = min($avail, $qty_to_deduct);
+                            if (!isset($tagDeductions[$key])) {
+                                $tagDeductions[$key] = [
+                                    'item_id' => $itemId,
+                                    'location_id' => $locId,
+                                    'qty_deducted' => 0
+                                ];
+                            }
+                            $tagDeductions[$key]['qty_deducted'] += $take;
+                            $qty_to_deduct -= $take;
+                        }
+
+                        if ($qty_to_deduct > 0) {
+                            $fallbackLocId = !empty($ohRows) ? intval($ohRows[0]['location_id']) : 1008;
+                            if (empty($ohRows)) {
+                                $pdo->prepare("
+                                    INSERT INTO dbo.INVENTORY_ONHAND (parameter_id, location_id, stock_type, quantity, last_updated)
+                                    VALUES (?, ?, 'UNRESTRICTED', 0, GETDATE())
+                                ")->execute([$itemId, $fallbackLocId]);
+                            }
+                            $key = $itemId . '_' . $fallbackLocId;
+                            if (!isset($tagDeductions[$key])) {
+                                $tagDeductions[$key] = [
+                                    'item_id' => $itemId,
+                                    'location_id' => $fallbackLocId,
+                                    'qty_deducted' => 0
+                                ];
+                            }
+                            $tagDeductions[$key]['qty_deducted'] += $qty_to_deduct;
+                            $qty_to_deduct = 0;
+                        }
+                    }
+
                     // Add quantity to WIP Location OnHand
                     if ($destLocId && $itemId && $total_issued_for_this_item > 0) {
                         $pdo->prepare("
