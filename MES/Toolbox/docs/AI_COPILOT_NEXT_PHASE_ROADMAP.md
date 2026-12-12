@@ -1,6 +1,6 @@
 # MES AI Copilot (Local LLM) — Next-Phase Engineering Roadmap
 
-- **Last Updated:** 2026-12-09
+- **Last Updated:** 2026-12-12
 - **Author / Context:** บันทึกแผนพัฒนาต่อจากผลการทดสอบระบบ Local LLM บน PoC (`http://10.1.8.207:11434`, Dell Pro Max Tower T2 • RTX A1000 8 GB VRAM)
 
 ---
@@ -13,7 +13,7 @@
 
 ---
 
-## Phase A — แก้ปัญหาคุณภาพคำตอบ 4 จุดที่พบจากบทสนทนาทดสอบจริง (2026-12-09)
+## Phase A — แก้ปัญหาคุณภาพคำตอบ 4 จุดที่พบจากบทสนทนาทดสอบจริง (✅ Completed & Deployed 2026-12-12)
 
 ### A1. รองรับคำถามแนวโน้มครึ่งปี / รายเดือนย้อนหลัง (`"ขอดูแนวโน้มของครึ่งปีที่ผ่านมาหน่อย"`)
 - **สาเหตุที่พบ:**
@@ -44,7 +44,7 @@
 
 ---
 
-## Phase B — AI Knowledge Center (Self-Service Upload + Admin Approval HITL Pipeline)
+## Phase B — AI Knowledge Center (Self-Service Upload + Admin Approval HITL Pipeline) (✅ Completed & Deployed 2026-12-12)
 
 ออกแบบตามมาตรฐาน **Enterprise Knowledge Governance / Human-in-the-Loop (HITL) RAG Ingestion**:
 

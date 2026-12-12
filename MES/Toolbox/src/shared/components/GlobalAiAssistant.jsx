@@ -72,6 +72,7 @@ function getQuickActionsForPath(pathname) {
 function getModuleName(pathname) {
   if (!pathname || pathname === '/') return 'หน้าหลัก (Home Dashboard)';
   if (pathname.startsWith('/documents')) return 'ศูนย์เอกสาร (Document Center)';
+  if (pathname.startsWith('/ai-knowledge-center')) return 'คลังความรู้และคิวอนุมัติเทรน AI (AI Knowledge Center)';
   if (pathname.startsWith('/transport')) return 'ระบบจองรถรับส่ง (Transport Hub)';
   if (pathname.startsWith('/planner')) return 'ทีมแพลนเนอร์ (Team Planner)';
   if (pathname.startsWith('/admin')) return 'การจัดการระบบและ Audit Logs';

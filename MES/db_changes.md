@@ -4,6 +4,18 @@ All schema changes to the production database must be documented here.
 
 ---
 
+## 2026-12-12 — AI Knowledge Center HITL Approval Queue (`AI_KNOWLEDGE_DOCS`)
+
+**Agent:** Antigravity  
+**Feature:** เพิ่มตาราง `dbo.AI_KNOWLEDGE_DOCS` สำหรับระบบ Self-Service AI Knowledge Center (Phase B) รองรับการอัปโหลดเอกสารจากแผนกเข้าพื้นที่ Staging Quarantine (`PENDING_REVIEW`), ผลสแกน DLP Pre-Scan, การตรวจสอบ/แก้ไขและอนุมัติโดย Admin เพื่อทำ Incremental RAG Indexing เข้า `factory_knowledge_1024.json` พร้อมรองรับ Version Supersede และ Audit Trail
+
+### Schema Alterations
+- Migration file: `Toolbox/database/migrations/ai/02_ai_knowledge_docs.sql`
+- Table: `dbo.AI_KNOWLEDGE_DOCS` (24 columns: `doc_id`, `title`, `category`, `revision`, `access_scope`, `status`, `source_key`, `file_name`, `file_ext`, `file_size_bytes`, `file_hash_sha256`, `raw_file_path`, `extracted_md_path`, `extracted_markdown`, `dlp_warnings_json`, `chunk_count`, `uploader_user_id`, `uploader_name`, `reviewer_user_id`, `reviewer_name`, `review_note`, `superseded_by_doc_id`, `created_at`, `reviewed_at`)
+- Indexes: `IX_AI_KNOWLEDGE_DOCS_STATUS_CREATED`, `IX_AI_KNOWLEDGE_DOCS_HASH`
+
+---
+
 ## 2026-11-24 — Sales Orders Auto-SHIPPED FG Stock Deduction Guard (`SALES_ORDERS`)
 
 **Agent:** Antigravity  

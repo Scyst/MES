@@ -44,6 +44,7 @@ const DailyPlPage = lazy(() => import('../modules/DailyPL/pages/DailyPlPage'));
 const AreaAccessPage = lazy(() => import('../modules/AreaAccess/pages/AreaAccessPage'));
 const AccessoriesInspectionPage = lazy(() => import('../modules/AccessoriesInspection/pages/AccessoriesInspectionPage'));
 const CctvDownloaderPage = lazy(() => import('../modules/CctvDownloader/pages/CctvDownloaderPage'));
+const KnowledgeCenterPage = lazy(() => import('../modules/AiKnowledgeCenter/pages/KnowledgeCenterPage'));
 
 // Component สำหรับป้องกัน Route ที่ต้อง Login
 const ProtectedRoute = ({ children }) => {
@@ -181,6 +182,14 @@ export default function App() {
                 <ErrorBoundary>
                   <Suspense fallback={<div className="p-8 text-gray-500">กำลังโหลดศูนย์รวมเอกสาร (Document Center)...</div>}>
                     <DocumentCenterPage />
+                  </Suspense>
+                </ErrorBoundary>
+              } />
+
+              <Route path="ai-knowledge-center" element={
+                <ErrorBoundary>
+                  <Suspense fallback={<div className="p-8 text-gray-500">กำลังโหลดคลังความรู้ AI Knowledge Center...</div>}>
+                    <KnowledgeCenterPage />
                   </Suspense>
                 </ErrorBoundary>
               } />

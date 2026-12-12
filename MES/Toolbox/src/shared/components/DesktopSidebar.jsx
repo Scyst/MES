@@ -6,7 +6,7 @@ import {
   Printer, ScanLine, Wrench, Store, Box, Warehouse, Inbox,
   Camera, Settings, Users, User, Zap, Heart, Search, FlaskConical,
   Grid, Factory, ShieldCheck, Briefcase, X, GraduationCap, Network, MapPin, FileText, BarChart3, Video,
-  CheckCircle2, Award, CalendarDays, Layers, DollarSign
+  CheckCircle2, Award, CalendarDays, Layers, DollarSign, BookOpen
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { hasCentralWarehouseAccess, hasWarehouseViewAccess } from '../utils/storeAccess';
@@ -28,6 +28,7 @@ export const MENU_DATA = [
       { name: 'Shuttle Bus (รถรับ-ส่ง)', icon: Bus, to: '/transport' },
       { name: 'Team Planner (แผนงานทีม)', icon: Calendar, to: '/planner' },
       { name: 'Document Center (ศูนย์เอกสาร)', icon: FolderOpen, to: '/documents' },
+      { name: 'AI Knowledge Center (เทรน AI)', icon: BookOpen, to: '/ai-knowledge-center' },
     ]
   },
   {
@@ -179,6 +180,7 @@ export const ISA95_MENU_DATA = [
       { name: 'Manpower (กำลังคน & พนักงาน)', icon: Users, to: '/manpower', roles: ['creator', 'admin', 'manager', 'supervisor'] },
       { name: 'Grading 4D & Skill Matrix', icon: Award, to: '/manpower/grading', roles: ['creator', 'admin', 'manager', 'supervisor'] },
       { name: 'MES Learning Hub (ศูนย์เรียนรู้)', icon: GraduationCap, to: '/learning' },
+      { name: 'AI Knowledge Center (เทรน AI)', icon: BookOpen, to: '/ai-knowledge-center' },
       { name: 'Team Planner (แผนงานทีม)', icon: Calendar, to: '/planner' },
       { name: 'My Profile (โปรไฟล์ & 4D)', icon: User, to: '/profile' },
       { name: 'Mood Insight Report', icon: Heart, to: '/mood-report' },
