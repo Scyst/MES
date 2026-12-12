@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { aiCopilotApi } from '../services/aiCopilotApi';
 import AiMarkdownContent from './AiMarkdownContent';
 import {
   Bot, Sparkles, Send, X, Trash2, Copy, Check, Calendar,
   Zap, FileText, RefreshCw, AlertCircle, ChevronDown, ChevronLeft, ChevronRight, MessageSquare,
-  ChevronUp, ArrowRight, AlertTriangle, Camera, Globe, Image as ImageIcon, ArrowDown
+  ChevronUp, ArrowRight, AlertTriangle, Camera, Globe, Image as ImageIcon, ArrowDown, BookOpen
 } from 'lucide-react';
 
 function getQuickActionsForPath(pathname) {
@@ -87,6 +87,7 @@ function getModuleName(pathname) {
 export default function GlobalAiAssistant() {
   const { user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Role restriction: Admin and Creator roles in initial phase
   const userRoleLower = (user?.role || '').toLowerCase();
@@ -471,6 +472,17 @@ export default function GlobalAiAssistant() {
             </div>
 
             <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  navigate('/ai-knowledge-center');
+                }}
+                className="p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+                title="AI Knowledge Center (อัปโหลด/อนุมัติเอกสารเทรน AI)"
+              >
+                <BookOpen size={16} />
+              </button>
               <button
                 type="button"
                 onClick={handleClearChat}

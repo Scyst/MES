@@ -6,7 +6,7 @@ import {
   ShieldAlert, Wrench, HeartPulse, ChevronRight,
   Settings, Users, DollarSign, FileText, Zap, Sun, Calendar, Rocket,
   Video, Cuboid, Star, FlaskConical, GraduationCap, Search, X, Filter, Network,
-  CheckCircle2, Award, CalendarDays, Layers
+  CheckCircle2, Award, CalendarDays, Layers, BookOpen
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { dailyLogApi } from '../../../shared/services/dailyLogApi';
@@ -129,7 +129,7 @@ const ISA95_DOMAINS = [
     textColor: 'text-red-600 dark:text-red-400',
     activeTabClass: 'bg-red-600 text-white',
     iconColorClass: 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300',
-    routes: ['/qms', '/accessories-inspection', '/audit-5s', '/documents'],
+    routes: ['/qms', '/accessories-inspection', '/audit-5s', '/documents', '/ai-knowledge-center'],
   },
   {
     key: 'pm',
@@ -357,6 +357,7 @@ export default function HomeDashboard() {
     { title: 'Material Request', desc: 'ระบบขอเบิกพัสดุ/อุปกรณ์', icon: ShoppingCart, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/requisition' },
     { title: 'Forklift Booking', desc: 'จองรถและติดตามสถานะโฟล์คลิฟท์', icon: Truck, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/forklift' },
     { title: 'Document Center', desc: 'คู่มือและเอกสารการทำงาน (WI/SOP/CAD)', icon: FolderOpen, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/documents' },
+    { title: 'AI Knowledge Center', desc: 'ส่งเอกสารเทรน AI & คิวอนุมัติ RAG (HITL)', icon: BookOpen, colorClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300', to: '/ai-knowledge-center' },
   ], []);
 
   const productionServices = useMemo(() => [
