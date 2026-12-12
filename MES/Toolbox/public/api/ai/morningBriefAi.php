@@ -52,7 +52,7 @@ function callGeminiWithFallback(array $payload, string $apiKey): array {
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST => true,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json; charset=utf-8', 'x-goog-api-key: ' . $apiKey],
-            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
+            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
             CURLOPT_TIMEOUT => 30,
             CURLOPT_CONNECTTIMEOUT => 8,
             CURLOPT_SSL_VERIFYPEER => true,
@@ -108,7 +108,7 @@ function callOllamaChat(array $messages, array $tools, bool $allowTools, array $
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST => true,
         CURLOPT_HTTPHEADER => ['Content-Type: application/json; charset=utf-8'],
-        CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
+        CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
         CURLOPT_TIMEOUT => 90,
         CURLOPT_CONNECTTIMEOUT => 8,
     ]);
@@ -556,6 +556,18 @@ try {
                 break;
             }
 
+            // Normalize tool_calls[].function.arguments so empty {} is never re-encoded as [] (causes Ollama HTTP 400)
+            if (is_array($assistantMsg['tool_calls'] ?? null)) {
+                foreach ($assistantMsg['tool_calls'] as $tcIdx => $tcItem) {
+                    $fnArgs = $tcItem['function']['arguments'] ?? [];
+                    if (is_string($fnArgs)) {
+                        $fnArgs = json_decode($fnArgs, true);
+                    }
+                    if (!is_array($fnArgs) || empty($fnArgs)) {
+                        $assistantMsg['tool_calls'][$tcIdx]['function']['arguments'] = new stdClass();
+                    }
+                }
+            }
             $ollamaMessages[] = $assistantMsg;
             foreach ($toolCalls as $tc) {
                 $fn = is_array($tc['function'] ?? null) ? $tc['function'] : [];
@@ -574,7 +586,7 @@ try {
                 $ollamaMessages[] = [
                     'role' => 'tool',
                     'tool_name' => $toolName,
-                    'content' => json_encode($toolOutput, JSON_UNESCAPED_UNICODE),
+                    'content' => json_encode($toolOutput, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
                 ];
             }
         }
