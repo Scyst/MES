@@ -17,23 +17,41 @@ async function loadPdfJs() {
   return pdfjsPromise;
 }
 
+const THAI_CHAR_RE = /[\u0E00-\u0E7F]/;
+
 /**
- * Reconstructs readable lines from PDF.js textContent items using Y-coordinate grouping.
+ * Normalizes common Thai PDF glyph artifacts (Nikhahit+Sara Aa -> Sara Am, stray spaces before combining marks).
+ */
+function normalizeThaiPdfText(text) {
+  return text
+    .replace(/\u0E4D\u0E32/g, '\u0E33') // ํ + า -> ำ
+    .replace(/\s+([\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])/g, '$1')
+    .replace(/([(\[])\s+/g, '$1')
+    .replace(/\s+([)\],.;:])/g, '$1');
+}
+
+/**
+ * Reconstructs readable lines from PDF.js textContent items using Y-coordinate grouping
+ * and horizontal glyph-gap detection so Thai syllables are not split by artificial spaces.
  */
 function textItemsToLines(items) {
   const rows = [];
   for (const item of items) {
     const str = typeof item.str === 'string' ? item.str : '';
-    if (!str.trim() && !item.hasEOL) continue;
+    if (!str && !item.hasEOL) continue;
     const x = Array.isArray(item.transform) ? item.transform[4] : 0;
     const y = Array.isArray(item.transform) ? item.transform[5] : 0;
+    const fontSize = Array.isArray(item.transform)
+      ? Math.max(6, Math.hypot(item.transform[0] || 0, item.transform[1] || 0) || item.height || 10)
+      : (item.height || 10);
+    const width = typeof item.width === 'number' && item.width >= 0 ? item.width : 0;
 
-    let row = rows.find((r) => Math.abs(r.y - y) <= 4.5);
+    let row = rows.find((r) => Math.abs(r.y - y) <= Math.max(4.0, fontSize * 0.4));
     if (!row) {
       row = { y, parts: [] };
       rows.push(row);
     }
-    row.parts.push({ x, str });
+    row.parts.push({ x, width, fontSize, str });
   }
 
   // Sort top-to-bottom (higher Y first in PDF coordinates), then left-to-right
@@ -41,12 +59,31 @@ function textItemsToLines(items) {
   const lines = [];
   for (const row of rows) {
     row.parts.sort((a, b) => a.x - b.x);
-    const line = row.parts
-      .map((p) => p.str)
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (line) lines.push(line);
+    let line = '';
+    let prev = null;
+    for (const part of row.parts) {
+      if (!part.str) continue;
+      if (prev) {
+        const gap = part.x - (prev.x + prev.width);
+        const prevEndsSpace = /\s$/.test(line);
+        const currStartsSpace = /^\s/.test(part.str);
+        const prevLastChar = line.slice(-1);
+        const currFirstChar = part.str[0];
+        const isThaiPair = THAI_CHAR_RE.test(prevLastChar) && THAI_CHAR_RE.test(currFirstChar);
+        const spaceThreshold = isThaiPair
+          ? Math.max(2.6, prev.fontSize * 0.28)
+          : Math.max(1.5, prev.fontSize * 0.18);
+
+        if (!prevEndsSpace && !currStartsSpace && gap > spaceThreshold) {
+          line += ' ';
+        }
+      }
+      line += part.str;
+      prev = part;
+    }
+
+    const cleaned = normalizeThaiPdfText(line.replace(/[ \t]+/g, ' ').trim());
+    if (cleaned) lines.push(cleaned);
   }
   return lines.join('\n');
 }
