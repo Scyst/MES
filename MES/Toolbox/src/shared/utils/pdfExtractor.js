@@ -19,11 +19,43 @@ async function loadPdfJs() {
 
 const THAI_CHAR_RE = /[\u0E00-\u0E7F]/;
 
+// Map Windows/Adobe Thai Private Use Area (PUA) shifted glyphs back to standard Unicode
+const THAI_PUA_MAP = {
+  '\uF700': '\u0E10', // ฐ (descless)
+  '\uF701': '\u0E34', // ิ
+  '\uF702': '\u0E35', // ี
+  '\uF703': '\u0E36', // ึ
+  '\uF704': '\u0E37', // ื
+  '\uF705': '\u0E48', // ่
+  '\uF706': '\u0E49', // ้
+  '\uF707': '\u0E4A', // ๊
+  '\uF708': '\u0E4B', // ๋
+  '\uF709': '\u0E4C', // ์
+  '\uF70A': '\u0E48', // ่
+  '\uF70B': '\u0E49', // ้
+  '\uF70C': '\u0E4A', // ๊
+  '\uF70D': '\u0E4B', // ๋
+  '\uF70E': '\u0E4C', // ์
+  '\uF70F': '\u0E0D', // ญ (descless)
+  '\uF710': '\u0E31', // ั
+  '\uF711': '\u0E4D', // ํ
+  '\uF712': '\u0E47', // ็
+  '\uF713': '\u0E48', // ่
+  '\uF714': '\u0E49', // ้
+  '\uF715': '\u0E4A', // ๊
+  '\uF716': '\u0E4B', // ๋
+  '\uF717': '\u0E4C', // ์
+  '\uF718': '\u0E38', // ุ
+  '\uF719': '\u0E39', // ู
+  '\uF71A': '\u0E3A', // ฺ
+};
+
 /**
- * Normalizes common Thai PDF glyph artifacts (Nikhahit+Sara Aa -> Sara Am, stray spaces before combining marks).
+ * Normalizes common Thai PDF glyph artifacts (PUA shifted glyphs, Nikhahit+Sara Aa -> Sara Am, stray spaces).
  */
 function normalizeThaiPdfText(text) {
   return text
+    .replace(/[\uF700-\uF71A]/g, (ch) => THAI_PUA_MAP[ch] || '')
     .replace(/\u0E4D\u0E32/g, '\u0E33') // ํ + า -> ำ
     .replace(/\s+([\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])/g, '$1')
     .replace(/([(\[])\s+/g, '$1')

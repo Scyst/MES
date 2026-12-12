@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   BookOpen, Upload, ShieldAlert, CheckCircle2, XCircle, Clock,
-  Search, RefreshCw, Eye, FileText, Sparkles, Ban, Layers, AlertTriangle, X
+  Search, RefreshCw, Eye, FileText, Sparkles, Ban, Layers, AlertTriangle, X,
+  Wand2, Save, Trash2
 } from 'lucide-react';
 import { aiKnowledgeApi } from '../../../shared/services/aiKnowledgeApi';
 import AiMarkdownContent from '../../../shared/components/AiMarkdownContent';
@@ -92,6 +93,8 @@ export default function KnowledgeCenterPage() {
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewExtracting, setReviewExtracting] = useState(false);
   const [reviewExtractStatus, setReviewExtractStatus] = useState('');
+  const [aiCleaning, setAiCleaning] = useState(false);
+  const [aiCleanStatus, setAiCleanStatus] = useState('');
   const [reviewTab, setReviewTab] = useState('edit'); // 'edit' | 'preview'
   const [editTitle, setEditTitle] = useState('');
   const [editCategory, setEditCategory] = useState('GENERAL');
@@ -160,6 +163,7 @@ export default function KnowledgeCenterPage() {
         setReviewNote(d.review_note || '');
         setSupersedeDocId('');
         setReviewExtractStatus('');
+        setAiCleanStatus('');
         setReviewTab(isReviewer && d.status === 'PENDING_REVIEW' ? 'edit' : 'preview');
       } else {
         setErrorMsg(res?.message || 'ไม่พบรายละเอียดเอกสาร');
@@ -231,6 +235,109 @@ export default function KnowledgeCenterPage() {
       setReviewExtractStatus('');
     } finally {
       setReviewExtracting(false);
+    }
+  };
+
+  const estimatedChunks = useMemo(() => {
+    const len = editMarkdown.trim().length;
+    if (len < 20) return 0;
+    return Math.max(1, Math.ceil(len / 950));
+  }, [editMarkdown]);
+
+  const handleAiCleanup = async () => {
+    const src = editMarkdown.trim();
+    if (src.length < 20) {
+      setErrorMsg('กรุณาดึงข้อความหรือวางเนื้อหาอย่างน้อย 20 ตัวอักษรก่อนให้ AI ปรับปรุง');
+      return;
+    }
+    setAiCleaning(true);
+    setErrorMsg('');
+
+    // Split by "## หน้า " if present, otherwise split into ~3500-char paragraph chunks
+    let parts = src.split(/(?=^##\s+หน้า\s+\d+)/m).map((p) => p.trim()).filter(Boolean);
+    if (parts.length <= 1 && src.length > 3500) {
+      parts = [];
+      const paragraphs = src.split(/\n{2,}/);
+      let buf = '';
+      for (const para of paragraphs) {
+        if (buf.length + para.length + 2 > 3500 && buf) {
+          parts.push(buf.trim());
+          buf = para;
+        } else {
+          buf = buf ? `${buf}\n\n${para}` : para;
+        }
+      }
+      if (buf.trim()) parts.push(buf.trim());
+    }
+
+    try {
+      const cleanedParts = [];
+      for (let i = 0; i < parts.length; i++) {
+        setAiCleanStatus(`กำลังให้ Local LLM ซ่อมวรรณยุกต์และจัดตาราง ส่วนที่ ${i + 1}/${parts.length}...`);
+        const res = await aiKnowledgeApi.aiCleanup(parts[i]);
+        if (!res?.success || !res?.data?.cleaned_markdown) {
+          throw new Error(res?.message || `ปรับปรุงส่วนที่ ${i + 1} ไม่สำเร็จ`);
+        }
+        cleanedParts.push(res.data.cleaned_markdown.trim());
+      }
+      setEditMarkdown(cleanedParts.join('\n\n'));
+      setAiCleanStatus(`ปรับปรุงภาษาไทยและจัดตาราง Markdown สำเร็จครบทั้ง ${parts.length} ส่วน (กรุณาตรวจสอบความถูกต้องก่อนอนุมัติ)`);
+    } catch (err) {
+      setErrorMsg(err?.response?.data?.message || err?.message || 'เกิดข้อผิดพลาดระหว่างให้ AI ปรับปรุงข้อความ');
+      setAiCleanStatus('');
+    } finally {
+      setAiCleaning(false);
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    if (!reviewDoc) return;
+    setActionBusy(true);
+    setErrorMsg('');
+    try {
+      const res = await aiKnowledgeApi.saveDraft({
+        doc_id: reviewDoc.doc_id,
+        title: editTitle.trim(),
+        category: editCategory,
+        revision: editRevision.trim() || 'Rev.1',
+        access_scope: editScope,
+        extracted_markdown: editMarkdown,
+        review_note: reviewNote.trim(),
+      });
+      if (res?.success) {
+        setReviewDoc((prev) => (prev ? { ...prev, dlp_warnings: res.data?.dlp_warnings || [] } : prev));
+        showToast(res.message || 'บันทึกฉบับร่างเรียบร้อยแล้ว');
+        fetchList();
+      } else {
+        setErrorMsg(res?.message || 'บันทึกฉบับร่างไม่สำเร็จ');
+      }
+    } catch (err) {
+      setErrorMsg(err?.response?.data?.message || 'เกิดข้อผิดพลาดระหว่างบันทึกฉบับร่าง');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleDeleteDoc = async () => {
+    if (!reviewDoc) return;
+    if (!window.confirm(`กรุณายืนยันการลบเอกสาร #${reviewDoc.doc_id} "${reviewDoc.title}" ออกจากระบบอย่างถาวร`)) {
+      return;
+    }
+    setActionBusy(true);
+    setErrorMsg('');
+    try {
+      const res = await aiKnowledgeApi.deleteDoc(reviewDoc.doc_id);
+      if (res?.success) {
+        setReviewDoc(null);
+        showToast(res.message || 'ลบเอกสารเรียบร้อยแล้ว');
+        fetchList();
+      } else {
+        setErrorMsg(res?.message || 'ลบเอกสารไม่สำเร็จ');
+      }
+    } catch (err) {
+      setErrorMsg(err?.response?.data?.message || 'เกิดข้อผิดพลาดระหว่างลบเอกสาร');
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -825,7 +932,7 @@ export default function KnowledgeCenterPage() {
                       onClick={() => setReviewTab('edit')}
                       className={`px-3 py-1.5 ${reviewTab === 'edit' ? 'bg-indigo-600 text-white' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}
                     >
-                      แก้ไขข้อความ Markdown ({editMarkdown.length.toLocaleString()} ตัวอักษร)
+                      แก้ไขข้อความ Markdown ({editMarkdown.length.toLocaleString()} ตัวอักษร • ~{estimatedChunks} chunks)
                     </button>
                     <button
                       type="button"
@@ -835,21 +942,40 @@ export default function KnowledgeCenterPage() {
                       ตัวอย่างการแสดงผล (Preview)
                     </button>
                   </div>
-                  {isReviewer && String(reviewDoc.file_ext || '').toLowerCase() === 'pdf' && (
-                    <button
-                      type="button"
-                      disabled={reviewExtracting || actionBusy}
-                      onClick={handleReExtractPdfInReview}
-                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800 inline-flex items-center gap-1.5 disabled:opacity-50"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      {reviewExtracting ? 'กำลังดึงข้อความจาก PDF...' : 'ดึงข้อความจาก PDF อัตโนมัติ (PDF.js)'}
-                    </button>
+                  {isReviewer && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {String(reviewDoc.file_ext || '').toLowerCase() === 'pdf' && (
+                        <button
+                          type="button"
+                          disabled={reviewExtracting || aiCleaning || actionBusy}
+                          onClick={handleReExtractPdfInReview}
+                          className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800 inline-flex items-center gap-1.5 disabled:opacity-50"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          {reviewExtracting ? 'กำลังดึง PDF...' : 'ดึงข้อความ PDF'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={aiCleaning || reviewExtracting || actionBusy || editMarkdown.trim().length < 20}
+                        onClick={handleAiCleanup}
+                        className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800 inline-flex items-center gap-1.5 disabled:opacity-50"
+                        title="ใช้ Local LLM ซ่อมวรรณยุกต์ภาษาไทยที่หายจาก PDF และจัดโครงสร้างตาราง Markdown อัตโนมัติ"
+                      >
+                        <Wand2 className="w-3.5 h-3.5" />
+                        {aiCleaning ? 'AI กำลังซ่อมข้อความ...' : 'ให้ AI ซ่อมวรรณยุกต์ & จัดตาราง'}
+                      </button>
+                    </div>
                   )}
                 </div>
                 {reviewExtractStatus && (
                   <p className={`mb-1.5 text-xs font-medium ${reviewExtracting ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
                     {reviewExtracting ? '⏳ ' : '✓ '}{reviewExtractStatus}
+                  </p>
+                )}
+                {aiCleanStatus && (
+                  <p className={`mb-1.5 text-xs font-medium ${aiCleaning ? 'text-violet-600 dark:text-violet-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
+                    {aiCleaning ? '✨ ' : '✓ '}{aiCleanStatus}
                   </p>
                 )}
 
@@ -916,10 +1042,30 @@ export default function KnowledgeCenterPage() {
 
               {isReviewer && (
                 <div className="flex flex-wrap items-center gap-2">
+                  {reviewDoc.status !== 'APPROVED' && (
+                    <button
+                      type="button"
+                      disabled={actionBusy || aiCleaning}
+                      onClick={handleDeleteDoc}
+                      className="min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 dark:border-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      ลบออกจากคิว
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={actionBusy || aiCleaning}
+                    onClick={handleSaveDraft}
+                    className="min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded-lg border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-slate-800 dark:text-indigo-300 inline-flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    บันทึกฉบับร่าง
+                  </button>
                   {reviewDoc.status === 'APPROVED' && (
                     <button
                       type="button"
-                      disabled={actionBusy}
+                      disabled={actionBusy || aiCleaning}
                       onClick={handleDeactivate}
                       className="min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-900/30 disabled:opacity-50"
                     >
@@ -929,7 +1075,7 @@ export default function KnowledgeCenterPage() {
                   {reviewDoc.status !== 'REJECTED' && (
                     <button
                       type="button"
-                      disabled={actionBusy}
+                      disabled={actionBusy || aiCleaning}
                       onClick={handleReject}
                       className="min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-50"
                     >
@@ -938,7 +1084,7 @@ export default function KnowledgeCenterPage() {
                   )}
                   <button
                     type="button"
-                    disabled={actionBusy}
+                    disabled={actionBusy || aiCleaning}
                     onClick={handleApproveAndIndex}
                     className="min-h-[40px] px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm inline-flex items-center gap-1.5 disabled:opacity-50"
                   >

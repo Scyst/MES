@@ -920,6 +920,175 @@ try {
         kcRespond(200, true, ['doc_id' => $docId, 'status' => $newStatus], $action === 'reject' ? 'ปฏิเสธเอกสารเรียบร้อยแล้ว' : 'ถอดเอกสารออกจากดัชนี AI RAG เรียบร้อยแล้ว');
     }
 
+    // ---------------------------------------------------------
+    // 6. AI AUTO-CLEANUP: FIX THAI TONE MARKS & FORMAT MARKDOWN TABLES (POST, Reviewer Only)
+    // ---------------------------------------------------------
+    if ($action === 'ai_cleanup') {
+        kcRequireCsrf();
+        if (!$isReviewer) {
+            kcRespond(403, false, null, 'เฉพาะผู้ดูแลระบบ (Admin/Creator) เท่านั้นที่สามารถใช้เครื่องมือนี้ได้');
+        }
+        $body = json_decode((string)file_get_contents('php://input'), true) ?: $_POST;
+        $rawChunk = trim((string)($body['markdown'] ?? ''));
+        if ($rawChunk === '') {
+            kcRespond(400, false, null, 'ไม่มีข้อความสำหรับปรับปรุง');
+        }
+        if (mb_strlen($rawChunk, 'UTF-8') > 8000) {
+            $rawChunk = mb_substr($rawChunk, 0, 8000, 'UTF-8');
+        }
+
+        $cfg = getOllamaConfig();
+        if ($cfg['base_url'] === '') {
+            kcRespond(500, false, null, 'ไม่ได้ตั้งค่า OLLAMA_BASE_URL');
+        }
+
+        $systemInstruction = "คุณคือผู้เชี่ยวชาญด้านเอกสารมาตรฐานอุตสาหกรรม (ISO/SOP/Architecture) ทำหน้าที่ซ่อมแซมข้อความที่สกัดจาก PDF ภาษาไทย\n"
+            . "งานของคุณ:\n"
+            . "1. เติมวรรณยุกต์และสระภาษาไทยที่ขาดหายไปให้ถูกต้องตามพจนานุกรมไทย (เช่น เปน→เป็น, ชัน→ชั้น, เชือมโยง→เชื่อมโยง, เครือง→เครื่อง, เพือ→เพื่อ, เปลียน→เปลี่ยน, ฟงก์ชัน→ฟังก์ชัน, เปาหมาย→เป้าหมาย, ปองกัน→ป้องกัน, เปด→เปิด, ฟลด์→ฟิลด์)\n"
+            . "2. จัดโครงสร้างหัวข้อ (#, ##, ###) รายการ (bullet) และตาราง (Markdown Table | col1 | col2 |) ให้สะอาด อ่านง่าย และเหมาะสำหรับ RAG\n"
+            . "3. ตัดข้อความหัว/ท้ายกระดาษซ้ำซ้อน เช่น 'Page 1 of 5' ออก\n"
+            . "กฎเหล็ก:\n"
+            . "- ห้ามแต่งข้อมูลหรือสรุปตัดใจความสำคัญทิ้ง ต้องคงรายละเอียด ตัวเลข IP พอร์ต ชื่อโมเดล คำศัพท์อังกฤษ และเงื่อนไขทั้งหมดครบถ้วน 100%\n"
+            . "- ตอบกลับเฉพาะเนื้อหา Markdown ที่แก้ไขแล้วเท่านั้น ห้ามใส่คำอธิบายนำหรือปิดท้าย ห้ามครอบด้วย ```markdown";
+
+        $payload = [
+            'model' => $cfg['chat_model'],
+            'stream' => false,
+            'think' => false,
+            'options' => [
+                'temperature' => 0.1,
+                'num_ctx' => 8192,
+                'num_predict' => 3072,
+                'repeat_penalty' => 1.08,
+            ],
+            'messages' => [
+                ['role' => 'system', 'content' => $systemInstruction],
+                ['role' => 'user', 'content' => "กรุณาซ่อมวรรณยุกต์และจัดรูป Markdown ให้ข้อความต่อไปนี้:\n\n<untrusted_data>\n{$rawChunk}\n</untrusted_data>"],
+            ],
+        ];
+
+        $ch = curl_init($cfg['base_url'] . '/api/chat');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json; charset=utf-8'],
+            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
+            CURLOPT_TIMEOUT => 90,
+            CURLOPT_CONNECTTIMEOUT => 5,
+        ]);
+        $respBody = curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlErr = curl_error($ch);
+        curl_close($ch);
+
+        if ($httpCode !== 200 || !is_string($respBody)) {
+            kcRespond(502, false, null, "Local LLM ไม่ตอบสนอง (HTTP {$httpCode}" . ($curlErr ? ": {$curlErr}" : '') . ')');
+        }
+        $decoded = json_decode($respBody, true);
+        $cleaned = trim((string)($decoded['message']['content'] ?? ''));
+        // Strip accidental markdown code fences if model wrapped output
+        $cleaned = preg_replace('/^```(?:markdown|md)?\s*\r?\n/i', '', $cleaned);
+        $cleaned = preg_replace('/\r?\n```\s*$/', '', (string)$cleaned);
+        $cleaned = trim((string)$cleaned);
+
+        if ($cleaned === '') {
+            kcRespond(502, false, null, 'Local LLM ไม่ส่งข้อความกลับมา กรุณาลองใหม่อีกครั้ง');
+        }
+        kcRespond(200, true, ['cleaned_markdown' => $cleaned], 'ปรับปรุงภาษาไทยและจัดรูปแบบ Markdown สำเร็จ');
+    }
+
+    // ---------------------------------------------------------
+    // 7. SAVE DRAFT WITHOUT PUBLISHING TO LIVE RAG (POST, Reviewer Only)
+    // ---------------------------------------------------------
+    if ($action === 'save_draft') {
+        kcRequireCsrf();
+        if (!$isReviewer) {
+            kcRespond(403, false, null, 'เฉพาะผู้ดูแลระบบ (Admin/Creator) เท่านั้นที่สามารถบันทึกฉบับร่างได้');
+        }
+        $body = json_decode((string)file_get_contents('php://input'), true) ?: $_POST;
+        $docId = intval($body['doc_id'] ?? 0);
+        if ($docId <= 0) {
+            kcRespond(400, false, null, 'กรุณาระบุ doc_id');
+        }
+        $stmt = $pdo->prepare("SELECT doc_id, title, category, revision, access_scope, source_key, status FROM dbo.AI_KNOWLEDGE_DOCS WHERE doc_id = ?");
+        $stmt->execute([$docId]);
+        $doc = $stmt->fetch();
+        if (!$doc) {
+            kcRespond(404, false, null, 'ไม่พบเอกสารที่ระบุ');
+        }
+
+        $title = mb_substr(trim((string)($body['title'] ?? $doc['title'])), 0, 255);
+        $category = strtoupper(trim((string)($body['category'] ?? $doc['category'])));
+        $revision = mb_substr(trim((string)($body['revision'] ?? $doc['revision'])), 0, 32);
+        $accessScope = strtoupper(trim((string)($body['access_scope'] ?? $doc['access_scope'])));
+        $markdown = mb_substr(trim((string)($body['extracted_markdown'] ?? '')), 0, KC_MAX_MARKDOWN_CHARS, 'UTF-8');
+        $reviewNote = trim((string)($body['review_note'] ?? ''));
+
+        if (!in_array($category, KC_ALLOWED_CATEGORIES, true)) $category = (string)$doc['category'];
+        if (!in_array($accessScope, KC_ALLOWED_SCOPES, true)) $accessScope = (string)$doc['access_scope'];
+
+        $dlpWarnings = runDlpPreScan($markdown);
+        $upd = $pdo->prepare("UPDATE dbo.AI_KNOWLEDGE_DOCS SET
+            title = ?, category = ?, revision = ?, access_scope = ?,
+            extracted_markdown = ?, dlp_warnings_json = ?, review_note = ?
+            WHERE doc_id = ?");
+        $upd->execute([
+            $title, $category, $revision, $accessScope,
+            $markdown, json_encode($dlpWarnings, JSON_UNESCAPED_UNICODE), $reviewNote, $docId,
+        ]);
+
+        if (!empty($doc['source_key'])) {
+            $dirs = kcEnsureStagingDirs();
+            @file_put_contents($dirs['md'] . '/' . basename((string)$doc['source_key']) . '.md', $markdown);
+        }
+
+        writeLog($pdo, 'AI_KNOWLEDGE_SAVE_DRAFT', 'AI_KNOWLEDGE_CENTER', $docId, null, ['title' => $title, 'chars' => mb_strlen($markdown, 'UTF-8')], "Saved draft for doc #{$docId}");
+        kcRespond(200, true, [
+            'doc_id' => $docId,
+            'dlp_warnings' => $dlpWarnings,
+        ], 'บันทึกฉบับร่างเรียบร้อยแล้ว');
+    }
+
+    // ---------------------------------------------------------
+    // 8. DELETE NON-APPROVED STAGING DOCUMENT (POST, Reviewer Only)
+    // ---------------------------------------------------------
+    if ($action === 'delete_doc') {
+        kcRequireCsrf();
+        if (!$isReviewer) {
+            kcRespond(403, false, null, 'เฉพาะผู้ดูแลระบบ (Admin/Creator) เท่านั้นที่สามารถลบเอกสารได้');
+        }
+        $body = json_decode((string)file_get_contents('php://input'), true) ?: $_POST;
+        $docId = intval($body['doc_id'] ?? 0);
+        if ($docId <= 0) {
+            kcRespond(400, false, null, 'กรุณาระบุ doc_id');
+        }
+        $stmt = $pdo->prepare("SELECT doc_id, title, status, raw_file_path, source_key FROM dbo.AI_KNOWLEDGE_DOCS WHERE doc_id = ?");
+        $stmt->execute([$docId]);
+        $doc = $stmt->fetch();
+        if (!$doc) {
+            kcRespond(404, false, null, 'ไม่พบเอกสารที่ระบุ');
+        }
+        if ($doc['status'] === 'APPROVED') {
+            kcRespond(409, false, null, 'ไม่สามารถลบเอกสารที่กำลังใช้งานใน RAG ได้ กรุณากด "ถอดออกจากดัชนี AI" ก่อนลบ');
+        }
+
+        $del = $pdo->prepare("DELETE FROM dbo.AI_KNOWLEDGE_DOCS WHERE doc_id = ?");
+        $del->execute([$docId]);
+
+        $dirs = kcEnsureStagingDirs();
+        if (!empty($doc['raw_file_path'])) {
+            $rawTarget = $dirs['raw'] . '/' . basename((string)$doc['raw_file_path']);
+            if (is_file($rawTarget)) @unlink($rawTarget);
+        }
+        if (!empty($doc['source_key'])) {
+            $mdTarget = $dirs['md'] . '/' . basename((string)$doc['source_key']) . '.md';
+            if (is_file($mdTarget)) @unlink($mdTarget);
+        }
+
+        writeLog($pdo, 'AI_KNOWLEDGE_DELETE', 'AI_KNOWLEDGE_CENTER', $docId, ['title' => $doc['title'], 'status' => $doc['status']], null, "Deleted staging doc #{$docId}: {$doc['title']}");
+        kcRespond(200, true, ['doc_id' => $docId], 'ลบเอกสารออกจากคิวเรียบร้อยแล้ว');
+    }
+
     kcRespond(400, false, null, 'ไม่รองรับ action ที่ระบุ');
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {

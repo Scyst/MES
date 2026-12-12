@@ -77,4 +77,29 @@ export const aiKnowledgeApi = {
     });
     return res.data;
   },
+
+  aiCleanup: async (markdown) => {
+    const res = await axios.post(`${API_URL()}?action=ai_cleanup`, { markdown }, {
+      headers: { 'Content-Type': 'application/json' },
+      withCredentials: true,
+      timeout: 95000,
+    });
+    return res.data;
+  },
+
+  saveDraft: async (payload) => {
+    const res = await axios.post(`${API_URL()}?action=save_draft`, payload, {
+      headers: { 'Content-Type': 'application/json' },
+      withCredentials: true,
+    });
+    return res.data;
+  },
+
+  deleteDoc: async (doc_id) => {
+    const res = await axios.post(`${API_URL()}?action=delete_doc`, { doc_id }, {
+      headers: { 'Content-Type': 'application/json' },
+      withCredentials: true,
+    });
+    return res.data;
+  },
 };
