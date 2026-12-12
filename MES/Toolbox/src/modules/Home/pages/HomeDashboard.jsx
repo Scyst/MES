@@ -129,7 +129,7 @@ const ISA95_DOMAINS = [
     textColor: 'text-red-600 dark:text-red-400',
     activeTabClass: 'bg-red-600 text-white',
     iconColorClass: 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300',
-    routes: ['/qms', '/accessories-inspection', '/audit-5s', '/documents', '/ai-knowledge-center'],
+    routes: ['/qms', '/accessories-inspection', '/audit-5s', '/documents'],
   },
   {
     key: 'pm',
@@ -193,7 +193,7 @@ const ISA95_DOMAINS = [
     textColor: 'text-purple-600 dark:text-purple-400',
     activeTabClass: 'bg-purple-600 text-white',
     iconColorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300',
-    routes: ['/system-settings', '/system-settings?tab=holidays', '/admin/users', '/blueprint'],
+    routes: ['/system-settings', '/system-settings?tab=holidays', '/admin/users', '/blueprint', '/ai-knowledge-center'],
   },
 ];
 
@@ -357,7 +357,6 @@ export default function HomeDashboard() {
     { title: 'Material Request', desc: 'ระบบขอเบิกพัสดุ/อุปกรณ์', icon: ShoppingCart, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/requisition' },
     { title: 'Forklift Booking', desc: 'จองรถและติดตามสถานะโฟล์คลิฟท์', icon: Truck, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/forklift' },
     { title: 'Document Center', desc: 'คู่มือและเอกสารการทำงาน (WI/SOP/CAD)', icon: FolderOpen, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/documents' },
-    { title: 'AI Knowledge Center', desc: 'ส่งเอกสารเทรน AI & คิวอนุมัติ RAG (HITL)', icon: BookOpen, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/ai-knowledge-center' },
   ], []);
 
   const productionServices = useMemo(() => [
@@ -428,6 +427,7 @@ export default function HomeDashboard() {
     { title: 'Holiday Calendar', desc: 'ปฏิทินวันหยุดและตัวคูณค่าแรง OT', icon: CalendarDays, colorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', to: '/system-settings?tab=holidays', roles: ['admin', 'creator'] },
     { title: 'User Manager', desc: 'จัดการผู้ใช้งานและสิทธิ์ (PBAC Matrix)', icon: Users, colorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', to: '/admin/users', roles: ['admin', 'creator'] },
     { title: 'System Blueprint', desc: 'พิมพ์เขียวสถาปัตยกรรมและผังระบบโรงงาน', icon: Network, colorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', to: '/blueprint', roles: ['admin', 'creator', 'manager', 'supervisor', 'executive'] },
+    { title: 'AI Knowledge Center', desc: 'ส่งเอกสารเทรน AI & คิวอนุมัติ RAG (HITL)', icon: BookOpen, colorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', to: '/ai-knowledge-center', roles: ['admin', 'creator', 'manager', 'supervisor'] },
   ], []);
 
   const sandboxServices = useMemo(() => [

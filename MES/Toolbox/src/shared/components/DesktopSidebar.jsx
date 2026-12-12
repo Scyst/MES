@@ -28,7 +28,6 @@ export const MENU_DATA = [
       { name: 'Shuttle Bus (รถรับ-ส่ง)', icon: Bus, to: '/transport' },
       { name: 'Team Planner (แผนงานทีม)', icon: Calendar, to: '/planner' },
       { name: 'Document Center (ศูนย์เอกสาร)', icon: FolderOpen, to: '/documents' },
-      { name: 'AI Knowledge Center (เทรน AI)', icon: BookOpen, to: '/ai-knowledge-center' },
     ]
   },
   {
@@ -96,6 +95,7 @@ export const MENU_DATA = [
       { name: 'Holiday Calendar (ปฏิทินวันหยุด & OT)', icon: CalendarDays, to: '/system-settings?tab=holidays' },
       { name: 'User Manager', icon: Users, to: '/admin/users' },
       { name: 'System Blueprint (ผังระบบ)', icon: Network, to: '/blueprint' },
+      { name: 'AI Knowledge Center (เทรน AI)', icon: BookOpen, to: '/ai-knowledge-center' },
     ]
   }
 ];
@@ -149,7 +149,6 @@ export const ISA95_MENU_DATA = [
       { name: 'QM Hold Release (321/551)', icon: ShieldCheck, to: '/qms?tab=qm_hold' },
       { name: 'Accessories Inspection', icon: Camera, to: '/accessories-inspection' },
       { name: 'Document Center (ISO Docs)', icon: FolderOpen, to: '/documents' },
-      { name: 'AI Knowledge Center (เทรน AI)', icon: BookOpen, to: '/ai-knowledge-center' },
       { name: 'ตรวจประเมิน 5ส (5S Audit)', icon: CheckCircle2, to: '/audit-5s', checkAccess: (u, ctx) => ctx?.is5sEligible },
     ]
   },
@@ -204,6 +203,7 @@ export const ISA95_MENU_DATA = [
       { name: 'Holiday Calendar (ปฏิทินวันหยุด & OT)', icon: CalendarDays, to: '/system-settings?tab=holidays' },
       { name: 'User Manager', icon: Users, to: '/admin/users' },
       { name: 'System Blueprint (ผังระบบ)', icon: Network, to: '/blueprint' },
+      { name: 'AI Knowledge Center (เทรน AI)', icon: BookOpen, to: '/ai-knowledge-center' },
     ]
   }
 ];
