@@ -674,7 +674,7 @@ try {
         ]);
         $newDocId = (int)($stmt->fetchColumn() ?: 0);
 
-        writeLog($pdo, 'AI_KNOWLEDGE_UPLOAD', "Uploaded doc #{$newDocId}: {$title} ({$revision}) [DLP warnings: " . count($dlpWarnings) . "]");
+        writeLog($pdo, 'AI_KNOWLEDGE_UPLOAD', 'AI_KNOWLEDGE_CENTER', $newDocId, null, ['title' => $title, 'revision' => $revision, 'dlp_warnings' => count($dlpWarnings)], "Uploaded doc #{$newDocId}: {$title} ({$revision})");
 
         kcRespond(200, true, [
             'doc_id' => $newDocId,
@@ -800,7 +800,7 @@ try {
         $dirs = kcEnsureStagingDirs();
         @file_put_contents($dirs['md'] . '/' . $sourceKey . '.md', $markdown);
 
-        writeLog($pdo, 'AI_KNOWLEDGE_APPROVE', "Approved & indexed doc #{$docId}: {$title} ({$revision}) -> " . count($indexedChunks) . " chunks (Total live RAG: {$indexRes['total_chunks']})");
+        writeLog($pdo, 'AI_KNOWLEDGE_APPROVE', 'AI_KNOWLEDGE_CENTER', $docId, null, ['title' => $title, 'revision' => $revision, 'chunks' => count($indexedChunks), 'total_rag' => $indexRes['total_chunks']], "Approved & indexed doc #{$docId}: {$title} ({$revision})");
 
         kcRespond(200, true, [
             'doc_id' => $docId,
@@ -847,7 +847,7 @@ try {
         $upd = $pdo->prepare("UPDATE dbo.AI_KNOWLEDGE_DOCS SET status = ?, chunk_count = 0, reviewer_user_id = ?, reviewer_name = ?, review_note = ?, reviewed_at = SYSDATETIME() WHERE doc_id = ?");
         $upd->execute([$newStatus, $currentUserId, $currentUserName, $reviewNote !== '' ? $reviewNote : 'ถอดออกจากคลังความรู้ RAG', $docId]);
 
-        writeLog($pdo, 'AI_KNOWLEDGE_' . strtoupper($action), "{$newStatus} doc #{$docId}: {$doc['title']} (Note: {$reviewNote})");
+        writeLog($pdo, 'AI_KNOWLEDGE_' . strtoupper($action), 'AI_KNOWLEDGE_CENTER', $docId, null, ['status' => $newStatus, 'note' => $reviewNote], "{$newStatus} doc #{$docId}: {$doc['title']}");
         kcRespond(200, true, ['doc_id' => $docId, 'status' => $newStatus], $action === 'reject' ? 'ปฏิเสธเอกสารเรียบร้อยแล้ว' : 'ถอดเอกสารออกจากดัชนี AI RAG เรียบร้อยแล้ว');
     }
 

@@ -109,8 +109,8 @@ function callOllamaChat(array $messages, array $tools, bool $allowTools, array $
         CURLOPT_POST => true,
         CURLOPT_HTTPHEADER => ['Content-Type: application/json; charset=utf-8'],
         CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
-        CURLOPT_TIMEOUT => 45,
-        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 90,
+        CURLOPT_CONNECTTIMEOUT => 8,
     ]);
     $body = curl_exec($handle);
     $httpCode = (int)curl_getinfo($handle, CURLINFO_HTTP_CODE);
@@ -635,16 +635,26 @@ try {
 
     if ($replyText === null || $replyText === '') {
         $rateLimited = $failure !== null && $failure['rateLimited'];
-        if ($failure !== null) {
-            error_log('[MORNING_BRIEF_AI] ' . ($failure['lastError'] ?? 'unknown'));
-        }
+        $errDetail = $failure !== null
+            ? (string)($failure['lastError'] ?? 'unknown')
+            : 'empty_reply_from_model (rounds=' . ($round ?? 0) . ', tools=' . implode(',', $toolsUsed) . ')';
+        error_log('[MORNING_BRIEF_AI] ' . $errDetail);
+        writeErrorLog($pdo ?? null, 'MORNING_BRIEF_AI_502', $errDetail, [
+            'provider' => $usedProvider,
+            'model' => $usedModel ?? ($ollamaCfg['chat_model'] ?? ''),
+            'base_url' => $ollamaCfg['base_url'] ?? '',
+            'intent' => $intentProfile['intent'] ?? '',
+            'tools_used' => $toolsUsed,
+            'prompt' => mb_substr($userQuestion ?? '', 0, 200),
+        ]);
         respondJson(
             $rateLimited ? 429 : 502,
             false,
             null,
             $rateLimited
                 ? 'ขณะนี้มีการเรียกใช้งาน AI ถี่เกินโควตาทดลองใช้ฟรี (จำกัด 15 ครั้ง/นาที) กรุณารอประมาณ 15-20 วินาทีแล้วลองใหม่อีกครั้ง'
-                : 'AI ไม่สามารถประมวลผลคำถามนี้ได้ในขณะนี้ กรุณาลองใหม่หรือปรับคำถามให้เจาะจงขึ้น'
+                : 'AI ไม่สามารถประมวลผลคำถามนี้ได้ในขณะนี้ กรุณาลองใหม่หรือปรับคำถามให้เจาะจงขึ้น',
+            hasRole(['creator']) ? ['debug_error' => mb_substr($errDetail, 0, 300)] : []
         );
     }
 
