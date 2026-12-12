@@ -155,7 +155,7 @@ function classifyPromptIntent(string $question, bool $hasImage, bool $allowWebSe
         ];
     }
 
-    $isProd = (bool)preg_match('/ผลิต|ยอดขาย|รายได้|กำไร|ebitda|margin|มาร์จิ้น|oee|ของเสีย|scrap|hold|พนักงาน|กำลังพล|กะเช้า|กะดึก|ot|ค่าแรง|พลังงาน|เป้า|135-100|run\s*rate|วันนี้|เมื่อวาน|เดือนนี้|เดือนก่อน|เดือนที่แล้ว|สัปดาห์|วันผลิต|สรุป|รายงาน|รายโมเดล|ไลน์|team\s*[12]/iu', $question);
+    $isProd = (bool)preg_match('/ผลิต|ยอดขาย|รายได้|กำไร|ebitda|margin|มาร์จิ้น|oee|ของเสีย|scrap|hold|พนักงาน|กำลังพล|กะเช้า|กะดึก|ot|ค่าแรง|พลังงาน|เป้า|135-100|run\s*rate|วันนี้|เมื่อวาน|เดือนนี้|เดือนก่อน|เดือนที่แล้ว|สัปดาห์|วันผลิต|สรุป|รายงาน|รายโมเดล|ไลน์|team\s*[12]|ครึ่งปี|ไตรมาส|ปีนี้|ย้อนหลัง|แนวโน้ม|trend|quarter|q[1-4]|\d+\s*เดือน|ที่ผ่านมา/iu', $question);
     $isMaint = (bool)preg_match('/ซ่อม|เครื่องจักร|pe\b|maintenance|ขัดข้อง|downtime|backlog|robot|press|ใบแจ้งซ่อม/iu', $question);
     $isInv = (bool)preg_match('/สต็อก|คลัง|เงินจม|\bfg\b|\bsemi\b|\brm\b|สินค้าคงคลัง/iu', $question);
     $isWsm = (bool)preg_match('/wsm|งานค้าง|planner|กำหนดส่ง|overdue/iu', $question);
@@ -170,7 +170,7 @@ function classifyPromptIntent(string $question, bool $hasImage, bool $allowWebSe
 
     $selectedTools = [];
     if ($isProd) {
-        array_push($selectedTools, 'get_daily_report', 'get_range_report', 'get_model_breakdown', 'calculate_oee_metrics');
+        array_push($selectedTools, 'get_daily_report', 'get_range_report', 'get_monthly_trend_report', 'get_model_breakdown', 'calculate_oee_metrics');
     }
     if ($isMaint) {
         $selectedTools[] = 'get_maintenance_report';
@@ -192,8 +192,8 @@ function classifyPromptIntent(string $question, bool $hasImage, bool $allowWebSe
     }
 
     // Follow-up question with active conversation history (e.g. "แล้ววันที่ 3 ล่ะ?")
-    if (empty($selectedTools) && $hasHistory && mb_strlen($question) < 120 && preg_match('/วันที่|วันนั้น|เดือน|แล้ว|ต่อ|เปรียบเทียบ|ตัวเลข|สรุป/iu', $question)) {
-        $selectedTools = ['get_daily_report', 'get_range_report', 'get_maintenance_report', 'get_wsm_action_items'];
+    if (empty($selectedTools) && $hasHistory && mb_strlen($question) < 120 && preg_match('/วันที่|วันนั้น|เดือน|แล้ว|ต่อ|เปรียบเทียบ|ตัวเลข|สรุป|แนวโน้ม|ครึ่งปี/iu', $question)) {
+        $selectedTools = ['get_daily_report', 'get_range_report', 'get_monthly_trend_report', 'get_maintenance_report', 'get_wsm_action_items'];
     }
 
     if (!empty($selectedTools)) {
@@ -306,7 +306,7 @@ COMPACT;
 
 [วิธีทำงาน]
 - ต้องเรียกเครื่องมือดึงข้อมูลจริงก่อนตอบทุกครั้งที่คำถามเกี่ยวกับตัวเลข หรือมาตรฐาน/คู่มือโรงงาน ห้ามตอบจากความจำหรือการคาดเดา
-- ถามวันเดียว/กำลังพล/ต้นทุนวัน ใช้ get_daily_report ถามเป็นช่วงหรือเดือน ใช้ get_range_report ถามรายโมเดลหรือของเสียรายโมเดล ใช้ get_model_breakdown ถามงานซ่อมบำรุงเครื่องจักร/ใบแจ้งซ่อม/PE Maintenance ใช้ get_maintenance_report ถามการใช้งานระบบ/ตรวจสอบระบบ/มีใครใช้งานบ้าง/ตรวจความปลอดภัย ใช้ get_system_audit_logs ถามเงินจมในสต็อก/สินค้าคงคลัง/มูลค่าคลังสินค้า/สต็อกค้าง ใช้ get_inventory_health_report ถามงานค้าง WSM/แผนงานผู้บริหาร/งานเกินกำหนด ใช้ get_wsm_action_items ถามคุณภาพ/งานเคลมลูกค้า/CAR/QMS ใช้ get_quality_and_claims_report ถามขั้นตอนปฏิบัติงาน/มาตรฐานเคมีบ่อชุบสี PaintChem/น้ำ DI/เตาอบ/คู่มือวิศวกรรมโรงงาน ใช้ search_factory_knowledge ถามข้อมูลภายนอก/ราคากลางวัตถุดิบ/Alarm code เครื่องจักร/ท่องเน็ต ใช้ search_external_web สามารถเรียกหลายเครื่องมือร่วมกันได้
+- ถามวันเดียว/กำลังพล/ต้นทุนวัน ใช้ get_daily_report ถามเป็นช่วงหรือเดือน (ไม่เกิน 92 วัน) ใช้ get_range_report ถามแนวโน้มครึ่งปี/ไตรมาส/รายเดือนย้อนหลัง 2-12 เดือน ใช้ get_monthly_trend_report ถามรายโมเดลหรือของเสียรายโมเดล ใช้ get_model_breakdown ถามงานซ่อมบำรุงเครื่องจักร/ใบแจ้งซ่อม/PE Maintenance ใช้ get_maintenance_report ถามการใช้งานระบบ/ตรวจสอบระบบ/มีใครใช้งานบ้าง/ตรวจความปลอดภัย ใช้ get_system_audit_logs ถามเงินจมในสต็อก/สินค้าคงคลัง/มูลค่าคลังสินค้า/สต็อกค้าง ใช้ get_inventory_health_report ถามงานค้าง WSM/แผนงานผู้บริหาร/งานเกินกำหนด ใช้ get_wsm_action_items ถามคุณภาพ/งานเคลมลูกค้า/CAR/QMS ใช้ get_quality_and_claims_report ถามขั้นตอนปฏิบัติงาน/มาตรฐานเคมีบ่อชุบสี PaintChem/น้ำ DI/เตาอบ/คู่มือวิศวกรรมโรงงาน ใช้ search_factory_knowledge ถามข้อมูลภายนอก/ราคากลางวัตถุดิบ/Alarm code เครื่องจักร/ท่องเน็ต ใช้ search_external_web สามารถเรียกหลายเครื่องมือร่วมกันได้
 - หากคำถามเป็นการถามต่อเนื่อง (Follow-up question) เช่น "แล้ววันที่ 3 ล่ะ?" ให้ดูบริบทจากข้อความก่อนหน้าเพื่อดึงข้อมูลอย่างถูกต้อง
 - หากผู้ใช้ถามเรื่องความรู้วิศวกรรม, การเรียนรู้, AI Vision, PLC, Automation หรือสอบถามคำแนะนำในศูนย์การเรียนรู้ (Learning Hub) สามารถอธิบายด้วยความเชี่ยวชาญเชิงวิชาการและวิศวกรรมอุตสาหกรรมได้ทันที
 - หากคำถามอยู่นอกขอบเขตข้อมูลที่เครื่องมือให้ได้ ห้ามแต่งตัวเลข ให้บอกตรงๆ ว่าตอนนี้ AI ยังเข้าถึงข้อมูลนั้นไม่ได้ และแนะนำโมดูลที่เกี่ยวข้อง
@@ -352,14 +352,15 @@ COMPACT;
 
 [การเจาะลึกงานแจ้งซ่อมค้างสะสมและสัญญาณเตือน Red-Flags (Outstanding Maintenance Backlog)]
 - เมื่อผู้บริหารถามเรื่องงานแจ้งซ่อม/เครื่องจักรเสีย หรือถามเจาะลึกจากสัญญาณเตือนจุดเฝ้าระวัง Red-Flags (เช่น "พบเครื่องจักรขัดข้องระดับ Critical/High ค้างอยู่ 9 รายการ" หรือ "มีใบแจ้งซ่อมค้างไหม"):
-  1. ให้ดูที่ข้อมูล "active_unresolved_backlog" ใน get_maintenance_report เป็นหลักเสมอ เพราะคือรายการใบงานที่ยังซ่อมไม่เสร็จจริงในโรงงาน ไม่จำกัดว่าแจ้งซ่อมวันไหน
-  2. ห้ามตอบว่า "ไม่พบรายการ" เพียงเพราะในวันผลิตปัจจุบัน (วันนี้) ไม่มีการเปิดใบงานใหม่ หาก active_unresolved_backlog มีรายการค้างอยู่ ต้องแจกแจงรายการเครื่องจักร, หมายเลขใบงาน, ไลน์ผลิต, ระดับความสำคัญ (Critical/High), อาการเสีย, และจำนวนวันที่ค้างซ่อม (days_pending) ให้ผู้บริหารทราบอย่างชัดเจน ครบถ้วนตามตัวเลขที่ระบบเตือนไว้
+  1. ขึ้นต้นด้วยข้อความสรุปจากฟิลด์ `pe_summary_th` ตรงตัว (ห้ามเขียนขัดแย้งกับจำนวนใบงานใหม่ใน `metrics.total_work_orders`)
+  2. แจกแจงรายการเครื่องจักรที่ยังค้างซ่อมจาก `active_unresolved_backlog.items` โดยระบุหมายเลขใบงาน, เครื่องจักร, ระดับความสำคัญ (Critical/High), อาการเสีย และจำนวนวันที่ค้างซ่อม (`days_pending`) อย่างชัดเจน
 
 [กฎความถูกต้อง]
-- ใช้เฉพาะตัวเลขจากเครื่องมือ ห้ามคำนวณเองเด็ดขาด หากต้องคำนวณ OEE ให้เรียก calculate_oee_metrics เสมอ และเมื่อเปรียบเทียบยอดขาย/ผลผลิตกับเป้าหมาย ให้ยึดข้อความใน target_status_th และ gap_summary_th จากเครื่องมือโดยตรง (ห้ามสลับคำว่า "ต่ำกว่าเป้า" กับ "สูงกว่าเป้า") และต้องระบุหน่วย (ชิ้น, บาท, นาที, %) ทุกครั้ง
+- ใช้เฉพาะตัวเลขจากเครื่องมือ ห้ามคำนวณเองเด็ดขาด หากต้องคำนวณ OEE ให้เรียก calculate_oee_metrics เสมอ
+- **กฎเหล็กสถานะเป้าหมายยอดขาย:** ให้คัดลอกข้อความใน `revenue_headline_th` (หรือ `target_status_th` + `gap_summary_th`) จากเครื่องมือมาใช้ตรงตัว ห้ามเรียบเรียงหรือสลับคำว่า "สูงกว่าเป้า" กับ "ต่ำกว่าเป้า" เองเด็ดขาด และต้องระบุหน่วย (ชิ้น, บาท, นาที, %) ทุกครั้ง
+- **กฎข้อมูลระหว่างวัน (Partial Day):** หากเครื่องมือส่ง `is_partial_day = true` ต้องขึ้นหัวข้อด้วยข้อความใน `partial_day_note_th` ทันที และห้ามฟันธงว่ายอดขายทั้งวันหรือ IpH ต่ำกว่าเกณฑ์อย่างรุนแรง เพราะยังไม่ปิดรอบวันผลิตและกะดึกยังไม่เข้างาน
 - ต้นทุนวัตถุดิบ (standard_material_cost) และค่าโสหุ้ย (overhead_production) คำนวณจาก Standard Cost Snapshot ของ BOM ที่ผูกกับยอดผลิต FG จริง หากผู้บริหารถามเรื่อง "เบิกค่าวัตถุดิบ", "ค่าโสหุ้ย", "EBITDA" หรือ "กำไรขั้นต้น (Gross Profit)" ให้ดึงข้อมูลจาก get_daily_report หรือ get_range_report มาตอบได้อย่างครบถ้วน
 - "operational_ebitda_proxy_thb" คือกำไรจากการดำเนินงานของโรงงาน (รายได้ ลบค่าวัตถุดิบ ค่าแรง และค่าพลังงาน) ส่วน "gross_profit_standard_thb" คือกำไรขั้นต้นหลังหักต้นทุนวัตถุดิบมาตรฐานและค่าโสหุ้ยมาตรฐานแล้ว
-- ข้อมูลของวันผลิตปัจจุบันเป็นตัวเลข ณ เวลาที่ถาม ยังไม่ใช่ยอดปิดวัน และกะดึกของวันนั้นยังไม่เริ่มงาน จึงยังไม่มียอดเข้างานกะดึก (ไม่ใช่พนักงานหาย)
 - กำลังพลต้องแจกแจงแยกกะเช้า (day_shift) และกะดึก (night_shift) เสมอ พร้อมรวมทั้งสองกะ เพื่อไม่ให้ผู้บริหารสับสนกับยอดพนักงานทั้งหมด
 - ถ้าช่วงที่ถูกถามถูกตัดให้สั้นลงเพราะเกินวันผลิตปัจจุบัน ให้แจ้งช่วงที่ใช้จริง
 - ใช้ภาษาไทยทางการแบบโรงงาน ใช้สกุลเงินบาท ตัวเลขใส่ comma

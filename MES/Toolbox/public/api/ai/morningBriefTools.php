@@ -212,10 +212,20 @@ function queryDailyReport(string $targetDate, ?string $teamGroup): ?array {
     $dailyGapSummaryTh = $revenue >= $dailyTargetRevenue
         ? sprintf('สูงกว่าเป้า %s บาท (ทำได้ %.1f%% ของเป้า)', number_format(abs($dailyGapThb), 0), $dailyTargetAchievementPct)
         : sprintf('ต่ำกว่าเป้า %s บาท (ทำได้ %.1f%% ของเป้า)', number_format(abs($dailyGapThb), 0), $dailyTargetAchievementPct);
+    $dailyRevenueHeadlineTh = $revenue >= $dailyTargetRevenue
+        ? sprintf('ยอดขาย %s บาท — สูงกว่าเป้า %s บาท (ทำได้ %.1f%%, เกินเป้า %s บาท)', number_format($revenue, 0), number_format($dailyTargetRevenue, 0), $dailyTargetAchievementPct, number_format(abs($dailyGapThb), 0))
+        : sprintf('ยอดขาย %s บาท — ต่ำกว่าเป้า %s บาท (ทำได้ %.1f%%, ขาดอีก %s บาท)', number_format($revenue, 0), number_format($dailyTargetRevenue, 0), $dailyTargetAchievementPct, number_format(abs($dailyGapThb), 0));
+
+    $isCurrentProdDay = ($targetDate === getProductionToday());
+    $partialDayNoteTh = $isCurrentProdDay
+        ? sprintf('ข้อมูลสะสมระหว่างวัน ณ เวลา %s น. (รอบวันผลิต 08:00–08:00 น. ยังไม่ปิดวัน และกะดึกยังไม่เริ่มงาน)', date('H:i'))
+        : null;
 
     return [
         'date' => $targetDate,
-        'is_current_production_day' => $targetDate === getProductionToday(),
+        'is_current_production_day' => $isCurrentProdDay,
+        'is_partial_day' => $isCurrentProdDay,
+        'partial_day_note_th' => $partialDayNoteTh,
         'production' => [
             'fg_pieces' => $totalFg,
             'hold_pieces' => $totalHold,
@@ -271,6 +281,7 @@ function queryDailyReport(string $targetDate, ?string $teamGroup): ?array {
                 'gap_thb' => toMoney($dailyGapThb),
                 'target_status_th' => $dailyTargetStatusTh,
                 'gap_summary_th' => $dailyGapSummaryTh,
+                'revenue_headline_th' => $dailyRevenueHeadlineTh,
             ],
         ],
     ];
@@ -592,11 +603,219 @@ function queryRangeReport(string $startDate, string $endDate, ?string $teamGroup
             'gap_summary_th' => $rev >= $monthlyTargetRevenue
                 ? sprintf('สูงกว่าเป้า %s บาท (ทำได้ %.2f%% ของเป้า)', number_format(abs($gapToTarget), 0), $targetAchievementPct)
                 : sprintf('ต่ำกว่าเป้า %s บาท (ทำได้ %.2f%% ของเป้า)', number_format(abs($gapToTarget), 0), $targetAchievementPct),
+            'revenue_headline_th' => $rev >= $monthlyTargetRevenue
+                ? sprintf('ยอดขาย %s บาท — สูงกว่าเป้า %s บาท (ทำได้ %.2f%%, เกินเป้า %s บาท)', number_format($rev, 0), number_format($monthlyTargetRevenue, 0), $targetAchievementPct, number_format(abs($gapToTarget), 0))
+                : sprintf('ยอดขาย %s บาท — ต่ำกว่าเป้า %s บาท (ทำได้ %.2f%%, ขาดอีก %s บาท)', number_format($rev, 0), number_format($monthlyTargetRevenue, 0), $targetAchievementPct, number_format(abs($gapToTarget), 0)),
             'required_daily_run_rate_thb' => toMoney($requiredDailyRevenue),
             'rule_135_100_35' => $rule135,
         ],
         'run_rate_projection' => $runRate,
         'daily' => $days,
+    ];
+}
+
+/**
+ * Monthly aggregated trend report (3–12 months) for half-year, quarterly, or annual executive analysis.
+ * NOTE: Intentionally >50 lines — four monthly SQL aggregations merged into a chronological executive series.
+ *
+ * @return array<string,mixed>|null
+ */
+function queryMonthlyTrendReport(int $months = 6, ?string $teamGroup = null): ?array {
+    global $pdo;
+    if (!isset($pdo) || !($pdo instanceof PDO)) return null;
+
+    $months = max(2, min($months, 12));
+    $teamParam = ($teamGroup === 'ALL' || empty($teamGroup)) ? null : $teamGroup;
+    $today = getProductionToday();
+    $currentYm = substr($today, 0, 7);
+
+    $endDt = new DateTimeImmutable($today);
+    $startDt = $endDt->modify('first day of this month')->modify('-' . ($months - 1) . ' months');
+    $startDate = $startDt->format('Y-m-d');
+
+    $prodSql = "SELECT FORMAT(CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE), 'yyyy-MM') as ym,
+        COUNT(DISTINCT CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE)) as prod_days,
+        SUM(CASE WHEN t.transaction_type = 'PRODUCTION_FG' THEN t.quantity ELSE 0 END) as fg,
+        SUM(CASE WHEN t.transaction_type = 'PRODUCTION_HOLD' THEN t.quantity ELSE 0 END) as hold,
+        SUM(CASE WHEN t.transaction_type = 'PRODUCTION_SCRAP' THEN t.quantity ELSE 0 END) as scrap,
+        SUM(CASE WHEN t.transaction_type = 'PRODUCTION_FG' THEN t.quantity * ISNULL(t.std_cost_mat_snapshot, 0) ELSE 0 END) as mat_cost,
+        SUM(CASE WHEN t.transaction_type = 'PRODUCTION_FG' THEN t.quantity * ISNULL(t.std_cost_oh_snapshot, 0) ELSE 0 END) as oh_cost,
+        SUM(CASE WHEN t.transaction_type = 'PRODUCTION_FG' THEN
+            t.quantity * CASE
+                WHEN ISNULL(t.std_price_usd_snapshot, 0) > 0 THEN (t.std_price_usd_snapshot * ISNULL(cal.exchange_rate, 32.0))
+                ELSE ISNULL(t.std_price_snapshot, i.StandardPrice)
+            END
+        ELSE 0 END) as revenue
+        FROM STOCK_TRANSACTIONS t WITH (NOLOCK)
+        JOIN ITEMS i WITH (NOLOCK) ON t.parameter_id = i.item_id
+        LEFT JOIN MANPOWER_CALENDAR cal WITH (NOLOCK) ON cal.calendar_date = CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE)
+        LEFT JOIN USERS u WITH (NOLOCK) ON t.created_by_user_id = u.id
+        WHERE CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE) >= ?
+          AND CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE) <= ?
+          AND t.transaction_type IN ('PRODUCTION_FG', 'PRODUCTION_HOLD', 'PRODUCTION_SCRAP') AND ISNULL(t.is_reversed, 0) = 0
+          AND i.material_type = 'FG'";
+    $prodParams = [$startDate, $today];
+    if ($teamParam !== null) {
+        $prodSql .= " AND (u.team_group = ? OR t.notes LIKE ?)";
+        $prodParams[] = $teamParam;
+        $prodParams[] = '%[[]TEAM_OVERRIDE: ' . $teamParam . ']%';
+    } else {
+        $prodSql .= " AND ISNULL(u.team_group, '') != 'EXCLUDE'";
+    }
+    $prodSql .= " GROUP BY FORMAT(CAST(DATEADD(HOUR, -8, t.transaction_timestamp) AS DATE), 'yyyy-MM')";
+    $stmtProd = $pdo->prepare($prodSql);
+    $stmtProd->execute($prodParams);
+    $prodByYm = [];
+    foreach ($stmtProd->fetchAll() ?: [] as $row) {
+        $prodByYm[(string)$row['ym']] = $row;
+    }
+
+    $laborSql = "SELECT FORMAT(cal.calendar_date, 'yyyy-MM') as ym,
+        SUM(f.Normal_Cost + f.OT_Cost) as dlot,
+        SUM(f.OT_Cost) as ot
+        FROM dbo.MANPOWER_CALENDAR cal WITH (NOLOCK)
+        CROSS APPLY dbo.fn_GetManpowerSummary_V2(cal.calendar_date) f
+        WHERE cal.calendar_date >= ? AND cal.calendar_date <= ?";
+    $laborParams = [$startDate, $today];
+    if ($teamParam !== null) {
+        $laborSql .= " AND f.hc_group = ?";
+        $laborParams[] = $teamParam;
+    } else {
+        $laborSql .= " AND ISNULL(f.hc_group, '') != 'EXCLUDE'";
+    }
+    $laborSql .= " GROUP BY FORMAT(cal.calendar_date, 'yyyy-MM')";
+    $stmtLabor = $pdo->prepare($laborSql);
+    $stmtLabor->execute($laborParams);
+    $laborByYm = [];
+    foreach ($stmtLabor->fetchAll() ?: [] as $row) {
+        $laborByYm[(string)$row['ym']] = $row;
+    }
+
+    $utilSql = "SELECT FORMAT(s.log_date, 'yyyy-MM') as ym,
+        SUM(CASE WHEN m.utility_type = 'ELECTRIC' THEN s.calculated_cost ELSE 0 END) as elec,
+        SUM(CASE WHEN m.utility_type = 'LPG' THEN s.calculated_cost ELSE 0 END) as gas
+        FROM UTILITY_HOURLY_SUMMARY s WITH (NOLOCK)
+        JOIN UTILITY_METERS m WITH (NOLOCK) ON s.meter_id = m.meter_id
+        WHERE s.log_date >= ? AND s.log_date <= ? AND m.is_active = 1 AND m.meter_name != 'MDB'
+        GROUP BY FORMAT(s.log_date, 'yyyy-MM')";
+    $stmtUtil = $pdo->prepare($utilSql);
+    $stmtUtil->execute([$startDate, $today]);
+    $utilByYm = [];
+    foreach ($stmtUtil->fetchAll() ?: [] as $row) {
+        $utilByYm[(string)$row['ym']] = $row;
+    }
+
+    $stmtTargets = $pdo->prepare("SELECT year_val, month_val, section_name, target_amount, working_days
+        FROM dbo.MONTHLY_PL_TARGETS WITH (NOLOCK)
+        WHERE item_id = 2 AND (section_name = 'ALL' OR section_name = 'Team 1')");
+    $stmtTargets->execute();
+    $targetByYm = [];
+    foreach ($stmtTargets->fetchAll() ?: [] as $row) {
+        $ymKey = sprintf('%04d-%02d', (int)$row['year_val'], (int)$row['month_val']);
+        if (!isset($targetByYm[$ymKey]) || ($row['section_name'] ?? '') === 'ALL') {
+            $amt = (float)($row['target_amount'] ?? 0);
+            $wd = !empty($row['working_days']) ? (int)$row['working_days'] : 26;
+            $targetByYm[$ymKey] = $amt > 0 ? $amt : (2000000.0 * $wd);
+        }
+    }
+
+    $series = [];
+    $totRev = 0.0;
+    $totFg = 0;
+    $totEbitda = 0.0;
+    $totGp = 0.0;
+    $totLabor = 0.0;
+    $totEnergy = 0.0;
+    $bestMonth = null;
+    $lowestFullMonth = null;
+
+    $cursor = $startDt;
+    for ($i = 0; $i < $months; $i++) {
+        $ym = $cursor->format('Y-m');
+        $cursor = $cursor->modify('+1 month');
+
+        $p = $prodByYm[$ym] ?? [];
+        $l = $laborByYm[$ym] ?? [];
+        $u = $utilByYm[$ym] ?? [];
+
+        $rev = (float)($p['revenue'] ?? 0);
+        $mat = (float)($p['mat_cost'] ?? 0);
+        $oh = (float)($p['oh_cost'] ?? 0);
+        $dlot = (float)($l['dlot'] ?? 0);
+        $energy = (float)($u['elec'] ?? 0) + (float)($u['gas'] ?? 0);
+        $ebitda = $rev - $mat - $dlot - $energy;
+        $gp = $rev - $mat - $oh - $dlot - $energy;
+        $target = (float)($targetByYm[$ym] ?? 52000000.0);
+        $achPct = $target > 0 ? round($rev / $target * 100, 1) : 0.0;
+        $isPartial = ($ym === $currentYm);
+
+        $item = [
+            'month' => $ym,
+            'is_partial_month' => $isPartial,
+            'production_days' => (int)($p['prod_days'] ?? 0),
+            'fg_pieces' => (int)($p['fg'] ?? 0),
+            'scrap_pieces' => (int)($p['scrap'] ?? 0),
+            'revenue_thb' => toMoney($rev),
+            'target_thb' => toMoney($target),
+            'achievement_pct' => $achPct,
+            'target_status_th' => $rev >= $target ? 'สูงกว่าเป้า' : 'ต่ำกว่าเป้า',
+            'labor_dlot_thb' => toMoney($dlot),
+            'energy_thb' => toMoney($energy),
+            'operational_ebitda_proxy_thb' => toMoney($ebitda),
+            'ebitda_margin_pct' => $rev > 0 ? round($ebitda / $rev * 100, 2) : 0.0,
+            'gross_profit_standard_thb' => toMoney($gp),
+            'gross_margin_pct' => $rev > 0 ? round($gp / $rev * 100, 2) : 0.0,
+        ];
+        $series[] = $item;
+
+        $totRev += $rev;
+        $totFg += $item['fg_pieces'];
+        $totEbitda += $ebitda;
+        $totGp += $gp;
+        $totLabor += $dlot;
+        $totEnergy += $energy;
+
+        if (!$isPartial && $rev > 0) {
+            if ($bestMonth === null || $rev > $bestMonth['revenue_thb']) {
+                $bestMonth = $item;
+            }
+            if ($lowestFullMonth === null || $rev < $lowestFullMonth['revenue_thb']) {
+                $lowestFullMonth = $item;
+            }
+        }
+    }
+
+    $summaryParts = [
+        sprintf('สรุปแนวโน้ม %d เดือน (%s ถึง %s): รายได้สะสมรวม %s บาท (FG %s ชิ้น), EBITDA Proxy รวม %s บาท (%.2f%%)',
+            $months, $startDt->format('Y-m'), $currentYm,
+            number_format($totRev, 0), number_format($totFg, 0),
+            number_format($totEbitda, 0), $totRev > 0 ? ($totEbitda / $totRev * 100) : 0.0
+        ),
+    ];
+    if ($bestMonth !== null) {
+        $summaryParts[] = sprintf('เดือนเต็มที่ยอดขายสูงสุด: %s (%s บาท, %.1f%% ของเป้า)', $bestMonth['month'], number_format($bestMonth['revenue_thb'], 0), $bestMonth['achievement_pct']);
+    }
+    if ($lowestFullMonth !== null && $bestMonth !== null && $lowestFullMonth['month'] !== $bestMonth['month']) {
+        $summaryParts[] = sprintf('เดือนเต็มที่ยอดขายต่ำสุด: %s (%s บาท, %.1f%% ของเป้า)', $lowestFullMonth['month'], number_format($lowestFullMonth['revenue_thb'], 0), $lowestFullMonth['achievement_pct']);
+    }
+    $summaryParts[] = sprintf('หมายเหตุ: เดือน %s เป็นยอดสะสมระหว่างเดือนถึงวันที่ %s (ยังไม่ปิดเดือน)', $currentYm, $today);
+
+    return [
+        'months_requested' => $months,
+        'start_date' => $startDate,
+        'end_date' => $today,
+        'trend_summary_th' => implode(' | ', $summaryParts),
+        'totals' => [
+            'revenue_thb' => toMoney($totRev),
+            'fg_pieces' => $totFg,
+            'labor_dlot_thb' => toMoney($totLabor),
+            'energy_thb' => toMoney($totEnergy),
+            'operational_ebitda_proxy_thb' => toMoney($totEbitda),
+            'ebitda_margin_pct' => $totRev > 0 ? round($totEbitda / $totRev * 100, 2) : 0.0,
+            'gross_profit_standard_thb' => toMoney($totGp),
+            'gross_margin_pct' => $totRev > 0 ? round($totGp / $totRev * 100, 2) : 0.0,
+        ],
+        'monthly_series' => $series,
     ];
 }
 
@@ -725,11 +944,16 @@ function queryMaintenanceReport(string $startDate, string $endDate, ?string $lin
     $totalBacklog = (int)($activeSum['total_backlog'] ?? 0);
     $backlogCrit = (int)($activeSum['backlog_critical'] ?? 0);
     $backlogHigh = (int)($activeSum['backlog_high'] ?? 0);
+    $newWoCount = (int)($summary['total_wo'] ?? 0);
+    $peSummaryTh = $newWoCount > 0
+        ? sprintf('ช่วง %s ถึง %s เปิดใบงานใหม่ %d ใบ | ค้างซ่อมสะสมทั้งหมดในระบบ %d ใบ (Critical %d, High %d)', $startDate, $endDate, $newWoCount, $totalBacklog, $backlogCrit, $backlogHigh)
+        : sprintf('ช่วง %s ถึง %s ยังไม่มีการเปิดใบงานใหม่ (0 ใบ) | ค้างซ่อมสะสมทั้งหมดในระบบ %d ใบ (Critical %d, High %d)', $startDate, $endDate, $totalBacklog, $backlogCrit, $backlogHigh);
 
     return [
         'start_date' => $startDate,
         'end_date' => $endDate,
         'line_filter' => $line ?? 'ALL',
+        'pe_summary_th' => $peSummaryTh,
         'metrics' => [
             'total_work_orders' => (int)($summary['total_wo'] ?? 0),
             'pending_work_orders' => (int)($summary['pending_wo'] ?? 0),
@@ -1375,6 +1599,19 @@ function getToolDeclarations(): array {
                 ],
             ],
             [
+                'name' => 'get_monthly_trend_report',
+                'description' => 'รายงานแนวโน้มรายเดือนย้อนหลัง (2-12 เดือน เช่น ไตรมาส ครึ่งปี 6 เดือน หรือทั้งปี): สรุปยอดขาย ยอดผลิต FG เป้าหมาย % Achievement ค่าแรง พลังงาน EBITDA Proxy และ Gross Margin แยกรายเดือน ใช้เมื่อผู้ใช้ถามแนวโน้มครึ่งปี ไตรมาส ย้อนหลังหลายเดือน หรือเปรียบเทียบรายเดือน',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'months' => [
+                            'type' => 'INTEGER',
+                            'description' => 'จำนวนเดือนย้อนหลังรวมเดือนปัจจุบัน (2-12, ค่าเริ่มต้น 6 สำหรับครึ่งปี)',
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'name' => 'get_model_breakdown',
                 'description' => 'ยอดผลิต FG, Hold, Scrap, รายได้, ต้นทุนวัตถุดิบ, ค่าโสหุ้ย และกำไรขั้นต้น (Standard GP & Gross Margin %) แยกรายโมเดล เรียงตามยอดผลิตมากไปน้อย ใช้เมื่อถามเรื่องโมเดล, ของเสียรายโมเดล, สินค้าที่ขายดี หรือสินค้าที่ทำกำไรสูงสุด/ต่ำสุด',
                 'parameters' => [
@@ -1593,6 +1830,13 @@ function executeTool(string $toolName, array $arguments, ?string $team, array &$
                 return ['start_date' => $range[0], 'end_date' => $range[1], 'models' => queryModelBreakdown($range[0], $range[1], $team)];
             }
             return queryRangeReport($range[0], $range[1], $team) ?? ['error' => 'ไม่สามารถอ่านข้อมูลช่วงดังกล่าวได้'];
+        }
+
+        if ($toolName === 'get_monthly_trend_report') {
+            $months = isset($arguments['months']) ? (int)$arguments['months'] : 6;
+            $months = max(2, min($months, 12));
+            $scopeLog[] = "แนวโน้มรายเดือนย้อนหลัง {$months} เดือน";
+            return queryMonthlyTrendReport($months, $team) ?? ['error' => 'ไม่สามารถอ่านข้อมูลแนวโน้มรายเดือนได้'];
         }
 
         if ($toolName === 'get_maintenance_report') {
