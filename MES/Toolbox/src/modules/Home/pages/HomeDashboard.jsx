@@ -357,7 +357,7 @@ export default function HomeDashboard() {
     { title: 'Material Request', desc: 'ระบบขอเบิกพัสดุ/อุปกรณ์', icon: ShoppingCart, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/requisition' },
     { title: 'Forklift Booking', desc: 'จองรถและติดตามสถานะโฟล์คลิฟท์', icon: Truck, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/forklift' },
     { title: 'Document Center', desc: 'คู่มือและเอกสารการทำงาน (WI/SOP/CAD)', icon: FolderOpen, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/documents' },
-    { title: 'AI Knowledge Center', desc: 'ส่งเอกสารเทรน AI & คิวอนุมัติ RAG (HITL)', icon: BookOpen, colorClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300', to: '/ai-knowledge-center' },
+    { title: 'AI Knowledge Center', desc: 'ส่งเอกสารเทรน AI & คิวอนุมัติ RAG (HITL)', icon: BookOpen, colorClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200', to: '/ai-knowledge-center' },
   ], []);
 
   const productionServices = useMemo(() => [

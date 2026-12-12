@@ -149,6 +149,7 @@ export const ISA95_MENU_DATA = [
       { name: 'QM Hold Release (321/551)', icon: ShieldCheck, to: '/qms?tab=qm_hold' },
       { name: 'Accessories Inspection', icon: Camera, to: '/accessories-inspection' },
       { name: 'Document Center (ISO Docs)', icon: FolderOpen, to: '/documents' },
+      { name: 'AI Knowledge Center (เทรน AI)', icon: BookOpen, to: '/ai-knowledge-center' },
       { name: 'ตรวจประเมิน 5ส (5S Audit)', icon: CheckCircle2, to: '/audit-5s', checkAccess: (u, ctx) => ctx?.is5sEligible },
     ]
   },
@@ -180,7 +181,6 @@ export const ISA95_MENU_DATA = [
       { name: 'Manpower (กำลังคน & พนักงาน)', icon: Users, to: '/manpower', roles: ['creator', 'admin', 'manager', 'supervisor'] },
       { name: 'Grading 4D & Skill Matrix', icon: Award, to: '/manpower/grading', roles: ['creator', 'admin', 'manager', 'supervisor'] },
       { name: 'MES Learning Hub (ศูนย์เรียนรู้)', icon: GraduationCap, to: '/learning' },
-      { name: 'AI Knowledge Center (เทรน AI)', icon: BookOpen, to: '/ai-knowledge-center' },
       { name: 'Team Planner (แผนงานทีม)', icon: Calendar, to: '/planner' },
       { name: 'My Profile (โปรไฟล์ & 4D)', icon: User, to: '/profile' },
       { name: 'Mood Insight Report', icon: Heart, to: '/mood-report' },
