@@ -1813,7 +1813,9 @@ function getOllamaToolDeclarations(?array $allowedNames = null): array {
 function executeTool(string $toolName, array $arguments, ?string $team, array &$scopeLog): array {
     try {
         if ($toolName === 'get_daily_report') {
-            $date = (string)($arguments['date'] ?? '');
+            $today = getProductionToday();
+            $date = trim((string)($arguments['date'] ?? ''));
+            if ($date === '') $date = $today;
             $range = normalizeDateRange($date, $date);
             if (isset($range['error'])) return $range;
             $report = queryDailyReport($range[0], $team);
@@ -1822,7 +1824,12 @@ function executeTool(string $toolName, array $arguments, ?string $team, array &$
         }
 
         if ($toolName === 'get_range_report' || $toolName === 'get_model_breakdown') {
-            $range = normalizeDateRange((string)($arguments['start_date'] ?? ''), (string)($arguments['end_date'] ?? ''));
+            $today = getProductionToday();
+            $startArg = trim((string)($arguments['start_date'] ?? ''));
+            $endArg = trim((string)($arguments['end_date'] ?? ''));
+            if ($startArg === '') $startArg = $today;
+            if ($endArg === '') $endArg = $startArg;
+            $range = normalizeDateRange($startArg, $endArg);
             if (isset($range['error'])) return $range;
             $scopeLog[] = $range[0] === $range[1] ? $range[0] : "{$range[0]} ถึง {$range[1]}";
 
@@ -1840,7 +1847,12 @@ function executeTool(string $toolName, array $arguments, ?string $team, array &$
         }
 
         if ($toolName === 'get_maintenance_report') {
-            $range = normalizeDateRange((string)($arguments['start_date'] ?? ''), (string)($arguments['end_date'] ?? ''));
+            $today = getProductionToday();
+            $startArg = trim((string)($arguments['start_date'] ?? ''));
+            $endArg = trim((string)($arguments['end_date'] ?? ''));
+            if ($startArg === '') $startArg = $today;
+            if ($endArg === '') $endArg = $startArg;
+            $range = normalizeDateRange($startArg, $endArg);
             if (isset($range['error'])) return $range;
             $scopeLog[] = "งานซ่อมบำรุง PE {$range[0]} ถึง {$range[1]}";
             $line = isset($arguments['line']) ? (string)$arguments['line'] : null;
@@ -1848,7 +1860,9 @@ function executeTool(string $toolName, array $arguments, ?string $team, array &$
         }
 
         if ($toolName === 'get_system_audit_logs') {
-            $date = (string)($arguments['date'] ?? '');
+            $today = getProductionToday();
+            $date = trim((string)($arguments['date'] ?? ''));
+            if ($date === '') $date = $today;
             $range = normalizeDateRange($date, $date);
             if (isset($range['error'])) return $range;
             $scopeLog[] = "บันทึกการใช้งานระบบ {$range[0]}";
@@ -1872,7 +1886,12 @@ function executeTool(string $toolName, array $arguments, ?string $team, array &$
         }
 
         if ($toolName === 'get_quality_and_claims_report') {
-            $range = normalizeDateRange((string)($arguments['start_date'] ?? ''), (string)($arguments['end_date'] ?? ''));
+            $today = getProductionToday();
+            $startArg = trim((string)($arguments['start_date'] ?? ''));
+            $endArg = trim((string)($arguments['end_date'] ?? ''));
+            if ($startArg === '') $startArg = $today;
+            if ($endArg === '') $endArg = $startArg;
+            $range = normalizeDateRange($startArg, $endArg);
             if (isset($range['error'])) return $range;
             $scopeLog[] = "ข้อร้องเรียนคุณภาพ QMS {$range[0]} ถึง {$range[1]}";
             return queryQualityAndClaimsReport($range[0], $range[1]) ?? ['error' => 'ไม่สามารถอ่านข้อมูลคุณภาพ QMS ได้'];
