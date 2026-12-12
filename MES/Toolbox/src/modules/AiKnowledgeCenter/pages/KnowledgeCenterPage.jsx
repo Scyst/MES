@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { aiKnowledgeApi } from '../../../shared/services/aiKnowledgeApi';
 import AiMarkdownContent from '../../../shared/components/AiMarkdownContent';
+import { extractPdfToMarkdown } from '../../../shared/utils/pdfExtractor';
 
 const CATEGORY_OPTIONS = [
   { value: 'SOP_WI', label: 'SOP / วิธีปฏิบัติงาน (WI)' },
@@ -83,10 +84,14 @@ export default function KnowledgeCenterPage() {
   const [uploadScope, setUploadScope] = useState('ALL_STAFF');
   const [uploadManualMd, setUploadManualMd] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [pdfExtracting, setPdfExtracting] = useState(false);
+  const [pdfExtractStatus, setPdfExtractStatus] = useState('');
 
   // Review / Detail Modal
   const [reviewDoc, setReviewDoc] = useState(null);
   const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewExtracting, setReviewExtracting] = useState(false);
+  const [reviewExtractStatus, setReviewExtractStatus] = useState('');
   const [reviewTab, setReviewTab] = useState('edit'); // 'edit' | 'preview'
   const [editTitle, setEditTitle] = useState('');
   const [editCategory, setEditCategory] = useState('GENERAL');
@@ -154,6 +159,7 @@ export default function KnowledgeCenterPage() {
         setEditMarkdown(d.extracted_markdown || '');
         setReviewNote(d.review_note || '');
         setSupersedeDocId('');
+        setReviewExtractStatus('');
         setReviewTab(isReviewer && d.status === 'PENDING_REVIEW' ? 'edit' : 'preview');
       } else {
         setErrorMsg(res?.message || 'ไม่พบรายละเอียดเอกสาร');
@@ -162,6 +168,69 @@ export default function KnowledgeCenterPage() {
       setErrorMsg(err?.response?.data?.message || 'ไม่สามารถโหลดรายละเอียดเอกสารได้');
     } finally {
       setReviewLoading(false);
+    }
+  };
+
+  const handleSelectUploadFile = async (file) => {
+    setUploadFile(file);
+    setPdfExtractStatus('');
+    if (!file) return;
+    if (!uploadTitle.trim()) {
+      setUploadTitle(file.name.replace(/\.[^/.]+$/, ''));
+    }
+    if (file.name.toLowerCase().endsWith('.pdf')) {
+      setPdfExtracting(true);
+      setErrorMsg('');
+      try {
+        const result = await extractPdfToMarkdown(file, {
+          onProgress: (msg) => setPdfExtractStatus(msg),
+          ocrPageFn: aiKnowledgeApi.ocrPage,
+        });
+        if (result.markdown) {
+          setUploadManualMd(result.markdown);
+          setPdfExtractStatus(
+            `สกัดข้อความสำเร็จ ${result.pagesRead}/${result.pageCount} หน้า (${result.charCount.toLocaleString()} ตัวอักษร${
+              result.ocrPagesUsed > 0 ? ` • Vision OCR ${result.ocrPagesUsed} หน้า` : ''
+            })`
+          );
+        } else {
+          setPdfExtractStatus('ไม่พบข้อความใน PDF นี้ กรุณาวางข้อความในช่องด้านล่างเพิ่มเติม');
+        }
+      } catch (err) {
+        setPdfExtractStatus(`สกัดข้อความ PDF ไม่สำเร็จ: ${err?.message || 'กรุณาตรวจสอบไฟล์'}`);
+      } finally {
+        setPdfExtracting(false);
+      }
+    }
+  };
+
+  const handleReExtractPdfInReview = async () => {
+    if (!reviewDoc) return;
+    setReviewExtracting(true);
+    setErrorMsg('');
+    setReviewExtractStatus('กำลังดาวน์โหลดไฟล์ PDF ต้นฉบับจาก Staging...');
+    try {
+      const arrayBuf = await aiKnowledgeApi.fetchRawFile(reviewDoc.doc_id);
+      const result = await extractPdfToMarkdown(arrayBuf, {
+        onProgress: (msg) => setReviewExtractStatus(msg),
+        ocrPageFn: aiKnowledgeApi.ocrPage,
+      });
+      if (result.markdown) {
+        setEditMarkdown(result.markdown);
+        setReviewTab('edit');
+        setReviewExtractStatus(
+          `ดึงข้อความจาก PDF สำเร็จ ${result.pagesRead}/${result.pageCount} หน้า (${result.charCount.toLocaleString()} ตัวอักษร${
+            result.ocrPagesUsed > 0 ? ` • Vision OCR ${result.ocrPagesUsed} หน้า` : ''
+          })`
+        );
+      } else {
+        setReviewExtractStatus('ไม่พบข้อความในไฟล์ PDF นี้');
+      }
+    } catch (err) {
+      setErrorMsg(err?.response?.data?.message || err?.message || 'ไม่สามารถดึงข้อความจาก PDF ได้');
+      setReviewExtractStatus('');
+    } finally {
+      setReviewExtracting(false);
     }
   };
 
@@ -616,9 +685,14 @@ export default function KnowledgeCenterPage() {
                 <input
                   type="file"
                   accept=".md,.txt,.csv,.docx,.xlsx,.pdf,.png,.jpg,.jpeg,.webp"
-                  onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                  onChange={(e) => handleSelectUploadFile(e.target.files?.[0] || null)}
                   className="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
                 />
+                {pdfExtractStatus && (
+                  <p className={`mt-1.5 text-xs font-medium ${pdfExtracting ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
+                    {pdfExtracting ? '⏳ ' : '✓ '}{pdfExtractStatus}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -644,10 +718,10 @@ export default function KnowledgeCenterPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={uploading}
+                  disabled={uploading || pdfExtracting}
                   className="min-h-[40px] px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50"
                 >
-                  {uploading ? 'กำลังอัปโหลดและสกัดข้อความ...' : 'ส่งเข้าคิวรอตรวจสอบ'}
+                  {pdfExtracting ? 'กำลังสกัดข้อความจาก PDF...' : uploading ? 'กำลังอัปโหลดและสกัดข้อความ...' : 'ส่งเข้าคิวรอตรวจสอบ'}
                 </button>
               </div>
             </form>
@@ -744,7 +818,7 @@ export default function KnowledgeCenterPage() {
 
               {/* Editor / Preview Tabs */}
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                   <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden text-xs font-semibold">
                     <button
                       type="button"
@@ -761,7 +835,23 @@ export default function KnowledgeCenterPage() {
                       ตัวอย่างการแสดงผล (Preview)
                     </button>
                   </div>
+                  {isReviewer && String(reviewDoc.file_ext || '').toLowerCase() === 'pdf' && (
+                    <button
+                      type="button"
+                      disabled={reviewExtracting || actionBusy}
+                      onClick={handleReExtractPdfInReview}
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800 inline-flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {reviewExtracting ? 'กำลังดึงข้อความจาก PDF...' : 'ดึงข้อความจาก PDF อัตโนมัติ (PDF.js)'}
+                    </button>
+                  )}
                 </div>
+                {reviewExtractStatus && (
+                  <p className={`mb-1.5 text-xs font-medium ${reviewExtracting ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
+                    {reviewExtracting ? '⏳ ' : '✓ '}{reviewExtractStatus}
+                  </p>
+                )}
 
                 {reviewTab === 'edit' ? (
                   <textarea

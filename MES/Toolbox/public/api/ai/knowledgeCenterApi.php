@@ -549,6 +549,69 @@ try {
     }
 
     // ---------------------------------------------------------
+    // 2B. STREAM RAW STAGING FILE FOR CLIENT-SIDE PDF.JS EXTRACTION (GET)
+    // ---------------------------------------------------------
+    if ($action === 'raw_file') {
+        $docId = intval($_GET['doc_id'] ?? 0);
+        if ($docId <= 0) {
+            kcRespond(400, false, null, 'กรุณาระบุ doc_id ที่ถูกต้อง');
+        }
+        $stmt = $pdo->prepare("SELECT doc_id, file_name, file_ext, raw_file_path, uploader_user_id, status FROM dbo.AI_KNOWLEDGE_DOCS WITH (NOLOCK) WHERE doc_id = ?");
+        $stmt->execute([$docId]);
+        $doc = $stmt->fetch();
+        if (!$doc) {
+            kcRespond(404, false, null, 'ไม่พบเอกสารที่ระบุ');
+        }
+        if (!$isReviewer && (int)$doc['uploader_user_id'] !== $currentUserId) {
+            kcRespond(403, false, null, 'ไม่มีสิทธิ์เข้าถึงไฟล์ต้นฉบับนี้');
+        }
+        $relPath = (string)($doc['raw_file_path'] ?? '');
+        $dirs = kcEnsureStagingDirs();
+        $baseName = basename($relPath);
+        $fullPath = $dirs['raw'] . '/' . $baseName;
+        $realRawDir = realpath($dirs['raw']);
+        $realTarget = realpath($fullPath);
+        if ($baseName === '' || !$realRawDir || !$realTarget || strpos($realTarget, $realRawDir) !== 0 || !is_file($realTarget)) {
+            kcRespond(404, false, null, 'ไม่พบไฟล์ต้นฉบับในพื้นที่ Staging');
+        }
+        $ext = strtolower((string)($doc['file_ext'] ?? ''));
+        $mimeMap = [
+            'pdf' => 'application/pdf',
+            'png' => 'image/png',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'webp' => 'image/webp',
+            'txt' => 'text/plain; charset=utf-8',
+            'md' => 'text/markdown; charset=utf-8',
+        ];
+        header('Content-Type: ' . ($mimeMap[$ext] ?? 'application/octet-stream'));
+        header('Content-Length: ' . filesize($realTarget));
+        header('Cache-Control: private, max-age=300');
+        readfile($realTarget);
+        exit;
+    }
+
+    // ---------------------------------------------------------
+    // 2C. VISION OCR FOR A SINGLE RENDERED PDF PAGE IMAGE (POST)
+    // ---------------------------------------------------------
+    if ($action === 'ocr_page') {
+        kcRequireCsrf();
+        if (!isset($_FILES['image']) || ($_FILES['image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            kcRespond(400, false, null, 'ไม่พบไฟล์ภาพสำหรับ Vision OCR');
+        }
+        $imgSize = (int)($_FILES['image']['size'] ?? 0);
+        if ($imgSize <= 0 || $imgSize > 6 * 1024 * 1024) {
+            kcRespond(400, false, null, 'ขนาดภาพหน้า PDF ต้องไม่เกิน 6 MB');
+        }
+        $ocr = extractImageViaOllamaVision((string)$_FILES['image']['tmp_name']);
+        kcRespond(200, true, [
+            'ok' => $ocr['ok'],
+            'text' => $ocr['text'],
+            'note' => $ocr['note'],
+        ], $ocr['note']);
+    }
+
+    // ---------------------------------------------------------
     // 3. UPLOAD NEW DOCUMENT TO STAGING QUARANTINE (POST)
     // ---------------------------------------------------------
     if ($action === 'upload') {
@@ -622,11 +685,17 @@ try {
                 $extractedText = $ocr['text'];
                 $extractNote = $ocr['note'];
             } elseif ($fileExt === 'pdf') {
-                $extractedText = extractPdfBasicText($rawFullPath);
-                if (mb_strlen($extractedText, 'UTF-8') < 40) {
-                    $extractNote = 'ไฟล์ PDF นี้เป็นภาพสแกนหรือเข้ารหัสตัวอักษร — แอดมินสามารถวางข้อความที่ถอดความแล้วในช่องตรวจสอบ หรืออัปโหลดเป็นภาพ (.png/.jpg) เพื่อให้ Vision OCR ถอดความอัตโนมัติ';
+                if ($manualMarkdown !== '') {
+                    // Client-side PDF.js already extracted Unicode/Thai text cleanly
+                    $extractedText = $manualMarkdown;
+                    $extractNote = 'สกัดข้อความจาก PDF อัตโนมัติด้วย PDF.js สำเร็จ';
                 } else {
-                    $extractNote = 'สกัดข้อความเบื้องต้นจาก PDF สำเร็จ (กรุณาตรวจสอบความถูกต้องก่อนอนุมัติ)';
+                    $extractedText = extractPdfBasicText($rawFullPath);
+                    if (mb_strlen($extractedText, 'UTF-8') < 40) {
+                        $extractNote = 'ไฟล์ PDF นี้เป็นภาพสแกนหรือเข้ารหัสตัวอักษร — แอดมินสามารถกดปุ่ม "ดึงข้อความจาก PDF อัตโนมัติ" ในหน้าตรวจสอบ หรือวางข้อความที่ถอดความแล้วก่อนอนุมัติ';
+                    } else {
+                        $extractNote = 'สกัดข้อความเบื้องต้นจาก PDF สำเร็จ (กรุณาตรวจสอบความถูกต้องก่อนอนุมัติ)';
+                    }
                 }
             }
         } else {
@@ -635,7 +704,7 @@ try {
             $extractNote = 'นำเข้าจากข้อความ Markdown โดยตรง';
         }
 
-        if ($manualMarkdown !== '' && $hasFile) {
+        if ($manualMarkdown !== '' && $hasFile && $extractedText !== $manualMarkdown) {
             $extractedText = trim($manualMarkdown . "\n\n" . $extractedText);
         }
 

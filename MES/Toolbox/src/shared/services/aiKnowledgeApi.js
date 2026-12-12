@@ -19,6 +19,24 @@ export const aiKnowledgeApi = {
     return res.data;
   },
 
+  fetchRawFile: async (docId) => {
+    const res = await axios.get(API_URL(), {
+      params: { action: 'raw_file', doc_id: docId },
+      responseType: 'arraybuffer',
+      withCredentials: true,
+    });
+    return res.data;
+  },
+
+  ocrPage: async (imageBlob, filename = 'page.jpg') => {
+    const formData = new FormData();
+    formData.append('image', imageBlob, filename);
+    const res = await axios.post(`${API_URL()}?action=ocr_page`, formData, {
+      withCredentials: true,
+    });
+    return res.data;
+  },
+
   upload: async ({ file, title, category, revision, accessScope, manualMarkdown }) => {
     const formData = new FormData();
     formData.append('action', 'upload');
