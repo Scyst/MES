@@ -1000,17 +1000,43 @@ function querySystemAuditReport(string $targetDate, ?string $actionFilter = 'ALL
     $stmtSummary->execute([$targetDate]);
     $summary = $stmtSummary->fetch() ?: [];
 
+    $userApplySql = "OUTER APPLY (
+        SELECT TOP 1
+            COALESCE(NULLIF(LTRIM(RTRIM(e.name_th)), ''), NULLIF(LTRIM(RTRIM(u.fullname)), ''), s.username) as display_name,
+            NULLIF(LTRIM(RTRIM(u.aka)), '') as aka,
+            COALESCE(NULLIF(LTRIM(RTRIM(e.department_api)), ''), NULLIF(LTRIM(RTRIM(u.line)), '')) as dept
+        FROM dbo.USERS u WITH (NOLOCK)
+        LEFT JOIN dbo.MANPOWER_EMPLOYEES e WITH (NOLOCK) ON (u.emp_id = e.emp_id OR u.username = e.emp_id)
+        WHERE u.username = s.username OR CAST(u.id AS NVARCHAR(50)) = s.user_id
+    ) usr";
+
+    $formatUserLabel = static function (array $row): string {
+        $uname = (string)($row['username'] ?? '');
+        $name = trim((string)($row['display_name'] ?? ''));
+        $aka = trim((string)($row['aka'] ?? ''));
+        if ($name === '' || $name === $uname) {
+            return $aka !== '' ? "{$uname} ({$aka})" : $uname;
+        }
+        return $aka !== '' ? "{$name} ({$aka}) [รหัส {$uname}]" : "{$name} [รหัส {$uname}]";
+    };
+
     $stmtErrors = $pdo->prepare("SELECT TOP 5
-        id, username, role, action, module, new_value, remark, created_at
-        FROM SYSTEM_LOGS WITH (NOLOCK)
-        WHERE CAST(created_at AS DATE) = ? AND action = 'API_ERROR'
-        ORDER BY created_at DESC");
+        s.id, s.username, s.role, s.action, s.module, s.new_value, s.remark, s.created_at,
+        COALESCE(NULLIF(LTRIM(RTRIM(usr.display_name)), ''), s.username) as display_name,
+        usr.aka, usr.dept
+        FROM SYSTEM_LOGS s WITH (NOLOCK)
+        {$userApplySql}
+        WHERE CAST(s.created_at AS DATE) = ? AND s.action = 'API_ERROR'
+        ORDER BY s.created_at DESC");
     $stmtErrors->execute([$targetDate]);
     $recentErrors = [];
     foreach ($stmtErrors->fetchAll() ?: [] as $row) {
         $recentErrors[] = [
             'id' => (int)$row['id'],
             'username' => (string)$row['username'],
+            'user_display_name' => (string)($row['display_name'] ?? $row['username']),
+            'user_label' => $formatUserLabel($row),
+            'department' => (string)($row['dept'] ?? ''),
             'role' => (string)($row['role'] ?? 'unknown'),
             'module' => (string)($row['module'] ?? ''),
             'error_message' => (string)($row['new_value'] ?? ''),
@@ -1020,16 +1046,22 @@ function querySystemAuditReport(string $targetDate, ?string $actionFilter = 'ALL
     }
 
     $stmtRisks = $pdo->prepare("SELECT TOP 5
-        id, username, role, action, module, remark, created_at
-        FROM SYSTEM_LOGS WITH (NOLOCK)
-        WHERE CAST(created_at AS DATE) = ? AND (action LIKE 'DELETE%' OR action IN ('UNLOCK', 'DEACTIVATE_ITEM', 'RESET_PASSWORD_DEFAULT'))
-        ORDER BY created_at DESC");
+        s.id, s.username, s.role, s.action, s.module, s.remark, s.created_at,
+        COALESCE(NULLIF(LTRIM(RTRIM(usr.display_name)), ''), s.username) as display_name,
+        usr.aka, usr.dept
+        FROM SYSTEM_LOGS s WITH (NOLOCK)
+        {$userApplySql}
+        WHERE CAST(s.created_at AS DATE) = ? AND (s.action LIKE 'DELETE%' OR s.action IN ('UNLOCK', 'DEACTIVATE_ITEM', 'RESET_PASSWORD_DEFAULT'))
+        ORDER BY s.created_at DESC");
     $stmtRisks->execute([$targetDate]);
     $recentRisks = [];
     foreach ($stmtRisks->fetchAll() ?: [] as $row) {
         $recentRisks[] = [
             'id' => (int)$row['id'],
             'username' => (string)$row['username'],
+            'user_display_name' => (string)($row['display_name'] ?? $row['username']),
+            'user_label' => $formatUserLabel($row),
+            'department' => (string)($row['dept'] ?? ''),
             'role' => (string)($row['role'] ?? 'unknown'),
             'action' => (string)$row['action'],
             'module' => (string)($row['module'] ?? ''),
@@ -1039,21 +1071,27 @@ function querySystemAuditReport(string $targetDate, ?string $actionFilter = 'ALL
     }
 
     $eventSql = "SELECT TOP {$limit}
-        id, username, role, action, module, remark, ip_address, created_at
-        FROM SYSTEM_LOGS WITH (NOLOCK)
-        WHERE CAST(created_at AS DATE) = ?";
+        s.id, s.username, s.role, s.action, s.module, s.remark, s.ip_address, s.created_at,
+        COALESCE(NULLIF(LTRIM(RTRIM(usr.display_name)), ''), s.username) as display_name,
+        usr.aka, usr.dept
+        FROM SYSTEM_LOGS s WITH (NOLOCK)
+        {$userApplySql}
+        WHERE CAST(s.created_at AS DATE) = ?";
     $eventParams = [$targetDate];
     if (!empty($actionFilter) && $actionFilter !== 'ALL') {
-        $eventSql .= " AND action = ?";
+        $eventSql .= " AND s.action = ?";
         $eventParams[] = $actionFilter;
     }
-    $eventSql .= " ORDER BY created_at DESC";
+    $eventSql .= " ORDER BY s.created_at DESC";
     $stmtEvents = $pdo->prepare($eventSql);
     $stmtEvents->execute($eventParams);
     $recentEvents = [];
     foreach ($stmtEvents->fetchAll() ?: [] as $row) {
         $recentEvents[] = [
             'username' => (string)$row['username'],
+            'user_display_name' => (string)($row['display_name'] ?? $row['username']),
+            'user_label' => $formatUserLabel($row),
+            'department' => (string)($row['dept'] ?? ''),
             'role' => (string)($row['role'] ?? 'unknown'),
             'action' => (string)$row['action'],
             'module' => (string)($row['module'] ?? ''),
