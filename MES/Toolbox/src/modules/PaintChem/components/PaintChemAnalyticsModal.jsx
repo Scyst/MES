@@ -84,9 +84,13 @@ function CustomTooltip({ active, payload, label }) {
   );
 }
 
+function getProductionDateStr(offsetDays = 0) {
+  return new Date(Date.now() - 8 * 3600000 + offsetDays * 86400000).toLocaleDateString('en-CA');
+}
+
 export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMode = 'chart', onOvenSynced }) {
-  const [dateFrom, setDateFrom] = useState(() => new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA'));
-  const [dateTo, setDateTo] = useState(() => new Date().toLocaleDateString('en-CA'));
+  const [dateFrom, setDateFrom] = useState(() => getProductionDateStr(0));
+  const [dateTo, setDateTo] = useState(() => getProductionDateStr(0));
   const [shift, setShift] = useState('');
   const [activeTab, setActiveTab] = useState('degrease_sc');
   const [viewMode, setViewMode] = useState(initialViewMode); // 'chart' | 'table' | 'oven_iiot'
@@ -155,24 +159,43 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
   };
 
   const handleSetPreset = (preset) => {
-    const today = new Date().toLocaleDateString('en-CA');
-    if (preset === 'THIS_MONTH') {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const lastD = String(new Date(y, now.getMonth() + 1, 0).getDate()).padStart(2, '0');
+    const today = getProductionDateStr(0);
+    if (preset === 'TODAY') {
+      setDateFrom(today);
+      setDateTo(today);
+    } else if (preset === 'YESTERDAY') {
+      const yday = getProductionDateStr(-1);
+      setDateFrom(yday);
+      setDateTo(yday);
+    } else if (preset === 'THIS_MONTH') {
+      const [y, m] = today.split('-');
+      const lastD = String(new Date(Number(y), Number(m), 0).getDate()).padStart(2, '0');
       setDateFrom(`${y}-${m}-01`);
       setDateTo(`${y}-${m}-${lastD}`);
     } else if (preset === '7_DAYS') {
-      const d7 = new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA');
-      setDateFrom(d7);
+      setDateFrom(getProductionDateStr(-6));
       setDateTo(today);
     } else if (preset === '30_DAYS') {
-      const d30 = new Date(Date.now() - 30 * 86400000).toLocaleDateString('en-CA');
-      setDateFrom(d30);
+      setDateFrom(getProductionDateStr(-29));
       setDateTo(today);
     }
   };
+
+  const todayProd = getProductionDateStr(0);
+  const yesterdayProd = getProductionDateStr(-1);
+  const d7Prod = getProductionDateStr(-6);
+  const d30Prod = getProductionDateStr(-29);
+  const [prodY, prodM] = todayProd.split('-');
+  const monthStart = `${prodY}-${prodM}-01`;
+  const monthEnd = `${prodY}-${prodM}-${String(new Date(Number(prodY), Number(prodM), 0).getDate()).padStart(2, '0')}`;
+
+  const activePreset =
+    dateFrom === todayProd && dateTo === todayProd ? 'TODAY'
+      : dateFrom === yesterdayProd && dateTo === yesterdayProd ? 'YESTERDAY'
+        : dateFrom === d7Prod && dateTo === todayProd ? '7_DAYS'
+          : dateFrom === d30Prod && dateTo === todayProd ? '30_DAYS'
+            : dateFrom === monthStart && dateTo === monthEnd ? 'THIS_MONTH'
+              : '';
 
   const toggleSeries = (key) => {
     setHiddenSeries(prev => ({ ...prev, [key]: !prev[key] }));
@@ -402,27 +425,26 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 mr-1">ช่วงเวลา:</span>
-              <button
-                type="button"
-                onClick={() => handleSetPreset('THIS_MONTH')}
-                className="text-xs px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 rounded-md transition-colors font-medium border border-blue-200/50 dark:border-blue-800/40"
-              >
-                เดือนนี้
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSetPreset('7_DAYS')}
-                className="text-xs px-2.5 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 rounded-md transition-colors border border-gray-200 dark:border-gray-600"
-              >
-                7 วันล่าสุด
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSetPreset('30_DAYS')}
-                className="text-xs px-2.5 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 rounded-md transition-colors border border-gray-200 dark:border-gray-600"
-              >
-                30 วันล่าสุด
-              </button>
+              {[
+                { id: 'TODAY', label: 'วันนี้' },
+                { id: 'YESTERDAY', label: 'เมื่อวาน' },
+                { id: '7_DAYS', label: '7 วันล่าสุด' },
+                { id: '30_DAYS', label: '30 วันล่าสุด' },
+                { id: 'THIS_MONTH', label: 'เดือนนี้' },
+              ].map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => handleSetPreset(p.id)}
+                  className={`text-xs px-2.5 py-1 rounded-md transition-colors border cursor-pointer ${
+                    activePreset === p.id
+                      ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-semibold border-blue-200 dark:border-blue-800/60'
+                      : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 border-gray-200 dark:border-gray-600'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
