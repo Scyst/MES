@@ -93,6 +93,7 @@ const ISA95_DOMAINS = [
       '/iot-toolbox/sandbox-b9/MobileApp/index.html',
       '/production?tab=queue', '/scan-barcode', '/production?tab=printer',
       '/iot-toolbox/sandbox-b9/MES/MES/page/productionCopy/productionUI.php',
+      '/iot-toolbox/sandbox-b9/MES/MES/page/CCTV_Assembly/cctv_assemblyUI.php',
     ],
   },
   {
@@ -367,6 +368,7 @@ export default function HomeDashboard() {
     { title: 'Scan Barcode', desc: 'ระบบสแกนบาร์โค้ด', icon: Barcode, colorClass: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300', to: '/scan-barcode' },
     { title: 'Tag Printer', desc: 'พิมพ์แท็กส่งงาน (WIP/FG)', icon: Printer, colorClass: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300', to: '/production?tab=printer' },
     { title: 'Stop Causes', desc: 'แจ้งซ่อม/บันทึกเครื่องจักรหยุด', icon: Ban, colorClass: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300', to: '/pe/request' },
+    { title: 'Live CCTV', desc: 'ดูกล้องไลน์ Assembly และพ่นสีแบบเรียลไทม์', icon: Video, colorClass: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300', to: '/iot-toolbox/sandbox-b9/MES/MES/page/CCTV_Assembly/cctv_assemblyUI.php', roles: ['admin', 'creator'] },
   ], []);
 
   const warehouseServices = useMemo(() => [

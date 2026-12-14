@@ -179,6 +179,9 @@ function renderServiceLink($title, $desc, $icon, $url, $requiredPermission, $ico
                         renderServiceLink('Tag Printer', 'พิมพ์แท็กส่งงาน (WIP/FG)', '<i class="fas fa-print"></i>', '../production/label_printer.php', 'print_label', $themeProd);
                         renderServiceLink('Stop Causes', 'แจ้งซ่อม/บันทึกเครื่องจักรหยุด', '<i class="fas fa-ban"></i>', '../PE/peRequest.php', 'view_production', $themeProd);
                         renderServiceLink('PAINT Chemical', 'ระบบบันทึกเคมีสี (Check Sheet)', '<i class="fas fa-flask"></i>', '/iot-toolbox/sandbox-b9/Toolbox/#/paint-chem', 'view_production', $themeProd);
+                        if (in_array(strtolower($userRole), ['admin', 'creator'], true)) {
+                            renderServiceLink('Live CCTV', 'ดูกล้องไลน์ Assembly และพ่นสีแบบเรียลไทม์', '<i class="fas fa-video"></i>', '../CCTV_Assembly/cctv_assemblyUI.php', '', $themeProd);
+                        }
                         ?>
                     </div>
                 </div>
