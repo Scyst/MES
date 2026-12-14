@@ -132,6 +132,9 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
   const kpi = data?.kpi || {};
   const series = data?.series || [];
   const dailySummary = data?.dailySummary || [];
+  const dayCutLabels = series
+    .filter((pt) => pt.ts && pt.ts.endsWith(' 08:00'))
+    .map((pt) => pt.label);
   const ageMin = latest?.age_minutes !== null && latest?.age_minutes !== undefined ? Number(latest.age_minutes) : null;
   const isStale = ageMin !== null && ageMin > 10;
   const isLiveRunning = !isStale && Number(latest?.line_speed || 0) >= 0.1;
@@ -372,7 +375,7 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
                     กราฟเปรียบเทียบรวม: เตาอบสี (Bake PV) · เตาอบแห้ง (Dryoff PV) · ความเร็วสายพาน
                   </h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    แกนซ้าย: อุณหภูมิ 0–250 °C (สเปก 175–220 °C) · แกนขวา: ความเร็วสายพาน 0–6 m/min (สเปก 2.5–5.0 m/min)
+                    แกนซ้าย: อุณหภูมิ 0–250 °C (สเปก 175–220 °C) · แกนขวา: ความเร็วสายพาน 0–6 m/min · ตัดรอบวันทำงาน 08:00–07:59
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -406,6 +409,17 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
                     <YAxis yAxisId="temp" domain={[0, 250]} tick={MES_CHART_SEMANTIC.axisTick} unit="°" />
                     <YAxis yAxisId="speed" orientation="right" domain={[0, 6]} tick={MES_CHART_SEMANTIC.axisTick} unit=" m/m" />
                     <Tooltip content={<OvenTooltip />} />
+                    {dayCutLabels.length > 1 && dayCutLabels.map((lbl) => (
+                      <ReferenceLine
+                        key={lbl}
+                        x={lbl}
+                        yAxisId="temp"
+                        stroke="#94a3b8"
+                        strokeDasharray="3 3"
+                        strokeOpacity={0.55}
+                        label={{ value: '08:00', fill: '#64748b', fontSize: 9, position: 'insideTopRight' }}
+                      />
+                    ))}
                     {!hiddenOverlay.spec && (
                       <>
                         <ReferenceArea yAxisId="temp" y1={175} y2={220} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
@@ -497,6 +511,9 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
                       <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-20} textAnchor="end" height={40} />
                       <YAxis domain={[0, showExchanger ? 420 : 250]} tick={MES_CHART_SEMANTIC.axisTick} />
                       <Tooltip content={<OvenTooltip />} />
+                      {dayCutLabels.length > 1 && dayCutLabels.map((lbl) => (
+                        <ReferenceLine key={lbl} x={lbl} stroke="#94a3b8" strokeDasharray="3 3" strokeOpacity={0.55} />
+                      ))}
                       <ReferenceArea y1={175} y2={220} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
                       <ReferenceLine y={175} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
                       <ReferenceLine y={220} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
@@ -557,6 +574,9 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
                       <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-20} textAnchor="end" height={40} />
                       <YAxis domain={[0, showExchanger ? 550 : 250]} tick={MES_CHART_SEMANTIC.axisTick} />
                       <Tooltip content={<OvenTooltip />} />
+                      {dayCutLabels.length > 1 && dayCutLabels.map((lbl) => (
+                        <ReferenceLine key={lbl} x={lbl} stroke="#94a3b8" strokeDasharray="3 3" strokeOpacity={0.55} />
+                      ))}
                       <ReferenceArea y1={175} y2={220} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
                       <ReferenceLine y={175} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
                       <ReferenceLine y={220} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
@@ -601,6 +621,9 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
                       <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-20} textAnchor="end" height={40} />
                       <YAxis domain={[0, 6]} tick={MES_CHART_SEMANTIC.axisTick} />
                       <Tooltip content={<OvenTooltip />} />
+                      {dayCutLabels.length > 1 && dayCutLabels.map((lbl) => (
+                        <ReferenceLine key={lbl} x={lbl} stroke="#94a3b8" strokeDasharray="3 3" strokeOpacity={0.55} />
+                      ))}
                       <ReferenceArea y1={2.5} y2={5.0} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
                       <ReferenceLine y={2.5} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Min 2.5', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideTopLeft' }} />
                       <ReferenceLine y={5.0} stroke={MES_CHART_SEMANTIC.alarmLimitStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Max 5.0', fill: MES_CHART_SEMANTIC.alarmLimitStroke, fontSize: 10, position: 'insideBottomLeft' }} />
@@ -616,7 +639,7 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
           {dailySummary.length > 0 && (
             <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
               <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-700/40">
-                <h3 className="text-xs font-bold text-gray-700 dark:text-gray-200">สรุปสถิติเตาอบ &amp; สายพานรายวัน (Daily IIoT Summary)</h3>
+                <h3 className="text-xs font-bold text-gray-700 dark:text-gray-200">สรุปสถิติเตาอบ &amp; สายพานรายวัน (วันทำงาน 08:00 – 07:59)</h3>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">

@@ -17,8 +17,9 @@ require_once __DIR__ . '/../../db.php';
 require_once __DIR__ . '/../../utils/check_auth.php';
 require_once __DIR__ . '/../../utils/logger.php';
 
-$dateFrom  = $_GET['date_from'] ?? date('Y-m-d', strtotime('-7 days'));
-$dateTo    = $_GET['date_to']   ?? date('Y-m-d');
+$prodToday = date('Y-m-d', time() - 8 * 3600);
+$dateFrom  = $_GET['date_from'] ?? date('Y-m-d', strtotime($prodToday . ' -7 days'));
+$dateTo    = $_GET['date_to']   ?? $prodToday;
 $bucketReq = (int)($_GET['bucket_minutes'] ?? 0);
 $shift     = strtoupper(trim((string)($_GET['shift'] ?? '')));
 
@@ -49,8 +50,8 @@ try {
         $bucketMin = 60;
     }
 
-    $startTs = "$dateFrom 00:00:00";
-    $endTs   = "$dateTo 23:59:59";
+    $startTs = "$dateFrom 08:00:00";
+    $endTs   = date('Y-m-d', strtotime($dateTo . ' +1 day')) . ' 07:59:59';
     $shiftFilter = '';
     if ($shift === 'DAY') {
         $shiftFilter = 'AND DATEPART(HOUR, ts) BETWEEN 8 AND 19';
@@ -152,6 +153,7 @@ try {
         'maxBakeExch'      => $kpiRaw['max_bake_exch'] !== null ? (int)$kpiRaw['max_bake_exch'] : null,
         'maxDryExch'       => $kpiRaw['max_dry_exch'] !== null ? (int)$kpiRaw['max_dry_exch'] : null,
         'bucketMinutes'    => $bucketMin,
+        'workdayWindow'    => "$startTs ~ $endTs",
     ];
 
     // 3. Time-bucketed series (CTE avoids SQL Server pdo_sqlsrv GROUP BY param mismatch)
@@ -209,7 +211,7 @@ try {
     $stmtDaily = $pdo->prepare("
         ;WITH DailyBucket5 AS (
             SELECT
-                CONVERT(VARCHAR(10), CAST(ts AS DATE), 120) AS log_date,
+                CONVERT(VARCHAR(10), CAST(DATEADD(HOUR, -8, ts) AS DATE), 120) AS log_date,
                 (DATEDIFF(MINUTE, '2026-01-01', ts) / 5) AS b5,
                 AVG(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN 1.0 ELSE 0.0 END) AS run_ratio,
                 AVG(CASE WHEN line_speed BETWEEN 0.1 AND 10.0 THEN CAST(line_speed AS FLOAT) END) AS avg_speed,
@@ -226,7 +228,7 @@ try {
                 SUM(CASE WHEN line_speed IS NULL OR baking_oven_room_pv IS NULL OR dryoff_oven_room_pv IS NULL THEN 1 ELSE 0 END) AS raw_nulls
             FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
             WHERE ts BETWEEN ? AND ? {$shiftFilter}
-            GROUP BY CONVERT(VARCHAR(10), CAST(ts AS DATE), 120), (DATEDIFF(MINUTE, '2026-01-01', ts) / 5)
+            GROUP BY CONVERT(VARCHAR(10), CAST(DATEADD(HOUR, -8, ts) AS DATE), 120), (DATEDIFF(MINUTE, '2026-01-01', ts) / 5)
         ),
         DailyMarked AS (
             SELECT
