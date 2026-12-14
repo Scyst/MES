@@ -4,6 +4,19 @@ All schema changes to the production database must be documented here.
 
 ---
 
+## 2026-12-14 — Cycle Count Type/Sub-Type Scope Filter (`CYCLE_COUNT_SESSIONS`)
+
+**Agent:** Antigravity  
+**Feature:** เพิ่มคอลัมน์ `filter_material_type` และ `filter_sub_type` ในตาราง `dbo.CYCLE_COUNT_SESSIONS` เพื่อรองรับการเลือกตรวจนับสต๊อกเฉพาะหมวดหมู่สินค้า (เช่น `RM -> STEEL`, `PKG -> CASTER`) โดยค่า `NULL` หมายถึงตรวจนับทุกหมวดตามปกติ
+
+### Schema Alterations
+```sql
+ALTER TABLE dbo.CYCLE_COUNT_SESSIONS ADD filter_material_type VARCHAR(50) NULL;
+ALTER TABLE dbo.CYCLE_COUNT_SESSIONS ADD filter_sub_type NVARCHAR(100) NULL;
+```
+
+---
+
 ## 2026-12-12 — AI Knowledge Center HITL Approval Queue (`AI_KNOWLEDGE_DOCS`)
 
 **Agent:** Antigravity  

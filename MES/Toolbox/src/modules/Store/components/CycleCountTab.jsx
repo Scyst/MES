@@ -2,9 +2,10 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   Layers, Award, Search, Play, RefreshCw, CheckCircle2,
   Clock, MapPin, X, AlertTriangle, Check, ShieldCheck,
-  TrendingUp, BarChart2, Settings, ArrowRight, Loader2, FileCheck2
+  TrendingUp, BarChart2, Settings, ArrowRight, Loader2, FileCheck2, Download
 } from 'lucide-react';
 import { storeApi } from '../../../shared/services/storeApi';
+import { buildAndDownloadLocationPalletExcel } from '../utils/exportLocationPalletExcel';
 import CountingView from './CountingView';
 import ZoneSettingsModal from './ZoneSettingsModal';
 import ZoneHealthModal from './ZoneHealthModal';
@@ -20,6 +21,10 @@ export default function CycleCountTab({ onNavigateTab }) {
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [activeSession, setActiveSession] = useState(null);
   const [showMobileIraDetails, setShowMobileIraDetails] = useState(false);
+  const [categoriesData, setCategoriesData] = useState({ categories: [], sub_types: {} });
+  const [selectedMatType, setSelectedMatType] = useState('ALL');
+  const [selectedSubType, setSelectedSubType] = useState('ALL');
+  const [isExportingPallet, setIsExportingPallet] = useState(false);
 
   // Modals
   const [isZoneSettingsOpen, setIsZoneSettingsOpen] = useState(false);
@@ -60,19 +65,38 @@ export default function CycleCountTab({ onNavigateTab }) {
   useEffect(() => {
     fetchData();
     fetchHealthMetrics();
+    storeApi
+      .getMaterialCategories()
+      .then((res) => {
+        if (res?.success) {
+          const payload = res.data || res;
+          setCategoriesData({
+            categories: payload.categories || [],
+            sub_types: payload.sub_types || {}
+          });
+        }
+      })
+      .catch((err) => console.warn('Failed to load material categories:', err));
   }, []);
 
   const handleStartSession = async (loc) => {
     if (!loc) return;
     try {
-      const res = await storeApi.startCycleCountSession(loc.location_id);
+      const res = await storeApi.startCycleCountSession(loc.location_id, {
+        materialType: selectedMatType,
+        subType: selectedMatType === 'ALL' ? 'ALL' : selectedSubType
+      });
       if (res.success) {
+        const details = Array.isArray(res.details) ? res.details : [];
+        const countedFromDetails = details.filter((d) => d.actual_qty !== null && d.actual_qty !== undefined);
         setActiveSession({
           session_id: res.session_id,
           location_id: loc.location_id,
           location_name: loc.location_name,
           zone_name: loc.zone_name,
-          counted_items: res.counted_items || [],
+          filter_material_type: res.filter_material_type || null,
+          filter_sub_type: res.filter_sub_type || null,
+          counted_items: res.counted_items || countedFromDetails,
           expected_items: res.expected_items || []
         });
       } else {
@@ -80,6 +104,35 @@ export default function CycleCountTab({ onNavigateTab }) {
       }
     } catch (err) {
       alert(err.message || 'เกิดข้อผิดพลาดในการเริ่มเซสชั่น');
+    }
+  };
+
+  const handleExportPalletReport = async () => {
+    if (isExportingPallet) return;
+    try {
+      setIsExportingPallet(true);
+      const locId = selectedLocation?.location_id || 'ALL';
+      const locLabel = selectedLocation?.location_name || 'STORE_ALL';
+      const res = await storeApi.getLocationPalletReport({
+        locationType: 'STORE',
+        locationId: locId,
+        materialType: selectedMatType,
+        subType: selectedMatType === 'ALL' ? 'ALL' : selectedSubType,
+        hideZero: true
+      });
+      if (!res?.success || !res?.data) {
+        alert(res?.message || 'ไม่สามารถดึงข้อมูลรายงานรายพาเลทได้');
+        return;
+      }
+      const result = buildAndDownloadLocationPalletExcel(res.data, { locationLabel: locLabel });
+      if (!result.exported) {
+        alert('ไม่พบยอดสต๊อกหรือพาเลทตามเงื่อนไขที่เลือก');
+      }
+    } catch (err) {
+      console.error('Export Pallet Report Error:', err);
+      alert('เกิดข้อผิดพลาดในการส่งออก Excel: ' + err.message);
+    } finally {
+      setIsExportingPallet(false);
     }
   };
 
@@ -175,6 +228,16 @@ export default function CycleCountTab({ onNavigateTab }) {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={handleExportPalletReport}
+              disabled={isExportingPallet}
+              title={selectedLocation ? `Export รายพาเลทคลัง ${selectedLocation.location_name}` : 'Export รายงานสต๊อกราย Location แจกแจงรายพาเลท'}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-800 cursor-pointer disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{isExportingPallet ? 'กำลังส่งออก...' : 'Export รายพาเลท'}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setIsHealthModalOpen(true);
                 fetchHealthMetrics();
@@ -217,6 +280,15 @@ export default function CycleCountTab({ onNavigateTab }) {
             </div>
           </div>
           <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={handleExportPalletReport}
+              disabled={isExportingPallet}
+              title="Export รายพาเลท"
+              className="p-1 rounded-lg text-emerald-700 bg-emerald-50 border border-emerald-200 disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -357,6 +429,41 @@ export default function CycleCountTab({ onNavigateTab }) {
                 </option>
               );
             })}
+          </select>
+
+          <select
+            value={selectedMatType}
+            onChange={(e) => {
+              setSelectedMatType(e.target.value);
+              setSelectedSubType('ALL');
+            }}
+            title="เลือกนับเฉพาะ Type หลัก"
+            className="text-xs py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-blue-500 max-w-[130px] truncate flex-shrink-0"
+          >
+            <option value="ALL">ทุก Type (นับทั้งหมด)</option>
+            {(categoriesData.categories || []).map((c) => (
+              <option key={c.type} value={c.type}>
+                {c.type} · {c.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={selectedSubType}
+            onChange={(e) => setSelectedSubType(e.target.value)}
+            disabled={selectedMatType === 'ALL'}
+            title="เลือกนับเฉพาะ Sub-Type"
+            className="text-xs py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-blue-500 max-w-[140px] truncate flex-shrink-0 disabled:opacity-45"
+          >
+            <option value="ALL">ทุก Sub-Type</option>
+            {((categoriesData.sub_types && categoriesData.sub_types[selectedMatType]) || []).map((s) => (
+              <option key={s.val} value={s.val}>
+                {s.text || s.name || s.val}
+              </option>
+            ))}
+            {selectedMatType !== 'ALL' && (
+              <option value="UNSPECIFIED">ยังไม่ระบุหมวดย่อย</option>
+            )}
           </select>
 
           <button
@@ -540,7 +647,9 @@ export default function CycleCountTab({ onNavigateTab }) {
 
                           {/* Status Label */}
                           <span className={`text-[8.5px] sm:text-[9px] truncate max-w-full text-center ${statusColor}`}>
-                            {statusLabel}
+                            {status === 'IN_PROGRESS' && loc.filter_material_type
+                              ? `${loc.filter_material_type}${loc.filter_sub_type ? '/' + loc.filter_sub_type : ''}`
+                              : statusLabel}
                           </span>
                         </button>
                       );

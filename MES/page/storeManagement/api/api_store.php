@@ -21,6 +21,256 @@ function generateUniqueWipChildSerial(PDO $pdo, string $parentSerial): string {
     return substr($parentSerial, 0, max(1, 50 - strlen($fallback))) . $fallback;
 }
 
+/** Normalizes optional category filter string ('ALL' or '' -> null). */
+function normalizeCategoryFilter($val): ?string {
+    $trimmed = strtoupper(trim((string)($val ?? '')));
+    if ($trimmed === '' || $trimmed === 'ALL') {
+        return null;
+    }
+    return $trimmed;
+}
+
+/** Builds parameterized SQL snippet for dbo.ITEMS category/sub-category filtering. */
+function buildItemCategoryScopeSql(?string $matType, ?string $subType, string $alias = 'i'): array {
+    $clauses = [];
+    $params = [];
+    if ($matType !== null) {
+        if ($matType === 'UNSPECIFIED') {
+            $clauses[] = "($alias.material_type IS NULL OR LTRIM(RTRIM($alias.material_type)) = '')";
+        } else {
+            $clauses[] = "UPPER(LTRIM(RTRIM(ISNULL($alias.material_type, '')))) = ?";
+            $params[] = $matType;
+        }
+    }
+    if ($subType !== null) {
+        if ($subType === 'UNSPECIFIED') {
+            $clauses[] = "($alias.material_sub_type IS NULL OR LTRIM(RTRIM($alias.material_sub_type)) = '')";
+        } else {
+            $clauses[] = "UPPER(LTRIM(RTRIM(ISNULL($alias.material_sub_type, '')))) = ?";
+            $params[] = $subType;
+        }
+    }
+    return [empty($clauses) ? '' : ' AND ' . implode(' AND ', $clauses), $params];
+}
+
+/** Builds hierarchical Location -> Part -> Pallet + Untagged Onhand reconciliation report. */
+function buildLocationPalletReport(PDO $pdo, array $filters): array {
+    $locType = strtoupper(trim((string)($filters['location_type'] ?? 'STORE')));
+    $locId = trim((string)($filters['location_id'] ?? 'ALL'));
+    $matType = normalizeCategoryFilter($filters['material_type'] ?? 'ALL');
+    $subType = normalizeCategoryFilter($filters['sub_type'] ?? 'ALL');
+    $search = trim((string)($filters['search'] ?? ''));
+    $hideZeroRaw = strtolower(trim((string)($filters['hide_zero'] ?? '1')));
+    $hideZero = !in_array($hideZeroRaw, ['0', 'false', 'no'], true);
+
+    $commonClauses = ["l.is_active = 1"];
+    $commonParams = [];
+
+    if ($locType !== '' && $locType !== 'ALL') {
+        $commonClauses[] = "UPPER(LTRIM(RTRIM(ISNULL(l.location_type, '')))) = ?";
+        $commonParams[] = $locType;
+    }
+    if ($locId !== '' && strtoupper($locId) !== 'ALL' && is_numeric($locId) && intval($locId) > 0) {
+        $commonClauses[] = "l.location_id = ?";
+        $commonParams[] = intval($locId);
+    }
+    [$catSql, $catParams] = buildItemCategoryScopeSql($matType, $subType, 'i');
+    $commonParams = array_merge($commonParams, $catParams);
+
+    if ($search !== '') {
+        $commonClauses[] = "(i.sap_no LIKE ? OR i.part_no LIKE ? OR i.part_description LIKE ? OR l.location_name LIKE ?)";
+        $like = "%{$search}%";
+        array_push($commonParams, $like, $like, $like, $like);
+    }
+
+    $whereCommon = implode(' AND ', $commonClauses) . $catSql;
+
+    // 1. Query INVENTORY_ONHAND per Location + Item
+    $sqlOh = "
+        SELECT
+            l.location_id,
+            l.location_name,
+            ISNULL(NULLIF(LTRIM(RTRIM(l.zone_name)), ''), N'อื่น ๆ') AS zone_name,
+            ISNULL(l.location_type, 'STORE') AS location_type,
+            i.item_id,
+            ISNULL(i.sap_no, '') AS sap_no,
+            ISNULL(NULLIF(LTRIM(RTRIM(i.part_no)), ''), ISNULL(i.sap_no, '')) AS part_no,
+            ISNULL(i.part_description, '') AS part_description,
+            ISNULL(NULLIF(LTRIM(RTRIM(i.material_type)), ''), 'UNCLASSIFIED') AS material_type,
+            ISNULL(NULLIF(LTRIM(RTRIM(i.material_sub_type)), ''), '-') AS material_sub_type,
+            SUM(oh.quantity) AS onhand_qty
+        FROM dbo.INVENTORY_ONHAND oh WITH (NOLOCK)
+        JOIN dbo.LOCATIONS l WITH (NOLOCK) ON oh.location_id = l.location_id
+        JOIN dbo.ITEMS i WITH (NOLOCK) ON oh.parameter_id = i.item_id
+        WHERE ISNULL(oh.stock_type, 'UNRESTRICTED') = 'UNRESTRICTED'
+          AND $whereCommon
+        GROUP BY
+            l.location_id, l.location_name, l.zone_name, l.location_type,
+            i.item_id, i.sap_no, i.part_no, i.part_description, i.material_type, i.material_sub_type
+    ";
+    $stmtOh = $pdo->prepare($sqlOh);
+    $stmtOh->execute($commonParams);
+    $ohRows = $stmtOh->fetchAll(PDO::FETCH_ASSOC);
+
+    // 2. Query AVAILABLE RM_SERIAL_TAGS per Location + Item
+    $sqlTags = "
+        SELECT
+            l.location_id,
+            l.location_name,
+            ISNULL(NULLIF(LTRIM(RTRIM(l.zone_name)), ''), N'อื่น ๆ') AS zone_name,
+            ISNULL(l.location_type, 'STORE') AS location_type,
+            i.item_id,
+            ISNULL(i.sap_no, '') AS sap_no,
+            ISNULL(NULLIF(LTRIM(RTRIM(i.part_no)), ''), ISNULL(i.sap_no, '')) AS part_no,
+            ISNULL(i.part_description, '') AS part_description,
+            ISNULL(NULLIF(LTRIM(RTRIM(i.material_type)), ''), 'UNCLASSIFIED') AS material_type,
+            ISNULL(NULLIF(LTRIM(RTRIM(i.material_sub_type)), ''), '-') AS material_sub_type,
+            t.serial_no,
+            ISNULL(LTRIM(RTRIM(t.pallet_no)), '') AS pallet_no,
+            ISNULL(LTRIM(RTRIM(t.ctn_number)), '') AS ctn_number,
+            ISNULL(LTRIM(RTRIM(t.po_number)), '') AS po_number,
+            ISNULL(LTRIM(RTRIM(t.warehouse_no)), '') AS warehouse_no,
+            CONVERT(VARCHAR(10), t.received_date, 23) AS received_date,
+            t.current_qty
+        FROM dbo.RM_SERIAL_TAGS t WITH (NOLOCK)
+        JOIN dbo.LOCATIONS l WITH (NOLOCK) ON t.location_id = l.location_id
+        JOIN dbo.ITEMS i WITH (NOLOCK) ON t.item_id = i.item_id
+        WHERE t.status = 'AVAILABLE'
+          AND t.current_qty > 0
+          AND $whereCommon
+        ORDER BY l.location_name ASC, part_no ASC, t.received_date ASC, t.serial_no ASC
+    ";
+    $stmtTags = $pdo->prepare($sqlTags);
+    $stmtTags->execute($commonParams);
+    $tagRows = $stmtTags->fetchAll(PDO::FETCH_ASSOC);
+
+    $locMap = [];
+    $initLocation = function (array $r) use (&$locMap): int {
+        $lid = intval($r['location_id']);
+        if (!isset($locMap[$lid])) {
+            $locMap[$lid] = [
+                'location_id' => $lid,
+                'location_name' => $r['location_name'],
+                'zone_name' => $r['zone_name'],
+                'location_type' => $r['location_type'],
+                'part_count' => 0,
+                'pallet_count' => 0,
+                'total_tag_qty' => 0.0,
+                'total_untagged_qty' => 0.0,
+                'total_onhand_qty' => 0.0,
+                '_items' => []
+            ];
+        }
+        return $lid;
+    };
+
+    $initItem = function (int $lid, array $r) use (&$locMap): int {
+        $iid = intval($r['item_id']);
+        if (!isset($locMap[$lid]['_items'][$iid])) {
+            $locMap[$lid]['_items'][$iid] = [
+                'item_id' => $iid,
+                'sap_no' => $r['sap_no'],
+                'part_no' => $r['part_no'],
+                'part_description' => $r['part_description'],
+                'material_type' => $r['material_type'],
+                'material_sub_type' => $r['material_sub_type'],
+                'unit' => 'PCS',
+                'pallet_count' => 0,
+                'tag_total_qty' => 0.0,
+                'onhand_qty' => 0.0,
+                'untagged_qty' => 0.0,
+                'pallets' => []
+            ];
+        }
+        return $iid;
+    };
+
+    foreach ($ohRows as $r) {
+        $lid = $initLocation($r);
+        $iid = $initItem($lid, $r);
+        $locMap[$lid]['_items'][$iid]['onhand_qty'] = round(floatval($r['onhand_qty']), 4);
+    }
+
+    foreach ($tagRows as $r) {
+        $lid = $initLocation($r);
+        $iid = $initItem($lid, $r);
+        $qty = round(floatval($r['current_qty']), 4);
+        $locMap[$lid]['_items'][$iid]['pallets'][] = [
+            'serial_no' => $r['serial_no'],
+            'pallet_no' => $r['pallet_no'],
+            'ctn_number' => $r['ctn_number'],
+            'po_number' => $r['po_number'],
+            'warehouse_no' => $r['warehouse_no'],
+            'received_date' => $r['received_date'] ?: '-',
+            'qty' => $qty
+        ];
+        $locMap[$lid]['_items'][$iid]['pallet_count']++;
+        $locMap[$lid]['_items'][$iid]['tag_total_qty'] = round($locMap[$lid]['_items'][$iid]['tag_total_qty'] + $qty, 4);
+    }
+
+    $locations = [];
+    $summary = [
+        'location_count' => 0,
+        'part_count' => 0,
+        'pallet_count' => 0,
+        'total_tag_qty' => 0.0,
+        'total_untagged_qty' => 0.0,
+        'total_onhand_qty' => 0.0
+    ];
+
+    foreach ($locMap as $loc) {
+        $itemsList = [];
+        foreach ($loc['_items'] as $item) {
+            $item['untagged_qty'] = round($item['onhand_qty'] - $item['tag_total_qty'], 4);
+            if ($hideZero && abs($item['onhand_qty']) < 0.0001 && $item['pallet_count'] === 0) {
+                continue;
+            }
+            $loc['part_count']++;
+            $loc['pallet_count'] += $item['pallet_count'];
+            $loc['total_tag_qty'] = round($loc['total_tag_qty'] + $item['tag_total_qty'], 4);
+            $loc['total_untagged_qty'] = round($loc['total_untagged_qty'] + $item['untagged_qty'], 4);
+            $loc['total_onhand_qty'] = round($loc['total_onhand_qty'] + $item['onhand_qty'], 4);
+            $itemsList[] = $item;
+        }
+        if (empty($itemsList)) {
+            continue;
+        }
+        usort($itemsList, function ($a, $b) {
+            $cmp = strnatcasecmp($a['part_no'], $b['part_no']);
+            return $cmp !== 0 ? $cmp : strnatcasecmp($a['sap_no'], $b['sap_no']);
+        });
+        unset($loc['_items']);
+        $loc['items'] = $itemsList;
+        $locations[] = $loc;
+
+        $summary['location_count']++;
+        $summary['part_count'] += $loc['part_count'];
+        $summary['pallet_count'] += $loc['pallet_count'];
+        $summary['total_tag_qty'] = round($summary['total_tag_qty'] + $loc['total_tag_qty'], 4);
+        $summary['total_untagged_qty'] = round($summary['total_untagged_qty'] + $loc['total_untagged_qty'], 4);
+        $summary['total_onhand_qty'] = round($summary['total_onhand_qty'] + $loc['total_onhand_qty'], 4);
+    }
+
+    usort($locations, function ($a, $b) {
+        $zCmp = strnatcasecmp($a['zone_name'], $b['zone_name']);
+        return $zCmp !== 0 ? $zCmp : strnatcasecmp($a['location_name'], $b['location_name']);
+    });
+
+    return [
+        'locations' => $locations,
+        'summary' => $summary,
+        'filters' => [
+            'location_type' => $locType,
+            'location_id' => $locId,
+            'material_type' => $matType ?? 'ALL',
+            'sub_type' => $subType ?? 'ALL',
+            'search' => $search,
+            'hide_zero' => $hideZero
+        ],
+        'generated_at' => date('Y-m-d H:i:s')
+    ];
+}
+
 try {
     if (!isset($_SESSION['user'])) {
         http_response_code(401);
@@ -1736,6 +1986,11 @@ try {
         case 'cc_start_session':
             $location_id = (int)($_POST['location_id'] ?? 0);
             $userId = $_SESSION['user']['id'];
+            $reqMatType = normalizeCategoryFilter($_POST['material_type'] ?? null);
+            $reqSubType = normalizeCategoryFilter($_POST['sub_type'] ?? null);
+            if ($reqMatType === null) {
+                $reqSubType = null;
+            }
 
             if ($location_id === 0) {
                 throw new Exception("กรุณาระบุคลังสินค้าที่ต้องการตรวจนับ");
@@ -1744,17 +1999,19 @@ try {
             $pdo->beginTransaction();
             try {
                 // Check for active session
-                $stmt = $pdo->prepare("SELECT session_id FROM dbo.CYCLE_COUNT_SESSIONS WITH (UPDLOCK) WHERE location_id = ? AND status IN ('PENDING', 'IN_PROGRESS')");
+                $stmt = $pdo->prepare("SELECT session_id, status, filter_material_type, filter_sub_type FROM dbo.CYCLE_COUNT_SESSIONS WITH (UPDLOCK) WHERE location_id = ? AND status IN ('PENDING', 'IN_PROGRESS')");
                 $stmt->execute([$location_id]);
-                $session_id = $stmt->fetchColumn();
+                $activeSessionRow = $stmt->fetch(PDO::FETCH_ASSOC);
+                $session_id = $activeSessionRow ? (int)$activeSessionRow['session_id'] : 0;
+                $activeMatType = $reqMatType;
+                $activeSubType = $reqSubType;
 
                 if (!$session_id) {
-                    // Create new session with PENDING status (transitions to IN_PROGRESS when first item is counted)
-                    $stmt = $pdo->prepare("INSERT INTO dbo.CYCLE_COUNT_SESSIONS (location_id, status, created_by, created_at) VALUES (?, 'PENDING', ?, GETDATE())");
-                    $stmt->execute([$location_id, $userId]);
+                    $stmt = $pdo->prepare("INSERT INTO dbo.CYCLE_COUNT_SESSIONS (location_id, status, created_by, created_at, filter_material_type, filter_sub_type) VALUES (?, 'PENDING', ?, GETDATE(), ?, ?)");
+                    $stmt->execute([$location_id, $userId, $activeMatType, $activeSubType]);
                     $session_id = $pdo->lastInsertId();
 
-                    // Snapshot all currently AVAILABLE tags in this Store location (exclude WIP or issued tags)
+                    [$catSql, $catParams] = buildItemCategoryScopeSql($activeMatType, $activeSubType, 'i');
                     $stmtInsert = $pdo->prepare("
                         INSERT INTO dbo.CYCLE_COUNT_DETAILS (session_id, tag_serial_no, item_id, system_qty, is_wrong_location)
                         SELECT 
@@ -1764,17 +2021,58 @@ try {
                             t.current_qty,
                             0
                         FROM dbo.RM_SERIAL_TAGS t WITH (NOLOCK)
+                        JOIN dbo.ITEMS i WITH (NOLOCK) ON t.item_id = i.item_id
                         WHERE t.location_id = ? AND t.current_qty > 0 AND t.status = 'AVAILABLE'
+                        $catSql
                     ");
-                    $stmtInsert->execute([$session_id, $location_id]);
+                    $stmtInsert->execute(array_merge([$session_id, $location_id], $catParams));
                 } else {
-                    // Reconcile existing active session with live warehouse state:
-                    // 1. Purge uncounted tags (actual_qty IS NULL) that have since been issued (status != 'AVAILABLE'),
-                    //    moved to another shelf (location_id != ?), deleted, or depleted (current_qty <= 0)
+                    $existingMatType = normalizeCategoryFilter($activeSessionRow['filter_material_type'] ?? null);
+                    $existingSubType = normalizeCategoryFilter($activeSessionRow['filter_sub_type'] ?? null);
+
+                    $cntStmt = $pdo->prepare("SELECT COUNT(*) FROM dbo.CYCLE_COUNT_DETAILS WITH (NOLOCK) WHERE session_id = ? AND actual_qty IS NOT NULL");
+                    $cntStmt->execute([$session_id]);
+                    $alreadyCounted = (int)$cntStmt->fetchColumn();
+
+                    if ($activeSessionRow['status'] === 'PENDING' && $alreadyCounted === 0 && ($reqMatType !== $existingMatType || $reqSubType !== $existingSubType)) {
+                        $pdo->prepare("UPDATE dbo.CYCLE_COUNT_SESSIONS SET filter_material_type = ?, filter_sub_type = ? WHERE session_id = ?")
+                            ->execute([$reqMatType, $reqSubType, $session_id]);
+                        $pdo->prepare("DELETE FROM dbo.CYCLE_COUNT_DETAILS WHERE session_id = ?")
+                            ->execute([$session_id]);
+                        $activeMatType = $reqMatType;
+                        $activeSubType = $reqSubType;
+                    } else {
+                        $activeMatType = $existingMatType;
+                        $activeSubType = $existingSubType;
+                    }
+
+                    [$catSql, $catParams] = buildItemCategoryScopeSql($activeMatType, $activeSubType, 'i');
+
+                    // Reconcile existing active session with live warehouse state + active category scope:
+                    $purgeFilterMismatch = '';
+                    $purgeParams = [$session_id, $location_id];
+                    if ($activeMatType !== null) {
+                        if ($activeMatType === 'UNSPECIFIED') {
+                            $purgeFilterMismatch .= " OR (i.material_type IS NOT NULL AND LTRIM(RTRIM(i.material_type)) != '')";
+                        } else {
+                            $purgeFilterMismatch .= " OR UPPER(LTRIM(RTRIM(ISNULL(i.material_type, '')))) != ?";
+                            $purgeParams[] = $activeMatType;
+                        }
+                    }
+                    if ($activeSubType !== null) {
+                        if ($activeSubType === 'UNSPECIFIED') {
+                            $purgeFilterMismatch .= " OR (i.material_sub_type IS NOT NULL AND LTRIM(RTRIM(i.material_sub_type)) != '')";
+                        } else {
+                            $purgeFilterMismatch .= " OR UPPER(LTRIM(RTRIM(ISNULL(i.material_sub_type, '')))) != ?";
+                            $purgeParams[] = $activeSubType;
+                        }
+                    }
+
                     $stmtPurge = $pdo->prepare("
                         DELETE d
                         FROM dbo.CYCLE_COUNT_DETAILS d
                         LEFT JOIN dbo.RM_SERIAL_TAGS t WITH (NOLOCK) ON d.tag_serial_no = t.serial_no
+                        LEFT JOIN dbo.ITEMS i WITH (NOLOCK) ON d.item_id = i.item_id
                         WHERE d.session_id = ?
                           AND d.actual_qty IS NULL
                           AND (
@@ -1782,11 +2080,11 @@ try {
                               OR t.location_id != ? 
                               OR t.status != 'AVAILABLE' 
                               OR t.current_qty <= 0
+                              $purgeFilterMismatch
                           )
                     ");
-                    $stmtPurge->execute([$session_id, $location_id]);
+                    $stmtPurge->execute($purgeParams);
 
-                    // 2. Add any newly received or transferred AVAILABLE tags that arrived in this location after session was created
                     $stmtAddNew = $pdo->prepare("
                         INSERT INTO dbo.CYCLE_COUNT_DETAILS (session_id, tag_serial_no, item_id, system_qty, is_wrong_location)
                         SELECT 
@@ -1796,15 +2094,17 @@ try {
                             t.current_qty,
                             0
                         FROM dbo.RM_SERIAL_TAGS t WITH (NOLOCK)
+                        JOIN dbo.ITEMS i WITH (NOLOCK) ON t.item_id = i.item_id
                         WHERE t.location_id = ? 
                           AND t.current_qty > 0 
                           AND t.status = 'AVAILABLE'
+                          $catSql
                           AND NOT EXISTS (
                               SELECT 1 FROM dbo.CYCLE_COUNT_DETAILS d WITH (NOLOCK)
                               WHERE d.session_id = ? AND d.tag_serial_no = t.serial_no
                           )
                     ");
-                    $stmtAddNew->execute([$session_id, $location_id, $session_id]);
+                    $stmtAddNew->execute(array_merge([$session_id, $location_id], $catParams, [$session_id]));
                 }
                 $pdo->commit();
 
@@ -1878,6 +2178,8 @@ try {
                 $response = [
                     'success' => true, 
                     'session_id' => $session_id,
+                    'filter_material_type' => $activeMatType,
+                    'filter_sub_type' => $activeSubType,
                     'expected_items' => $expected_items,
                     'details' => $details,
                     'recount_items' => $recountItems,
@@ -1896,7 +2198,7 @@ try {
 
         case 'cc_scan_tag':
             $session_id = (int)($_POST['session_id'] ?? 0);
-            $tag_no = trim($_POST['tag_no'] ?? '');
+            $tag_no = trim($_POST['tag_no'] ?? $_POST['tag_serial_no'] ?? '');
             $actual_qty = (float)($_POST['actual_qty'] ?? -1);
             $remark = trim($_POST['remark'] ?? '');
             $auto_confirm = !empty($_POST['auto_confirm']);
@@ -1909,6 +2211,44 @@ try {
             $stmt = $pdo->prepare("SELECT id, item_id, system_qty, is_wrong_location FROM dbo.CYCLE_COUNT_DETAILS WHERE session_id = ? AND tag_serial_no = ?");
             $stmt->execute([$session_id, $tag_no]);
             $detail = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            $stmtSessScope = $pdo->prepare("SELECT filter_material_type, filter_sub_type FROM dbo.CYCLE_COUNT_SESSIONS WITH (NOLOCK) WHERE session_id = ?");
+            $stmtSessScope->execute([$session_id]);
+            $sessScope = $stmtSessScope->fetch(PDO::FETCH_ASSOC) ?: [];
+            $sessMatType = normalizeCategoryFilter($sessScope['filter_material_type'] ?? null);
+            $sessSubType = normalizeCategoryFilter($sessScope['filter_sub_type'] ?? null);
+
+            $checkTagScopeMismatch = function (PDO $pdo, string $serial, ?string $reqType, ?string $reqSub): ?array {
+                if ($reqType === null && $reqSub === null) {
+                    return null;
+                }
+                $st = $pdo->prepare("
+                    SELECT t.item_id, t.current_qty,
+                           UPPER(LTRIM(RTRIM(ISNULL(i.material_type, '')))) AS material_type,
+                           UPPER(LTRIM(RTRIM(ISNULL(i.material_sub_type, '')))) AS material_sub_type
+                    FROM dbo.RM_SERIAL_TAGS t WITH (NOLOCK)
+                    JOIN dbo.ITEMS i WITH (NOLOCK) ON t.item_id = i.item_id
+                    WHERE t.serial_no = ?
+                ");
+                $st->execute([$serial]);
+                $row = $st->fetch(PDO::FETCH_ASSOC);
+                if (!$row) {
+                    return null;
+                }
+                $tagMat = $row['material_type'];
+                $tagSub = $row['material_sub_type'];
+                $matOk = ($reqType === null) || ($reqType === 'UNSPECIFIED' ? $tagMat === '' : $tagMat === $reqType);
+                $subOk = ($reqSub === null) || ($reqSub === 'UNSPECIFIED' ? $tagSub === '' : $tagSub === $reqSub);
+                if ($matOk && $subOk) {
+                    return null;
+                }
+                $tagLabel = ($tagMat ?: 'UNSPECIFIED') . ($tagSub !== '' ? " / {$tagSub}" : '');
+                $scopeLabel = ($reqType ?: 'ALL') . ($reqSub !== null ? " / {$reqSub}" : '');
+                return [
+                    'tag_label' => $tagLabel,
+                    'scope_label' => $scopeLabel
+                ];
+            };
 
             // Handle Continuous Scan Auto-Confirm
             if ($auto_confirm) {
@@ -1930,13 +2270,21 @@ try {
                         'auto_confirmed' => true
                     ];
                 } else {
-                    // Tag not in session - signal frontend to auto-pause and prompt manual input
-                    $response = [
-                        'success' => false, 
-                        'need_manual' => true, 
-                        'is_wrong_location' => 1, 
-                        'message' => "แท็ก $tag_no ไม่ได้อยู่ในคลังนี้ (ของหลงคลัง) กรุณาระบุยอดและสาเหตุ"
-                    ];
+                    $mismatch = $checkTagScopeMismatch($pdo, $tag_no, $sessMatType, $sessSubType);
+                    if ($mismatch) {
+                        $response = [
+                            'success' => false,
+                            'out_of_scope' => true,
+                            'message' => "แท็ก $tag_no อยู่ในหมวด {$mismatch['tag_label']} ซึ่งอยู่นอกขอบเขตที่กำลังนับ ({$mismatch['scope_label']})"
+                        ];
+                    } else {
+                        $response = [
+                            'success' => false, 
+                            'need_manual' => true, 
+                            'is_wrong_location' => 1, 
+                            'message' => "แท็ก $tag_no ไม่ได้อยู่ในคลังนี้ (ของหลงคลัง) กรุณาระบุยอดและสาเหตุ"
+                        ];
+                    }
                 }
                 break;
             }
@@ -1956,8 +2304,17 @@ try {
 
                 $response = ['success' => true, 'variance' => $variance, 'is_wrong_location' => $detail['is_wrong_location']];
             } else {
-                // Wrong location - tag wasn't expected here
-                // Find it in the system
+                // Wrong location or out-of-scope check
+                $mismatch = $checkTagScopeMismatch($pdo, $tag_no, $sessMatType, $sessSubType);
+                if ($mismatch) {
+                    $response = [
+                        'success' => false,
+                        'out_of_scope' => true,
+                        'message' => "แท็ก $tag_no อยู่ในหมวด {$mismatch['tag_label']} ซึ่งอยู่นอกขอบเขตที่กำลังนับ ({$mismatch['scope_label']})"
+                    ];
+                    break;
+                }
+
                 $stmtFind = $pdo->prepare("SELECT item_id, current_qty FROM dbo.RM_SERIAL_TAGS WHERE serial_no = ?");
                 $stmtFind->execute([$tag_no]);
                 $foundTag = $stmtFind->fetch(PDO::FETCH_ASSOC);
@@ -2359,6 +2716,14 @@ try {
                     'sub_types' => $groupedSubTypes,
                     'all_sub_types' => array_values($allSubTypesSet)
                 ]
+            ];
+            break;
+
+        case 'get_location_pallet_report':
+            $reportData = buildLocationPalletReport($pdo, $_REQUEST);
+            $response = [
+                'success' => true,
+                'data' => $reportData
             ];
             break;
 

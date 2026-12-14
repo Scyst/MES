@@ -249,6 +249,12 @@ export default function CountingView({ session, onBack, onSessionFinished }) {
               <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400">
                 IN PROGRESS
               </span>
+              {session.filter_material_type && (
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                  เฉพาะ {session.filter_material_type}
+                  {session.filter_sub_type ? ` · ${session.filter_sub_type}` : ''}
+                </span>
+              )}
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               เซสชั่น #{session.session_id} • ตรวจนับจริงหน้างาน (Blind Count Mode)

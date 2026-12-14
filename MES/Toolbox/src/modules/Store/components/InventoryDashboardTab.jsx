@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import {
   Boxes, DollarSign, AlertCircle, RefreshCw, Search, Filter,
   TrendingDown, ShieldCheck, ChevronLeft, ChevronRight, Eye,
-  QrCode, FileText, ArrowLeftRight, Download
+  QrCode, FileText, ArrowLeftRight, Download, ChevronDown
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { storeApi } from '../../../shared/services/storeApi';
+import { buildAndDownloadLocationPalletExcel } from '../utils/exportLocationPalletExcel';
 import SecurityWatermark from '../../../shared/components/SecurityWatermark';
 import ItemDetailsModal from './ItemDetailsModal';
 import QuickScannerModal from './QuickScannerModal';
@@ -107,6 +108,37 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
   });
 
   const [isExporting, setIsExporting] = useState(false);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+
+  const handleExportPalletDetail = async () => {
+    setShowExportMenu(false);
+    try {
+      setIsExporting(true);
+      const res = await storeApi.getLocationPalletReport({
+        locationType,
+        locationId,
+        materialType,
+        subType: 'ALL',
+        search: searchInput.trim(),
+        hideZero
+      });
+      if (!res?.success || !res?.data) {
+        alert(res?.message || 'ไม่สามารถดึงข้อมูลรายงานรายพาเลทได้');
+        return;
+      }
+      const selectedLocObj = locations.find((l) => String(l.location_id) === String(locationId));
+      const locLabel = selectedLocObj?.location_name || (locationType !== 'ALL' ? locationType : 'ALL');
+      const result = buildAndDownloadLocationPalletExcel(res.data, { locationLabel: locLabel });
+      if (!result.exported) {
+        alert('ไม่พบยอดสต๊อกหรือพาเลทตามเงื่อนไขที่เลือก');
+      }
+    } catch (err) {
+      console.error('Export Pallet Detail Error:', err);
+      alert('เกิดข้อผิดพลาดในการส่งออกรายงานรายพาเลท: ' + err.message);
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const handleExportExcel = () => {
     try {
@@ -365,17 +397,56 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
             </button>
           )}
 
-          {/* Export to Excel Button */}
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            disabled={isExporting || items.length === 0}
-            title="ส่งออกรายงานสต็อกคงเหลือ (Excel .xlsx)"
-            className="flex items-center gap-1.5 px-3 py-1 h-8 rounded-lg text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer disabled:opacity-50 flex-shrink-0"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>{isExporting ? 'กำลังส่งออก...' : 'ส่งออก Excel'}</span>
-          </button>
+          {/* Export to Excel Dropdown Menu */}
+          <div className="relative flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowExportMenu((prev) => !prev)}
+              disabled={isExporting}
+              title="ส่งออกรายงานสต็อกคงเหลือ (Excel .xlsx)"
+              className="flex items-center gap-1.5 px-3 py-1 h-8 rounded-lg text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{isExporting ? 'กำลังส่งออก...' : 'ส่งออก Excel'}</span>
+              <ChevronDown className="w-3 h-3 opacity-70" />
+            </button>
+
+            {showExportMenu && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setShowExportMenu(false)} />
+                <div className="absolute right-0 mt-1.5 w-72 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl z-40 p-1.5 space-y-1">
+                  <button
+                    type="button"
+                    disabled={items.length === 0}
+                    onClick={() => {
+                      setShowExportMenu(false);
+                      handleExportExcel();
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 cursor-pointer"
+                  >
+                    <div className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      1. Export ตารางสรุปยอด (Onhand)
+                    </div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">
+                      ส่งออกข้อมูลสรุปยอดตามตัวกรองหน้าจอปัจจุบัน
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportPalletDetail}
+                    className="w-full text-left px-3 py-2 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer border-t border-slate-100 dark:border-slate-800"
+                  >
+                    <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                      2. Export รายละเอียดราย Location / พาเลท
+                    </div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">
+                      แจกแจงรายพาเลท + ยอดบัญชีที่ยังไม่ได้ผูกแท็ก (ตรงกับ Dashboard 100%)
+                    </div>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
 
           {/* Refresh Button on desktop */}
           <button

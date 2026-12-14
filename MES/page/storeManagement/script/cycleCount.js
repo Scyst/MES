@@ -7,6 +7,9 @@ let currentCameraDeviceId = null;
 let currentSessionDetails = [];
 let currentCountedCount = 0;
 let currentLocationRecountItems = [];
+let currentSessionMatType = 'ALL';
+let currentSessionSubType = 'ALL';
+let ccCategoriesData = { categories: [], sub_types: {} };
 
 const scannerModal = new bootstrap.Modal(document.getElementById('scannerModal'));
 const inputQtyModal = new bootstrap.Modal(document.getElementById('inputQtyModal'));
@@ -493,6 +496,12 @@ async function startSession() {
 
     const formData = createFormData('cc_start_session');
     formData.append('location_id', currentLocationId);
+    const typeEl = document.getElementById('ccFilterType');
+    const subEl = document.getElementById('ccFilterSubType');
+    currentSessionMatType = typeEl ? (typeEl.value || 'ALL') : 'ALL';
+    currentSessionSubType = (currentSessionMatType !== 'ALL' && subEl) ? (subEl.value || 'ALL') : 'ALL';
+    formData.append('material_type', currentSessionMatType);
+    formData.append('sub_type', currentSessionSubType);
 
     try {
         const req = await fetch(API_STORE, { method: 'POST', body: formData });
@@ -502,6 +511,9 @@ async function startSession() {
             Swal.close();
             currentSessionId = res.session_id;
             currentSessionDetails = res.details || [];
+            currentSessionMatType = res.filter_material_type || 'ALL';
+            currentSessionSubType = res.filter_sub_type || 'ALL';
+            updateActiveScopeBadge(currentSessionMatType, currentSessionSubType);
             
             // Check for Tier 2 Blind Recount items (Phase 3.2)
             if (res.recount_items && res.recount_items.length > 0) {
@@ -993,6 +1005,15 @@ async function handleScannedTag(tagCode) {
             });
 
             refreshSessionDetails();
+        } else if (res.out_of_scope) {
+            playErrorAlarm();
+            vibrateDevice([200, 100, 200]);
+            Swal.fire({
+                title: 'อยู่นอกหมวดที่กำลังนับ',
+                text: res.message || 'แท็กนี้ไม่ได้อยู่ในหมวดที่เลือกตรวจนับ',
+                icon: 'warning',
+                confirmButtonText: 'รับทราบ'
+            });
         } else {
             // Auto-pause continuous mode: Tag is either wrong location or requires manual reason/qty
             playErrorAlarm();
@@ -1149,6 +1170,9 @@ async function submitActualQty() {
                 });
                 refreshSessionDetails();
             }
+        } else if (res.out_of_scope) {
+            playErrorAlarm();
+            Swal.fire('อยู่นอกหมวดที่กำลังนับ', res.message || 'แท็กนี้ไม่ได้อยู่ในหมวดที่เลือกตรวจนับ', 'warning');
         } else {
             Swal.fire('Error', res.message || 'เกิดข้อผิดพลาด', 'error');
         }
@@ -1171,6 +1195,8 @@ async function refreshSessionDetails() {
 
     const formData = createFormData('cc_start_session');
     formData.append('location_id', currentLocationId);
+    formData.append('material_type', currentSessionMatType || 'ALL');
+    formData.append('sub_type', currentSessionSubType || 'ALL');
 
     try {
         const req = await fetch(API_STORE, { method: 'POST', body: formData });
@@ -1799,6 +1825,25 @@ document.addEventListener('DOMContentLoaded', async function () {
         } catch(e) {}
     });
 
+    // Initialize Material Categories for Type/Sub-Type filtering
+    try {
+        if (typeof loadMaterialCategories === 'function') {
+            ccCategoriesData = await loadMaterialCategories();
+            const typeSel = document.getElementById('ccFilterType');
+            if (typeSel && Array.isArray(ccCategoriesData.categories)) {
+                typeSel.innerHTML = '<option value="ALL">ทุก Type (นับทั้งหมด)</option>';
+                ccCategoriesData.categories.forEach((cat) => {
+                    const opt = document.createElement('option');
+                    opt.value = cat.type;
+                    opt.textContent = `${cat.type} · ${cat.name}`;
+                    typeSel.appendChild(opt);
+                });
+            }
+        }
+    } catch (e) {
+        console.warn('Category load error:', e);
+    }
+
     // Initialize Offline Engine
     try {
         await CycleCountOffline.init();
@@ -2131,6 +2176,109 @@ async function submitTier2Recount(countId) {
         }
     } catch (e) {
         Swal.fire('เกิดข้อผิดพลาด', e.message, 'error');
+    }
+}
+
+function onCycleCountTypeChange() {
+    const typeSel = document.getElementById('ccFilterType');
+    const subSel = document.getElementById('ccFilterSubType');
+    if (!typeSel || !subSel) return;
+
+    const chosenType = typeSel.value || 'ALL';
+    subSel.innerHTML = '<option value="ALL">ทุก Sub-Type</option>';
+
+    if (chosenType === 'ALL') {
+        subSel.disabled = true;
+        return;
+    }
+
+    const subs = (ccCategoriesData.sub_types && ccCategoriesData.sub_types[chosenType]) || [];
+    subs.forEach((s) => {
+        const opt = document.createElement('option');
+        opt.value = s.val;
+        opt.textContent = s.text || s.name || s.val;
+        subSel.appendChild(opt);
+    });
+    const unspecOpt = document.createElement('option');
+    unspecOpt.value = 'UNSPECIFIED';
+    unspecOpt.textContent = 'ยังไม่ระบุหมวดย่อย (Blank)';
+    subSel.appendChild(unspecOpt);
+    subSel.disabled = false;
+}
+
+function updateActiveScopeBadge(matType, subType) {
+    const badge = document.getElementById('activeScopeBadge');
+    if (!badge) return;
+    if (!matType || matType === 'ALL') {
+        badge.classList.add('d-none');
+        badge.textContent = '';
+        return;
+    }
+    const label = subType && subType !== 'ALL' ? `เฉพาะ ${matType} · ${subType}` : `เฉพาะ ${matType}`;
+    badge.innerHTML = `<i class="fas fa-filter me-1"></i>${escapeHTML(label)}`;
+    badge.classList.remove('d-none');
+}
+
+async function openPalletReportExportModal() {
+    const locInput = document.getElementById('locationSelect');
+    const selectedLocId = locInput && locInput.value ? locInput.value : '';
+    const selectedLocName = locInput && locInput.dataset.name ? locInput.dataset.name : '';
+    const curType = document.getElementById('ccFilterType')?.value || 'ALL';
+    const curSubType = (curType !== 'ALL' ? document.getElementById('ccFilterSubType')?.value : 'ALL') || 'ALL';
+
+    let scopeHtml = `<div class="text-start mt-2" style="font-size: 0.9rem;">`;
+    if (selectedLocId) {
+        scopeHtml += `
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="ccExportLocScope" id="ccExpSelected" value="SELECTED" checked>
+                <label class="form-check-label fw-bold text-primary" for="ccExpSelected">
+                    1. เฉพาะ Location ที่เลือก (${escapeHTML(selectedLocName)})
+                </label>
+            </div>
+        `;
+    }
+    scopeHtml += `
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="ccExportLocScope" id="ccExpAllStore" value="ALL_STORE" ${!selectedLocId ? 'checked' : ''}>
+                <label class="form-check-label fw-bold text-success" for="ccExpAllStore">
+                    ${selectedLocId ? '2.' : '1.'} ทุก Location ในคลัง STORE (สรุปแยกตาม Location รายพาเลท)
+                </label>
+            </div>
+            <div class="alert alert-light border py-2 px-3 mt-3 mb-0 small text-muted">
+                <div><b>ตัวกรองหมวดสินค้าปัจจุบัน:</b> ${escapeHTML(curType === 'ALL' ? 'ทุก Type' : curType + (curSubType !== 'ALL' ? ' / ' + curSubType : ''))}</div>
+                <div class="mt-1">รายงานจะแจกแจงรายพาเลท/เลขแท็ก พร้อมบรรทัด <b>"ยอดบัญชีที่ยังไม่ได้ผูกแท็ก"</b> เพื่อให้ยอดรวมตรงกับ Dashboard 100%</div>
+            </div>
+        </div>
+    `;
+
+    const { value: chosenScope } = await Swal.fire({
+        title: 'Export รายงานสต๊อกราย Location (รายพาเลท)',
+        html: scopeHtml,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: '<i class="fas fa-file-excel me-1"></i> Export Excel',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#198754',
+        preConfirm: () => {
+            const el = document.querySelector('input[name="ccExportLocScope"]:checked');
+            return el ? el.value : null;
+        }
+    });
+
+    if (!chosenScope) return;
+
+    try {
+        await exportLocationPalletReport({
+            location_type: 'STORE',
+            location_id: chosenScope === 'SELECTED' && selectedLocId ? selectedLocId : 'ALL',
+            location_label: chosenScope === 'SELECTED' && selectedLocName ? selectedLocName : 'STORE_ALL',
+            material_type: curType,
+            sub_type: curSubType,
+            hide_zero: true
+        });
+    } catch (err) {
+        console.error('Export CycleCount Pallet Report Error:', err);
+        Swal.fire('เกิดข้อผิดพลาด', err.message || 'ไม่สามารถส่งออก Excel ได้', 'error');
     }
 }
 

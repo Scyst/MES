@@ -1376,11 +1376,18 @@ window.exportInventoryData = async function() {
     }
 
     optionsHtml += `
-            <div class="form-check mb-2">
+            <div class="form-check mb-3">
                 <input class="form-check-input" type="radio" name="exportType" id="expAll" value="ALL">
                 <label class="form-check-label fw-bold text-danger" for="expAll">
                     3. Export แยกตามพิกัดย่อยใน "${escapeHTML(locType !== 'ALL' ? locTypeText : 'ทุกคลัง')}" (แยกชีท + ผูกสูตรรวม)
                     <div class="small text-muted fw-normal mt-1">แต่ละพิกัดในกลุ่ม ${escapeHTML(locType !== 'ALL' ? locType : 'ALL')} จะแยกเป็น 1 ชีท และมีชีท Summary รวมยอด</div>
+                </label>
+            </div>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="exportType" id="expPalletDetail" value="PALLET_DETAIL">
+                <label class="form-check-label fw-bold text-dark" for="expPalletDetail">
+                    4. Export รายละเอียดราย Location แจกแจงรายพาเลท (ตรงตามยอดบัญชี 100%)
+                    <div class="small text-muted fw-normal mt-1">แสดงรายการแต่ละพาเลท/เลขแท็ก พร้อมบรรทัดยอดบัญชีที่ยังไม่ได้ผูกแท็ก (2 ชีต: สรุปตามคลัง + ข้อมูลดิบ)</div>
                 </label>
             </div>
         </div>
@@ -1401,6 +1408,25 @@ window.exportInventoryData = async function() {
     });
 
     if (!exportType) return;
+
+    if (exportType === 'PALLET_DETAIL') {
+        try {
+            const subTypeEl = document.getElementById('subMaterialFilter') || document.getElementById('subTypeFilter');
+            await exportLocationPalletReport({
+                location_type: locType,
+                location_id: locId,
+                location_label: locId !== 'ALL' ? rawLocName : (locType !== 'ALL' ? locTypeText : 'ALL'),
+                material_type: matType,
+                sub_type: subTypeEl ? (subTypeEl.value || 'ALL') : 'ALL',
+                search: searchStr,
+                hide_zero: hideZero
+            });
+        } catch (err) {
+            console.error('Export Pallet Detail Error:', err);
+            Swal.fire('เกิดข้อผิดพลาด', err.message || 'ไม่สามารถส่งออกรายงานรายพาเลทได้', 'error');
+        }
+        return;
+    }
 
     try {
         if (typeof Swal !== 'undefined') {

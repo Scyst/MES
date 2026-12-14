@@ -20,18 +20,23 @@ $stmt = $pdo->prepare("
         l.location_id, 
         l.location_name,
         l.zone_name,
-        (SELECT TOP 1 status 
-         FROM dbo.CYCLE_COUNT_SESSIONS s WITH (NOLOCK) 
-         WHERE s.location_id = l.location_id 
-           AND s.created_at >= :start_date AND s.created_at <= :end_date
-         ORDER BY s.session_id DESC) as current_status,
+        sess.status as current_status,
+        sess.filter_material_type,
+        sess.filter_sub_type,
         (SELECT COUNT(*) 
          FROM dbo.INVENTORY_CYCLE_COUNTS c WITH (NOLOCK) 
          WHERE c.location_id = l.location_id 
            AND c.status = 'FLAGGED_FOR_RECOUNT' 
            AND c.is_flagged_recount = 1 
            AND c.recount_qty IS NULL) as recount_needed_count
-    FROM dbo.LOCATIONS l WITH (NOLOCK) 
+    FROM dbo.LOCATIONS l WITH (NOLOCK)
+    OUTER APPLY (
+        SELECT TOP 1 s.status, s.filter_material_type, s.filter_sub_type
+        FROM dbo.CYCLE_COUNT_SESSIONS s WITH (NOLOCK)
+        WHERE s.location_id = l.location_id
+          AND s.created_at >= :start_date AND s.created_at <= :end_date
+        ORDER BY s.session_id DESC
+    ) sess
     WHERE l.location_type = 'STORE' AND l.is_active = 1 
     ORDER BY l.location_name
 ");
@@ -648,6 +653,9 @@ $pageHeaderSubtitle = "ระบบตรวจนับสินค้าใน
                                 </div>
                             </div>
                             <div class="d-flex align-items-center gap-1.5 flex-wrap">
+                                <button class="btn btn-sm btn-outline-success border shadow-xs fw-semibold rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1.5" onclick="openPalletReportExportModal()" title="ส่งออกรายงานสต๊อกราย Location แจกแจงรายพาเลท (Excel)" style="font-size: 0.78rem;">
+                                    <i class="fas fa-file-excel text-success"></i> <span>Export รายพาเลท</span>
+                                </button>
                                 <button class="btn btn-sm btn-outline-primary border shadow-xs fw-semibold rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1.5" onclick="openPrdReturnModal()" title="รับคืนวัตถุดิบ/พาเลทจากฝ่ายผลิต" style="font-size: 0.78rem;">
                                     <i class="fas fa-undo-alt text-primary"></i> <span>รับของคืนจาก PRD</span>
                                 </button>
@@ -812,6 +820,11 @@ $pageHeaderSubtitle = "ระบบตรวจนับสินค้าใน
                                                         <?= $recountBadge ?>
                                                         <?= $icon ?>
                                                         <span><?= htmlspecialchars($loc['location_name']) ?></span>
+                                                        <?php if (!empty($loc['filter_material_type']) && $loc['current_status'] === 'IN_PROGRESS'): ?>
+                                                            <span class="d-block text-truncate" style="font-size: 0.6rem; opacity: 0.85;">
+                                                                <?= htmlspecialchars($loc['filter_material_type'] . (!empty($loc['filter_sub_type']) ? '/' . $loc['filter_sub_type'] : '')) ?>
+                                                            </span>
+                                                        <?php endif; ?>
                                                     </button>
                                                 </div>
                                             <?php endforeach; ?>
@@ -821,7 +834,19 @@ $pageHeaderSubtitle = "ระบบตรวจนับสินค้าใน
                             <?php endforeach; ?>
                         </div>
                         
-                        <div class="flex-shrink-0 pt-2.5 bg-white mt-auto position-sticky bottom-0 border-top" style="z-index: 10;">
+                        <div class="flex-shrink-0 pt-2 bg-white mt-auto position-sticky bottom-0 border-top" style="z-index: 10;">
+                            <div class="row g-1.5 mb-2 align-items-center">
+                                <div class="col-6">
+                                    <select id="ccFilterType" class="form-select form-select-sm fw-semibold" onchange="onCycleCountTypeChange()" title="เลือกนับเฉพาะ Type หลัก">
+                                        <option value="ALL">ทุก Type (นับทั้งหมด)</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <select id="ccFilterSubType" class="form-select form-select-sm" disabled title="เลือกนับเฉพาะ Sub-Type">
+                                        <option value="ALL">ทุก Sub-Type</option>
+                                    </select>
+                                </div>
+                            </div>
                             <input type="hidden" id="locationSelect">
                             <button class="btn-start-cc" onclick="startSession()" id="btnStartSession" disabled>
                                 <i class="fas fa-play-circle fs-5"></i>
@@ -846,6 +871,7 @@ $pageHeaderSubtitle = "ระบบตรวจนับสินค้าใน
                                 <span class="badge rounded-pill bg-info-subtle text-info border border-info-subtle px-2 py-1" style="font-size: 0.7rem;" title="Blind Count: ระบบปิดบังยอดและเลขแท็กเพื่อให้นับจากของจริง">
                                     <i class="fas fa-eye-slash me-1"></i>Blind Count
                                 </span>
+                                <span id="activeScopeBadge" class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 d-none" style="font-size: 0.7rem;"></span>
                             </div>
                             <div class="d-flex align-items-center gap-1.5 flex-shrink-0 ms-2">
                                 <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1 shadow-xs" onclick="resetCountingSession()" title="ยกเลิกการนับและรีเซ็ตเพื่อเริ่มใหม่" style="font-size: 0.75rem;">
@@ -1236,6 +1262,7 @@ $pageHeaderSubtitle = "ระบบตรวจนับสินค้าใน
         const API_STORE = 'api/api_store.php';
         window.zoneHealthData = <?= json_encode($healthMetrics, JSON_UNESCAPED_UNICODE) ?>;
     </script>
+    <script src="../../utils/libs/xlsx.full.min.js"></script>
     <script src="script/storeCommon.js?v=<?= time() ?>"></script>
     <script src="script/storeApprovalCommon.js?v=<?= time() ?>"></script>
     <script src="script/cycleCount.js?v=<?= time() ?>"></script>

@@ -87,12 +87,14 @@ export const storeApi = {
   },
 
   /**
-   * Start or resume a cycle count session for a specific location
+   * Start or resume a cycle count session for a specific location (with optional Type/Sub-Type scope)
    */
-  startCycleCountSession: async (locationId) => {
+  startCycleCountSession: async (locationId, { materialType = 'ALL', subType = 'ALL' } = {}) => {
     return await apiPost(BASE_URL, {
       action: 'cc_start_session',
-      location_id: locationId
+      location_id: locationId,
+      material_type: materialType || 'ALL',
+      sub_type: subType || 'ALL'
     });
   },
 
@@ -168,6 +170,28 @@ export const storeApi = {
    */
   getMaterialCategories: async () => {
     return await apiGet(BASE_URL, { action: 'get_material_categories' });
+  },
+
+  /**
+   * Fetch hierarchical Location -> Part -> Pallet + Untagged report data
+   */
+  getLocationPalletReport: async ({
+    locationType = 'STORE',
+    locationId = 'ALL',
+    materialType = 'ALL',
+    subType = 'ALL',
+    search = '',
+    hideZero = true
+  } = {}) => {
+    return await apiGet(BASE_URL, {
+      action: 'get_location_pallet_report',
+      location_type: locationType,
+      location_id: locationId,
+      material_type: materialType,
+      sub_type: subType,
+      search,
+      hide_zero: hideZero ? '1' : '0'
+    });
   },
 
   /**
