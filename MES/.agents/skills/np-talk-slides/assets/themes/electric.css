@@ -1,0 +1,57 @@
+/* theme "electric": Black #111111 · Graphite #4A4A4A · Electric Yellow #FFD60A
+   Yellow is a fill colour, never text on white (contrast ~1.5:1). On white slides the accent becomes a
+   yellow highlighter behind black text; on dark slides yellow text is fine (contrast ~14:1). */
+:root{--bk:#111111;--bk2:#4A4A4A;--ink:#111111;--muted:#4A4A4A;--pc:#FFD60A;--hl:#FFD60A}
+.s,[style*="--pc"]{--pc:#FFD60A!important}
+/* highlighter for the accent phrase and bold words on light slides */
+.s:not(.dark) em{color:var(--ink);background:linear-gradient(transparent 55%,var(--hl) 55%,var(--hl) 90%,transparent 90%);padding:0 .06em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mech{border-left-color:var(--hl);background:#F4F4F4}
+.hn,.after .ct,.bar.hi b,.crow.hi b,.cs .rs,.pgr.hi .pgn b,.mu em,.file-note .ico{color:var(--ink)}
+/* the "after" / result cards become solid yellow with black text */
+.hkc,.tpc{background:var(--hl);border-color:var(--hl);color:var(--ink)}
+.hkc b,.tpc>b,.hkc .ico,.tpc .tpn,.tpc .tpb,.hkc b i{color:var(--ink)}
+.hka .ico{color:var(--ink)}
+.hkb{background:var(--bk2)}
+.hkb .ico{color:var(--hl)}
+.mech b{color:var(--ink)}
+.hd .kk::before{background:var(--hl)}
+.ft b{color:var(--ink)}
+/* dark slides: graphite as the second surface */
+.dv-art{color:var(--bk)}
+.stat.hi{background:var(--bk)}
+
+/* ---- generated: orange accents of the base layouts -> black / yellow (semantic red & green kept) ---- */
+.rc.hum{background:#FFD60A;color:#111111}
+.smr .ico{color:#111111}
+.smr em{color:#111111}
+.mn1 .ico{color:#111111}
+.fcn{background:#FFD60A;color:#111111}
+.fcr .ico{color:#111111}
+.dvs{border:2px solid var(--pc,#FFD60A)}
+.dvs .ico{color:#111111}
+.dkp.warn{border-color:#FFD60A}
+.mob{color:#111111;background:#FFF8D1}
+.moh .ico{color:#111111}
+.bfl.hum{background:#FFF8D1}
+.bfl.hum b{color:#111111}
+.bfn.hum{border-color:#FFD60A}
+.bfn.hum .ico{color:#111111}
+.dxk i.o{border-color:#FFD60A}
+.dxa{background:#FFF8D1;border:3px solid #FFD60A}
+.dxa .ico{color:#111111}
+.vzo .hm{border-color:#FFD60A;background:#FFF8D1}
+.vzo .hm .ico{color:#111111}
+.tps .ico{color:#111111}
+.tpa .ico{color:#111111}
+.tqc:last-child{background:#FFF8D1}
+.tqc>small{color:#111111}
+.tqo{border:2px solid #FFE97A}
+.tqo b{color:#111111}
+.tqpost{border:2px solid #FFE97A}
+.tqsh u{background:#FFD60A;color:#111111}
+.tqch.h{background:#FFF8D1;border:2px dashed #FFD60A;color:#111111}
+.tqt .ico{color:#111111}
+.bgc>.ico{color:#111111}
+.gtx i{background:#FFD60A;color:#111111}
+.gtq{background:#FFF8D1;border:4px solid #FFD60A}
+.hero .hn{padding-left:28px;border-left:14px solid var(--hl)}
