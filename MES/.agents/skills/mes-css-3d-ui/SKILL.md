@@ -25,7 +25,7 @@ Use this skill whenever building **interactive 3D UI visuals** inside `Toolbox` 
 Import from [`Toolbox/src/shared/components/Css3DStage.jsx`](../../../Toolbox/src/shared/components/Css3DStage.jsx):
 
 ```jsx
-import Css3DStage, { Css3DLayer } from '../../../shared/components/Css3DStage';
+import Css3DStage, { Css3DLayer, Css3DBox } from '../../../shared/components/Css3DStage';
 ```
 
 ### Props Reference
@@ -40,6 +40,15 @@ import Css3DStage, { Css3DLayer } from '../../../shared/components/Css3DStage';
   - `z` (number, default `0`): Base `translateZ` elevation in `px`.
   - `exploded` (boolean, default `false`): Adds `explodeOffset` (default `120px`) to separate stacked layers smoothly.
   - `revealed` (boolean, default `true`): Progressive reveal animation (flies in from `z + 260px`).
+- **`Css3DBox`**
+  - `x`, `y`, `z` (number, default `0`): Floor position & elevation in `px`.
+  - `w`, `d`, `h` (number, default `120`, `120`, `80`): Width, depth, and vertical height in `px`.
+  - `color` (string, default `'#2A2A2F'`): Base color (side walls auto-shade at `0.82` / `0.76` / `0.68` / `0.62` brightness).
+  - `glow` (boolean, default `false`): Adds accent glow shadow on the top face (ideal for active machines / AI hub / alert racks).
+  - `onClick` (function): Makes the 3D block clickable without misfiring after drag-orbit.
+  - `children`: Content rendered on the top face (icons, zone code, KPI badge).
+
+> **Skill Boundary:** Use `mes-css-3d-ui` for **live React UI inside `Toolbox` OS**. For **standalone HTML presentation slides** with Three.js worlds or SVG explainer animations, use `np-talk-slides` instead.
 
 ---
 

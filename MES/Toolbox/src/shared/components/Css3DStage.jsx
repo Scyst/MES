@@ -144,7 +144,7 @@ export default function Css3DStage({
     >
       <div
         ref={sceneRef}
-        className={`w-full h-full transition-transform duration-75 ease-out ${stageClassName}`}
+        className={`w-full h-full ${stageClassName}`}
         style={{ transformStyle: 'preserve-3d' }}
       >
         {children}
@@ -186,6 +186,116 @@ export function Css3DLayer({
       }}
     >
       {children}
+    </div>
+  );
+}
+
+/**
+ * Css3DBox
+ * Pure CSS 3D solid block (footprint w x d at floor x, y, z with height h)
+ * with automatic directional shading for racks, pallets, machines, and hubs.
+ */
+export function Css3DBox({
+  children,
+  x = 0,
+  y = 0,
+  z = 0,
+  w = 120,
+  d = 120,
+  h = 80,
+  color = '#2A2A2F',
+  glow = false,
+  onClick,
+  className = '',
+  topClassName = '',
+  style = {},
+}) {
+  const faceBase = {
+    position: 'absolute',
+    backgroundColor: color,
+    border: '1px solid rgba(255,255,255,0.12)',
+    backfaceVisibility: 'hidden',
+  };
+
+  return (
+    <div
+      onClick={onClick}
+      className={`absolute ${onClick ? 'cursor-pointer' : ''} ${className}`}
+      style={{
+        width: `${w}px`,
+        height: `${d}px`,
+        transformStyle: 'preserve-3d',
+        transform: `translate3d(${x}px, ${y}px, ${z}px)`,
+        ...style,
+      }}
+    >
+      {/* Top face */}
+      <div
+        className={`flex items-center justify-center ${topClassName}`}
+        style={{
+          ...faceBase,
+          left: 0,
+          top: 0,
+          width: `${w}px`,
+          height: `${d}px`,
+          transform: `translateZ(${h}px)`,
+          boxShadow: glow ? `0 0 28px ${color}88` : undefined,
+        }}
+      >
+        {children}
+      </div>
+
+      {/* Back & Front faces (Y-axis walls) */}
+      <div
+        style={{
+          ...faceBase,
+          left: 0,
+          top: `-${h}px`,
+          width: `${w}px`,
+          height: `${h}px`,
+          transformOrigin: '50% 100%',
+          transform: 'rotateX(-90deg)',
+          filter: 'brightness(0.82)',
+        }}
+      />
+      <div
+        style={{
+          ...faceBase,
+          left: 0,
+          top: `${d - h}px`,
+          width: `${w}px`,
+          height: `${h}px`,
+          transformOrigin: '50% 100%',
+          transform: 'rotateX(-90deg)',
+          filter: 'brightness(0.76)',
+        }}
+      />
+
+      {/* Left & Right faces (X-axis walls) */}
+      <div
+        style={{
+          ...faceBase,
+          left: `-${h}px`,
+          top: 0,
+          width: `${h}px`,
+          height: `${d}px`,
+          transformOrigin: '100% 50%',
+          transform: 'rotateY(90deg)',
+          filter: 'brightness(0.68)',
+        }}
+      />
+      <div
+        style={{
+          ...faceBase,
+          left: `${w - h}px`,
+          top: 0,
+          width: `${h}px`,
+          height: `${d}px`,
+          transformOrigin: '100% 50%',
+          transform: 'rotateY(90deg)',
+          filter: 'brightness(0.62)',
+        }}
+      />
     </div>
   );
 }
