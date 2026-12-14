@@ -18,7 +18,8 @@ Apply these four pillars to prevent machine-generated clichés, legacy web bloat
    - **Rearrange Before You Restyle:** Fix workflow bottlenecks by moving or grouping controls before inventing new visual treatments.
 2. **Visual Taste & Dealbreakers:**
    - **Don't Add for the Sake of Adding:** Empty space is not a flaw. Add no decorative icon, pill badge, divider, hover-lift, or card wrapper unless it solves a named usability problem.
-   - **Ban Generic AI Clichés:** Never default to neon purple/indigo gradients (`from-indigo-500 to-purple-600`), glowing borders, or `Sparkles` (✨) / `Rocket` (🚀) icons on standard buttons and headers.
+   - **Ban Generic AI Clichés:** Never default to neon purple/indigo gradients (`from-indigo-500 to-purple-600`), glowing borders, rainbow pastel KPI card grids (`from-blue-50` + `from-emerald-50` + `from-orange-50` + `from-purple-50`), or `Sparkles` (✨) / `Rocket` (🚀) icons on standard buttons and headers.
+   - **Unified Chart Palette:** Never pick ad-hoc chart colors per tab/widget. Import `MES_CHART_PALETTE`, `MES_CHART_SEMANTIC`, and `MES_PROCESS_COLORS` from `Toolbox/src/shared/utils/chartTheme.js` (emerald spec bands, slate setpoints, red strictly for critical limits/alarms).
    - **Copy the Nearest Sibling:** Every new element must match the component, size, weight, color role, and spacing step of its closest sibling doing a similar job.
    - **High-Density Viewport & Tabular Numbers:** Reserve **70–80% of the viewport** for actionable data above the fold (single-row slim toolbar; group secondary configs into `ตั้งค่า ⚙ ▾` and exports into `ส่งออก ▾`). Always apply `tabular-nums` to numbers, quantities, currency, and timestamps.
    - **Honest Loading States:** Never render `"ไม่พบข้อมูล (0 รายการ)"` while a fetch is in flight; render an explicit loading indicator or skeleton until data resolves.

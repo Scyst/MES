@@ -11,6 +11,12 @@ import {
   Table as TableIcon, Download, Search, Check, AlertCircle, FileText
 } from 'lucide-react';
 import OvenTelemetryPanel from './OvenTelemetryPanel';
+import {
+  MES_CHART_PALETTE,
+  MES_CHART_SEMANTIC,
+  MES_PROCESS_COLORS,
+  MES_CHART_DEFAULTS,
+} from '../../../shared/utils/chartTheme';
 
 const API_BASE = `${import.meta.env.BASE_URL}api/paintChem`.replace(/\/$/, '');
 
@@ -68,7 +74,7 @@ function CustomTooltip({ active, payload, label }) {
               <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
               <span className="text-gray-300 truncate max-w-[150px]">{item.name}:</span>
             </div>
-            <span className="font-mono font-bold text-white text-right">
+            <span className="font-mono font-bold text-white text-right tabular-nums">
               {item.value !== null && item.value !== undefined ? item.value : '—'}
             </span>
           </div>
@@ -453,97 +459,97 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
             </div>
           </div>
 
-          {/* 4 Upgraded KPI Gradient Accent Cards (shown for chart & table views) */}
+          {/* 4 Neutral Executive KPI Cards (shown for chart & table views) */}
           {viewMode !== 'oven_iiot' && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {/* KPI 1: Sheets & Slots */}
-            <div className="relative overflow-hidden rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-gradient-to-br from-blue-50/90 via-indigo-50/40 to-white dark:from-blue-950/40 dark:via-indigo-950/20 dark:to-gray-800/80 p-3.5 shadow-sm">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 shadow-2xs">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-blue-900 dark:text-blue-300">
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                   ชุดเอกสาร &amp; จุดตรวจ
                 </span>
-                <div className="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300">
-                  <FileText size={15} />
+                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-blue-600 dark:text-blue-400">
+                  <FileText size={14} />
                 </div>
               </div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight">
+              <div className="flex items-baseline gap-1.5 tabular-nums">
+                <span className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                   {kpi.totalSheets ?? 0}
                 </span>
-                <span className="text-xs font-medium text-gray-500">ใบ</span>
+                <span className="text-xs font-medium text-slate-500">ใบ</span>
                 <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
                   ({kpi.totalSlots ?? 0} สล็อต)
                 </span>
               </div>
-              <div className="mt-2 flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full w-fit">
+              <div className="mt-2 flex items-center gap-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full w-fit">
                 <CheckCircle2 size={11} />
                 <span>บันทึกครบถ้วน 100%</span>
               </div>
             </div>
 
             {/* KPI 2: Chemical Consumption */}
-            <div className="relative overflow-hidden rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-gradient-to-br from-emerald-50/90 via-teal-50/40 to-white dark:from-emerald-950/40 dark:via-teal-950/20 dark:to-gray-800/80 p-3.5 shadow-sm">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 shadow-2xs">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-emerald-900 dark:text-emerald-300">
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                   ยอดเติมสารเคมีสะสม
                 </span>
-                <div className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300">
-                  <Package size={15} />
+                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-cyan-700 dark:text-cyan-400">
+                  <Package size={14} />
                 </div>
               </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">
+              <div className="flex items-baseline gap-1 tabular-nums">
+                <span className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                   {kpi.totalChemicalAddedKg ?? 0}
                 </span>
-                <span className="text-xs font-medium text-gray-500">กก.</span>
+                <span className="text-xs font-medium text-slate-500">กก.</span>
               </div>
-              <div className="mt-2 text-[10px] font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-100/60 dark:bg-emerald-900/40 px-2 py-0.5 rounded-full w-fit truncate max-w-full">
+              <div className="mt-2 text-[10px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700/70 px-2 py-0.5 rounded-full w-fit truncate max-w-full tabular-nums">
                 เฉลี่ย {avgChemKgPerSheet} กก./วันผลิต (FC/AC)
               </div>
             </div>
 
             {/* KPI 3: Oven Temperatures */}
-            <div className="relative overflow-hidden rounded-xl border border-amber-200/80 dark:border-amber-800/60 bg-gradient-to-br from-amber-50/90 via-orange-50/40 to-white dark:from-amber-950/40 dark:via-orange-950/20 dark:to-gray-800/80 p-3.5 shadow-sm">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 shadow-2xs">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-amber-900 dark:text-amber-300">
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                   เตาอบเฉลี่ย (Bake / Dry)
                 </span>
-                <div className="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300">
-                  <Flame size={15} />
+                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-orange-600 dark:text-orange-400">
+                  <Flame size={14} />
                 </div>
               </div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-lg font-extrabold text-amber-600 dark:text-amber-400">
+              <div className="flex items-baseline gap-1.5 tabular-nums">
+                <span className="text-lg font-extrabold" style={{ color: MES_PROCESS_COLORS.bakePv }}>
                   {kpi.avgBakeOvenTemp ?? '—'}°C
                 </span>
-                <span className="text-xs font-medium text-gray-400">/</span>
-                <span className="text-sm font-bold text-sky-600 dark:text-sky-400">
+                <span className="text-xs font-medium text-slate-400">/</span>
+                <span className="text-sm font-bold" style={{ color: MES_PROCESS_COLORS.dryPv }}>
                   {kpi.avgDryOvenTemp ?? '—'}°C
                 </span>
               </div>
-              <div className="mt-2 text-[10px] font-medium text-amber-700 dark:text-amber-300 bg-amber-100/60 dark:bg-amber-900/40 px-2 py-0.5 rounded-full w-fit truncate">
-                เกณฑ์ 175-220° / 140-160°C
+              <div className="mt-2 text-[10px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700/70 px-2 py-0.5 rounded-full w-fit truncate">
+                เกณฑ์ 175–220°C (Bake / Dry)
               </div>
             </div>
 
             {/* KPI 4: DI Water Quality */}
-            <div className="relative overflow-hidden rounded-xl border border-cyan-200/80 dark:border-cyan-800/60 bg-gradient-to-br from-cyan-50/90 via-sky-50/40 to-white dark:from-cyan-950/40 dark:via-sky-950/20 dark:to-gray-800/80 p-3.5 shadow-sm">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 shadow-2xs">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-cyan-900 dark:text-cyan-300">
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                   ค่าความนำไฟฟ้า DI EC เฉลี่ย
                 </span>
-                <div className="p-1.5 rounded-lg bg-cyan-100 dark:bg-cyan-900/60 text-cyan-600 dark:text-cyan-300">
-                  <Droplets size={15} />
+                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-cyan-700 dark:text-cyan-400">
+                  <Droplets size={14} />
                 </div>
               </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-xl font-extrabold text-cyan-600 dark:text-cyan-400 tracking-tight">
+              <div className="flex items-baseline gap-1 tabular-nums">
+                <span className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                   {kpi.avgDI_EC ?? '—'}
                 </span>
-                <span className="text-xs font-medium text-gray-500">µS/cm</span>
+                <span className="text-xs font-medium text-slate-500">µS/cm</span>
               </div>
-              <div className="mt-2 flex items-center gap-1 text-[10px] font-medium text-cyan-700 dark:text-cyan-300 bg-cyan-100/60 dark:bg-cyan-900/40 px-2 py-0.5 rounded-full w-fit">
-                <CheckCircle2 size={11} className="text-emerald-500" />
+              <div className="mt-2 flex items-center gap-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full w-fit">
+                <CheckCircle2 size={11} />
                 <span>ผ่านเกณฑ์มาตรฐาน (&lt; 300 µS)</span>
               </div>
             </div>
@@ -620,77 +626,50 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                         </div>
                         {/* Interactive Line Visibility Toggles */}
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('F_Al_1')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['F_Al_1']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-blue-50 text-blue-700 border-blue-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-blue-600" />
-                            Degreasing 1 (F.Al)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('F_Al_2')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['F_Al_2']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-cyan-50 text-cyan-700 border-cyan-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-cyan-500" />
-                            Degreasing 2 (F.Al)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('TC_SC')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['TC_SC']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-purple-50 text-purple-700 border-purple-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-purple-500" />
-                            Surface Cond. (T.C)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('pH_SC')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['pH_SC']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-emerald-50 text-emerald-700 border-emerald-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                            Surface Cond. (pH)
-                          </button>
+                          {[
+                            { key: 'F_Al_1', label: 'Degreasing 1 (F.Al)', color: MES_CHART_PALETTE[0] },
+                            { key: 'F_Al_2', label: 'Degreasing 2 (F.Al)', color: MES_CHART_PALETTE[1] },
+                            { key: 'TC_SC', label: 'Surface Cond. (T.C)', color: MES_CHART_PALETTE[3] },
+                            { key: 'pH_SC', label: 'Surface Cond. (pH)', color: MES_CHART_PALETTE[4] },
+                          ].map((s) => (
+                            <button
+                              key={s.key}
+                              type="button"
+                              onClick={() => toggleSeries(s.key)}
+                              className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer ${hiddenSeries[s.key]
+                                ? 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through'
+                                : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600 font-medium'
+                                }`}
+                            >
+                              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
+                              {s.label}
+                            </button>
+                          ))}
                         </div>
                       </div>
 
                       <div className={`w-full ${isMaximized ? 'h-[500px]' : 'h-80'}`}>
                         <ResponsiveContainer width="100%" height="100%">
                           <LineChart data={timeline} margin={{ top: 15, right: 30, left: 0, bottom: 25 }}>
-                            <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                            <XAxis dataKey="label" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={45} />
-                            <YAxis domain={[0, 15]} tick={{ fontSize: 11 }} />
+                            <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+                            <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-25} textAnchor="end" height={45} />
+                            <YAxis domain={[0, 15]} tick={MES_CHART_SEMANTIC.axisTick} />
                             <Tooltip content={<CustomTooltip />} />
-                            {/* Acceptable Spec Shading for F.Al (10.0 - 12.0 pt) */}
-                            <ReferenceArea y1={10.0} y2={12.0} fill="#3b82f6" fillOpacity={0.07} />
-                            <ReferenceLine y={10.0} stroke="#3b82f6" strokeDasharray="3 3" label={{ value: 'Min 10.0 pt', fill: '#2563eb', fontSize: 10, position: 'insideTopLeft' }} />
-                            <ReferenceLine y={12.0} stroke="#3b82f6" strokeDasharray="3 3" label={{ value: 'Max 12.0 pt', fill: '#2563eb', fontSize: 10, position: 'insideBottomLeft' }} />
-                            {/* Surface Cond T.C zone (2.0 - 4.0 pt) */}
-                            <ReferenceArea y1={2.0} y2={4.0} fill="#8b5cf6" fillOpacity={0.05} />
+                            {/* Universal Spec Band for F.Al (10.0 - 12.0 pt) */}
+                            <ReferenceArea y1={10.0} y2={12.0} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
+                            <ReferenceLine y={10.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Min 10.0 pt', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideTopLeft' }} />
+                            <ReferenceLine y={12.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Max 12.0 pt', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideBottomLeft' }} />
                             {!hiddenSeries['F_Al_1'] && (
-                              <Line type="monotone" dataKey="F_Al_1" name="Degreasing 1 (F.Al)" stroke="#2563eb" strokeWidth={2.2} dot={{ r: 2.5 }} activeDot={{ r: 6 }} />
+                              <Line type="monotone" dataKey="F_Al_1" name="Degreasing 1 (F.Al)" stroke={MES_CHART_PALETTE[0]} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={{ r: 2.5 }} activeDot={{ r: 6 }} />
                             )}
                             {!hiddenSeries['F_Al_2'] && (
-                              <Line type="monotone" dataKey="F_Al_2" name="Degreasing 2 (F.Al)" stroke="#06b6d4" strokeWidth={2.2} dot={{ r: 2.5 }} />
+                              <Line type="monotone" dataKey="F_Al_2" name="Degreasing 2 (F.Al)" stroke={MES_CHART_PALETTE[1]} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={{ r: 2.5 }} />
                             )}
                             {!hiddenSeries['TC_SC'] && (
-                              <Line type="monotone" dataKey="TC_SC" name="Surface Cond. (T.C)" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 2.5 }} />
+                              <Line type="monotone" dataKey="TC_SC" name="Surface Cond. (T.C)" stroke={MES_CHART_PALETTE[3]} strokeWidth={2} dot={{ r: 2.5 }} />
                             )}
                             {!hiddenSeries['pH_SC'] && (
-                              <Line type="monotone" dataKey="pH_SC" name="Surface Cond. (pH)" stroke="#10b981" strokeWidth={1.8} strokeDasharray="4 4" dot={false} />
+                              <Line type="monotone" dataKey="pH_SC" name="Surface Cond. (pH)" stroke={MES_CHART_PALETTE[4]} strokeWidth={MES_CHART_DEFAULTS.secondaryLineWidth} strokeDasharray={MES_CHART_DEFAULTS.setpointDash} dot={false} />
                             )}
                           </LineChart>
                         </ResponsiveContainer>
@@ -711,63 +690,46 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('TA_ZP')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['TA_ZP']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-amber-50 text-amber-800 border-amber-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-amber-500" />
-                            Total Acidity (TA)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('AC_ZP')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['AC_ZP']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-blue-50 text-blue-700 border-blue-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-blue-600" />
-                            Accelerator (A.C)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('FA_ZP')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['FA_ZP']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-pink-50 text-pink-700 border-pink-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-pink-500" />
-                            Free Acid (FA)
-                          </button>
+                          {[
+                            { key: 'TA_ZP', label: 'Total Acidity (TA)', color: MES_CHART_PALETTE[0] },
+                            { key: 'AC_ZP', label: 'Accelerator (A.C)', color: MES_CHART_PALETTE[1] },
+                            { key: 'FA_ZP', label: 'Free Acid (FA)', color: MES_CHART_PALETTE[2] },
+                          ].map((s) => (
+                            <button
+                              key={s.key}
+                              type="button"
+                              onClick={() => toggleSeries(s.key)}
+                              className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer ${hiddenSeries[s.key]
+                                ? 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through'
+                                : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600 font-medium'
+                                }`}
+                            >
+                              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
+                              {s.label}
+                            </button>
+                          ))}
                         </div>
                       </div>
 
                       <div className={`w-full ${isMaximized ? 'h-[500px]' : 'h-80'}`}>
                         <ResponsiveContainer width="100%" height="100%">
                           <LineChart data={timeline} margin={{ top: 15, right: 30, left: 0, bottom: 25 }}>
-                            <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                            <XAxis dataKey="label" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={45} />
-                            <YAxis domain={[0, 30]} tick={{ fontSize: 11 }} />
+                            <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+                            <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-25} textAnchor="end" height={45} />
+                            <YAxis domain={[0, 30]} tick={MES_CHART_SEMANTIC.axisTick} />
                             <Tooltip content={<CustomTooltip />} />
-                            {/* Acceptable Spec Shading for Total Acidity (23.0 - 25.0 pt) */}
-                            <ReferenceArea y1={23.0} y2={25.0} fill="#f59e0b" fillOpacity={0.08} />
-                            <ReferenceLine y={23.0} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: 'TA Min 23.0', fill: '#d97706', fontSize: 10, position: 'insideTopLeft' }} />
-                            <ReferenceLine y={25.0} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: 'TA Max 25.0', fill: '#d97706', fontSize: 10, position: 'insideBottomLeft' }} />
-                            {/* Accelerator control zone (2.0 - 4.0 pt) */}
-                            <ReferenceArea y1={2.0} y2={4.0} fill="#3b82f6" fillOpacity={0.05} />
+                            {/* Universal Spec Band for Total Acidity (23.0 - 25.0 pt) */}
+                            <ReferenceArea y1={23.0} y2={25.0} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
+                            <ReferenceLine y={23.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'TA Min 23.0', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideTopLeft' }} />
+                            <ReferenceLine y={25.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'TA Max 25.0', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideBottomLeft' }} />
                             {!hiddenSeries['TA_ZP'] && (
-                              <Line type="monotone" dataKey="TA_ZP" name="Total Acidity (TA)" stroke="#d97706" strokeWidth={2.5} dot={{ r: 2.5 }} />
+                              <Line type="monotone" dataKey="TA_ZP" name="Total Acidity (TA)" stroke={MES_CHART_PALETTE[0]} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={{ r: 2.5 }} />
                             )}
                             {!hiddenSeries['AC_ZP'] && (
-                              <Line type="monotone" dataKey="AC_ZP" name="Accelerator (A.C)" stroke="#2563eb" strokeWidth={2} dot={{ r: 2.5 }} />
+                              <Line type="monotone" dataKey="AC_ZP" name="Accelerator (A.C)" stroke={MES_CHART_PALETTE[1]} strokeWidth={2} dot={{ r: 2.5 }} />
                             )}
                             {!hiddenSeries['FA_ZP'] && (
-                              <Line type="monotone" dataKey="FA_ZP" name="Free Acid (FA)" stroke="#ec4899" strokeWidth={2} dot={{ r: 2 }} />
+                              <Line type="monotone" dataKey="FA_ZP" name="Free Acid (FA)" stroke={MES_CHART_PALETTE[2]} strokeWidth={2} dot={{ r: 2 }} />
                             )}
                           </LineChart>
                         </ResponsiveContainer>
@@ -788,103 +750,58 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('EC_DI')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['EC_DI']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-red-50 text-red-700 border-red-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-red-500" />
-                            DI: EC (µS/cm)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('pH_DI')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['pH_DI']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-blue-50 text-blue-700 border-blue-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-blue-500" />
-                            DI: pH
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('pH_WR1')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['pH_WR1']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-emerald-50 text-emerald-700 border-emerald-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                            Rinse 1 (pH)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('pH_WR2')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['pH_WR2']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-cyan-50 text-cyan-700 border-cyan-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-cyan-500" />
-                            Rinse 2 (pH)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('pH_WR3')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['pH_WR3']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-purple-50 text-purple-700 border-purple-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-purple-500" />
-                            Rinse 3 (pH)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('pH_WR4')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['pH_WR4']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-amber-50 text-amber-700 border-amber-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-amber-500" />
-                            Rinse 4 (pH)
-                          </button>
+                          {[
+                            { key: 'EC_DI', label: 'DI: EC (µS/cm)', color: MES_PROCESS_COLORS.waterEc },
+                            { key: 'pH_DI', label: 'DI: pH', color: MES_CHART_PALETTE[0] },
+                            { key: 'pH_WR1', label: 'Rinse 1 (pH)', color: MES_CHART_PALETTE[4] },
+                            { key: 'pH_WR2', label: 'Rinse 2 (pH)', color: MES_CHART_PALETTE[3] },
+                            { key: 'pH_WR3', label: 'Rinse 3 (pH)', color: MES_CHART_PALETTE[2] },
+                            { key: 'pH_WR4', label: 'Rinse 4 (pH)', color: MES_CHART_PALETTE[5] },
+                          ].map((s) => (
+                            <button
+                              key={s.key}
+                              type="button"
+                              onClick={() => toggleSeries(s.key)}
+                              className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer ${hiddenSeries[s.key]
+                                ? 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through'
+                                : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600 font-medium'
+                                }`}
+                            >
+                              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
+                              {s.label}
+                            </button>
+                          ))}
                         </div>
                       </div>
 
                       <div className={`w-full ${isMaximized ? 'h-[500px]' : 'h-80'}`}>
                         <ResponsiveContainer width="100%" height="100%">
                           <LineChart data={timeline} margin={{ top: 15, right: 35, left: 0, bottom: 25 }}>
-                            <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                            <XAxis dataKey="label" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={45} />
-                            <YAxis yAxisId="left" domain={[0, 14]} tick={{ fontSize: 11 }} />
-                            <YAxis yAxisId="right" orientation="right" domain={[0, 350]} tick={{ fontSize: 11 }} />
+                            <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+                            <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-25} textAnchor="end" height={45} />
+                            <YAxis yAxisId="left" domain={[0, 14]} tick={MES_CHART_SEMANTIC.axisTick} />
+                            <YAxis yAxisId="right" orientation="right" domain={[0, 350]} tick={MES_CHART_SEMANTIC.axisTick} />
                             <Tooltip content={<CustomTooltip />} />
                             {/* Safe zone for DI EC (< 300 µS/cm) */}
-                            <ReferenceArea yAxisId="right" y1={0} y2={300.0} fill="#10b981" fillOpacity={0.06} />
-                            <ReferenceLine yAxisId="right" y={300.0} stroke="#ef4444" strokeDasharray="3 3" label={{ value: 'เกณฑ์ DI EC < 300 µS', fill: '#dc2626', fontSize: 10, position: 'insideTopRight' }} />
+                            <ReferenceArea yAxisId="right" y1={0} y2={300.0} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
+                            <ReferenceLine yAxisId="right" y={300.0} stroke={MES_CHART_SEMANTIC.alarmLimitStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'เกณฑ์ DI EC < 300 µS', fill: MES_CHART_SEMANTIC.alarmLimitStroke, fontSize: 10, position: 'insideTopRight' }} />
                             {!hiddenSeries['EC_DI'] && (
-                              <Line yAxisId="right" type="monotone" dataKey="EC_DI" name="น้ำ DI: EC (µS/cm)" stroke="#ef4444" strokeWidth={2.5} dot={{ r: 2.5 }} />
+                              <Line yAxisId="right" type="monotone" dataKey="EC_DI" name="น้ำ DI: EC (µS/cm)" stroke={MES_PROCESS_COLORS.waterEc} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={{ r: 2.5 }} />
                             )}
                             {!hiddenSeries['pH_DI'] && (
-                              <Line yAxisId="left" type="monotone" dataKey="pH_DI" name="น้ำ DI: pH" stroke="#3b82f6" strokeWidth={2} dot={{ r: 2 }} />
+                              <Line yAxisId="left" type="monotone" dataKey="pH_DI" name="น้ำ DI: pH" stroke={MES_CHART_PALETTE[0]} strokeWidth={2} dot={{ r: 2 }} />
                             )}
                             {!hiddenSeries['pH_WR1'] && (
-                              <Line yAxisId="left" type="monotone" dataKey="pH_WR1" name="Rinse 1 (pH)" stroke="#10b981" strokeWidth={1.6} dot={false} />
+                              <Line yAxisId="left" type="monotone" dataKey="pH_WR1" name="Rinse 1 (pH)" stroke={MES_CHART_PALETTE[4]} strokeWidth={MES_CHART_DEFAULTS.secondaryLineWidth} dot={false} />
                             )}
                             {!hiddenSeries['pH_WR2'] && (
-                              <Line yAxisId="left" type="monotone" dataKey="pH_WR2" name="Rinse 2 (pH)" stroke="#06b6d4" strokeWidth={1.6} dot={false} />
+                              <Line yAxisId="left" type="monotone" dataKey="pH_WR2" name="Rinse 2 (pH)" stroke={MES_CHART_PALETTE[3]} strokeWidth={MES_CHART_DEFAULTS.secondaryLineWidth} dot={false} />
                             )}
                             {!hiddenSeries['pH_WR3'] && (
-                              <Line yAxisId="left" type="monotone" dataKey="pH_WR3" name="Rinse 3 (pH)" stroke="#8b5cf6" strokeWidth={1.6} dot={false} />
+                              <Line yAxisId="left" type="monotone" dataKey="pH_WR3" name="Rinse 3 (pH)" stroke={MES_CHART_PALETTE[2]} strokeWidth={MES_CHART_DEFAULTS.secondaryLineWidth} dot={false} />
                             )}
                             {!hiddenSeries['pH_WR4'] && (
-                              <Line yAxisId="left" type="monotone" dataKey="pH_WR4" name="Rinse 4 (pH)" stroke="#f59e0b" strokeWidth={1.6} dot={false} />
+                              <Line yAxisId="left" type="monotone" dataKey="pH_WR4" name="Rinse 4 (pH)" stroke={MES_CHART_PALETTE[5]} strokeWidth={MES_CHART_DEFAULTS.secondaryLineWidth} dot={false} />
                             )}
                           </LineChart>
                         </ResponsiveContainer>
@@ -905,47 +822,42 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('bake_oven_temp')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['bake_oven_temp']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-orange-50 text-orange-700 border-orange-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-orange-500" />
-                            เตาอบสี Bake Oven (°C)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleSeries('dry_oven_temp')}
-                            className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${hiddenSeries['dry_oven_temp']
-                              ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
-                              : 'bg-sky-50 text-sky-700 border-sky-200 font-medium'
-                              }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-sky-500" />
-                            เตาอบแห้ง Dry Oven (°C)
-                          </button>
+                          {[
+                            { key: 'bake_oven_temp', label: 'เตาอบสี Bake Oven (°C)', color: MES_PROCESS_COLORS.bakePv },
+                            { key: 'dry_oven_temp', label: 'เตาอบแห้ง Dry Oven (°C)', color: MES_PROCESS_COLORS.dryPv },
+                          ].map((s) => (
+                            <button
+                              key={s.key}
+                              type="button"
+                              onClick={() => toggleSeries(s.key)}
+                              className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer ${hiddenSeries[s.key]
+                                ? 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through'
+                                : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600 font-medium'
+                                }`}
+                            >
+                              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
+                              {s.label}
+                            </button>
+                          ))}
                         </div>
                       </div>
 
                       <div className={`w-full ${isMaximized ? 'h-[500px]' : 'h-80'}`}>
                         <ResponsiveContainer width="100%" height="100%">
                           <LineChart data={timeline} margin={{ top: 15, right: 30, left: 0, bottom: 25 }}>
-                            <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                            <XAxis dataKey="label" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={45} />
-                            <YAxis domain={[150, 235]} tick={{ fontSize: 11 }} />
+                            <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+                            <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-25} textAnchor="end" height={45} />
+                            <YAxis domain={[150, 235]} tick={MES_CHART_SEMANTIC.axisTick} />
                             <Tooltip content={<CustomTooltip />} />
-                            {/* Bake Oven Zone (175 - 220 °C) */}
-                            <ReferenceArea y1={175.0} y2={220.0} fill="#f97316" fillOpacity={0.07} />
-                            <ReferenceLine y={175.0} stroke="#f97316" strokeDasharray="3 3" label={{ value: 'Min 175°', fill: '#ea580c', fontSize: 10, position: 'insideTopLeft' }} />
-                            <ReferenceLine y={220.0} stroke="#f97316" strokeDasharray="3 3" label={{ value: 'Max 220°', fill: '#ea580c', fontSize: 10, position: 'insideBottomLeft' }} />
+                            {/* Universal Spec Band for Oven Temp (175 - 220 °C) */}
+                            <ReferenceArea y1={175.0} y2={220.0} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
+                            <ReferenceLine y={175.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Min 175°', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideTopLeft' }} />
+                            <ReferenceLine y={220.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Max 220°', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideBottomLeft' }} />
                             {!hiddenSeries['bake_oven_temp'] && (
-                              <Line type="monotone" dataKey="bake_oven_temp" name="เตาอบสี Bake Oven (°C)" stroke="#f97316" strokeWidth={2.5} dot={{ r: 2.5 }} />
+                              <Line type="monotone" dataKey="bake_oven_temp" name="เตาอบสี Bake Oven (°C)" stroke={MES_PROCESS_COLORS.bakePv} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={{ r: 2.5 }} />
                             )}
                             {!hiddenSeries['dry_oven_temp'] && (
-                              <Line type="monotone" dataKey="dry_oven_temp" name="เตาอบแห้ง Dry Oven (°C)" stroke="#0ea5e9" strokeWidth={2.5} dot={{ r: 2.5 }} />
+                              <Line type="monotone" dataKey="dry_oven_temp" name="เตาอบแห้ง Dry Oven (°C)" stroke={MES_PROCESS_COLORS.dryPv} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={{ r: 2.5 }} />
                             )}
                           </LineChart>
                         </ResponsiveContainer>
@@ -965,13 +877,13 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                             สรุปยอดเติมสารเคมีล้างไขมัน FC-T5008 และสารเคมีเร่งฟอสเฟต AC-131 ตามวันที่มีการผลิต
                           </p>
                         </div>
-                        <div className="flex items-center gap-3 text-xs">
-                          <span className="flex items-center gap-1.5 font-medium text-blue-700 dark:text-blue-300">
-                            <span className="w-2.5 h-2.5 rounded-sm bg-blue-600" />
+                        <div className="flex items-center gap-3 text-xs text-slate-700 dark:text-slate-300">
+                          <span className="flex items-center gap-1.5 font-medium">
+                            <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: MES_PROCESS_COLORS.chemicalPrimary }} />
                             FC-T5008 ล้างไขมัน
                           </span>
-                          <span className="flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
-                            <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" />
+                          <span className="flex items-center gap-1.5 font-medium">
+                            <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: MES_PROCESS_COLORS.chemicalSecondary }} />
                             AC-131 เร่งฟอสเฟต
                           </span>
                         </div>
@@ -986,12 +898,12 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                         ) : (
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={dailyChemicalTotals} margin={{ top: 15, right: 30, left: 0, bottom: 25 }}>
-                              <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                              <XAxis dataKey="log_date" tick={{ fontSize: 11 }} />
-                              <YAxis tick={{ fontSize: 11 }} />
+                              <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+                              <XAxis dataKey="log_date" tick={MES_CHART_SEMANTIC.axisTick} />
+                              <YAxis tick={MES_CHART_SEMANTIC.axisTick} />
                               <Tooltip content={<CustomTooltip />} />
-                              <Bar dataKey="FC_T5008" name="FC-T5008 ล้างไขมัน (กก.)" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                              <Bar dataKey="AC_131" name="AC-131 เร่งฟอสเฟต (กก.)" fill="#10b981" radius={[4, 4, 0, 0]} />
+                              <Bar dataKey="FC_T5008" name="FC-T5008 ล้างไขมัน (กก.)" fill={MES_PROCESS_COLORS.chemicalPrimary} radius={[4, 4, 0, 0]} />
+                              <Bar dataKey="AC_131" name="AC-131 เร่งฟอสเฟต (กก.)" fill={MES_PROCESS_COLORS.chemicalSecondary} radius={[4, 4, 0, 0]} />
                             </BarChart>
                           </ResponsiveContainer>
                         )}
@@ -1056,7 +968,7 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                       <th className="py-3 px-3 text-center">สถานะควบคุม</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                  <tbody className="divide-y divide-gray-100 dark:divide-gray-700 tabular-nums">
                     {filteredStats.map((row, idx) => {
                       const isWarning = row.oorCount > 0;
                       return (

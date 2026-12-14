@@ -36,3 +36,12 @@ Apply these rules whenever designing, refactoring, or auditing ANY module in `To
 - Use the shared semantic status classes in `Toolbox/src/index.css` (`.mes-status-running`, `.mes-status-idle`, `.mes-status-warning`, `.mes-status-alarm`, `.mes-status-maintenance`) and `--mes-status-*` CSS variables so machine, tank, and audit states stay consistent across Light/Dark themes.
 - Apply `.mes-tabular-nums` (`tabular-nums`) to numeric counters/KPIs, `.mes-overscroll-contain` to modal/drawer scroll areas, and `.mes-content-auto` on long off-screen sections.
 - For interactive 3D architecture blueprints, tank monitoring, or warehouse rack maps inside `Toolbox`, follow [`mes-css-3d-ui`](../mes-css-3d-ui/SKILL.md) with `Css3DStage` and provide a `mobileFallback` for `< 640px` devices.
+
+## 6. Enterprise Chart & Telemetry Color Standard (`Toolbox/src/shared/utils/chartTheme.js`)
+- **Single Source of Truth:** Never hardcode ad-hoc rainbow colors in Recharts components. Always import `MES_CHART_PALETTE`, `MES_CHART_SEMANTIC`, `MES_PROCESS_COLORS`, and `MES_CHART_DEFAULTS` from `Toolbox/src/shared/utils/chartTheme.js`.
+- **Semantic Color Discipline:**
+  - **In-Spec Band (`ReferenceArea` + standard bounds):** Always Soft Emerald (`MES_CHART_SEMANTIC.specFill` `#10b981` @ 8% opacity) across all modules.
+  - **Setpoint / Target (`SV`):** Always neutral Slate dashed (`MES_CHART_SEMANTIC.setpointStroke` `#64748b`).
+  - **Alarm Red (`#e11d48`):** Reserved strictly for critical ceiling/limit lines (`alarmLimitStroke`) and out-of-range states — never use red or pink for normal telemetry data lines (e.g., water EC, heat exchanger).
+- **Ordered Series Palette & Process Tokens:** Use `MES_CHART_PALETTE` (`#2563eb`, `#0891b2`, `#d97706`, `#4f46e5`, `#059669`, `#475569`) for multi-series charts, and `MES_PROCESS_COLORS` (`bakePv`, `dryPv`, `speed`, `waterEc`) so thermal/speed colors match 1:1 between telemetry panels and analytics modals.
+- **Neutral KPI Surfaces:** Use clean neutral cards (`bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700`) with `tabular-nums` rather than rainbow pastel gradient KPI grids.
