@@ -94,6 +94,14 @@ try {
             FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
             WHERE ts BETWEEN ? AND ? {$shiftFilter}
             GROUP BY (DATEDIFF(MINUTE, '2026-01-01', ts) / 5)
+        ),
+        Marked AS (
+            SELECT
+                *,
+                CASE WHEN run_ratio < 0.5 THEN 1 ELSE 0 END AS is_stopped,
+                LAG(CASE WHEN run_ratio < 0.5 THEN 1 ELSE 0 END) OVER (ORDER BY b5) AS prev_stopped,
+                LAG(b5) OVER (ORDER BY b5) AS prev_b5
+            FROM Bucket5
         )
         SELECT
             COUNT(*) AS total_buckets,
@@ -107,17 +115,21 @@ try {
             AVG(avg_bake_pv) AS avg_bake_pv,
             AVG(avg_dry_pv) AS avg_dry_pv,
             MAX(max_bake_exch) AS max_bake_exch,
-            MAX(max_dry_exch) AS max_dry_exch
-        FROM Bucket5
+            MAX(max_dry_exch) AS max_dry_exch,
+            SUM(CASE WHEN is_stopped = 1 AND (prev_stopped IS NULL OR prev_stopped = 0 OR b5 - prev_b5 > 1) THEN 1 ELSE 0 END) AS stop_count,
+            ROUND(SUM(1.0 - run_ratio) * 5.0, 1) AS total_stop_minutes
+        FROM Marked
     ");
     $stmtKpi->execute([$startTs, $endTs]);
     $kpiRaw = $stmtKpi->fetch(PDO::FETCH_ASSOC) ?: [];
 
-    $totalBuckets   = (int)($kpiRaw['total_buckets'] ?? 0);
-    $runningBuckets = (float)($kpiRaw['running_buckets'] ?? 0);
-    $totalSamples   = (int)($kpiRaw['total_samples'] ?? 0);
-    $runningSamples = (int)($kpiRaw['running_samples'] ?? 0);
-    $nullSamples    = (int)($kpiRaw['ocr_null_samples'] ?? 0);
+    $totalBuckets     = (int)($kpiRaw['total_buckets'] ?? 0);
+    $runningBuckets   = (float)($kpiRaw['running_buckets'] ?? 0);
+    $totalSamples     = (int)($kpiRaw['total_samples'] ?? 0);
+    $runningSamples   = (int)($kpiRaw['running_samples'] ?? 0);
+    $nullSamples      = (int)($kpiRaw['ocr_null_samples'] ?? 0);
+    $stopCount        = (int)($kpiRaw['stop_count'] ?? 0);
+    $totalStopMinutes = $kpiRaw['total_stop_minutes'] !== null ? round((float)$kpiRaw['total_stop_minutes'], 1) : 0.0;
 
     $kpi = [
         'totalBuckets'     => $totalBuckets,
@@ -126,6 +138,10 @@ try {
         'runningSamples'   => $runningSamples,
         'runningPct'       => $totalBuckets > 0 ? round(($runningBuckets / $totalBuckets) * 100, 1) : 0,
         'runningHours'     => round(($runningBuckets * 5.0) / 60.0, 1),
+        'stopCount'        => $stopCount,
+        'totalStopMinutes' => $totalStopMinutes,
+        'totalStopHours'   => round($totalStopMinutes / 60.0, 1),
+        'avgStopMinutes'   => $stopCount > 0 ? round($totalStopMinutes / $stopCount, 1) : 0,
         'ocrNullSamples'   => $nullSamples,
         'ocrSuccessPct'    => $totalSamples > 0 ? round((($totalSamples - $nullSamples) / $totalSamples) * 100, 1) : 100,
         'avgSpeed'         => $kpiRaw['avg_speed'] !== null ? round((float)$kpiRaw['avg_speed'], 2) : null,
@@ -211,6 +227,14 @@ try {
             FROM dbo.PAINT_OVEN_LOG WITH (NOLOCK)
             WHERE ts BETWEEN ? AND ? {$shiftFilter}
             GROUP BY CONVERT(VARCHAR(10), CAST(ts AS DATE), 120), (DATEDIFF(MINUTE, '2026-01-01', ts) / 5)
+        ),
+        DailyMarked AS (
+            SELECT
+                *,
+                CASE WHEN run_ratio < 0.5 THEN 1 ELSE 0 END AS is_stopped,
+                LAG(CASE WHEN run_ratio < 0.5 THEN 1 ELSE 0 END) OVER (PARTITION BY log_date ORDER BY b5) AS prev_stopped,
+                LAG(b5) OVER (PARTITION BY log_date ORDER BY b5) AS prev_b5
+            FROM DailyBucket5
         )
         SELECT
             log_date,
@@ -228,14 +252,18 @@ try {
             MAX(max_dry_pv) AS max_dry_pv,
             ROUND(AVG(avg_dry_pv), 1) AS avg_dry_pv,
             MAX(max_bake_exch) AS max_bake_exch,
-            MAX(max_dry_exch) AS max_dry_exch
-        FROM DailyBucket5
+            MAX(max_dry_exch) AS max_dry_exch,
+            SUM(CASE WHEN is_stopped = 1 AND (prev_stopped IS NULL OR prev_stopped = 0 OR b5 - prev_b5 > 1) THEN 1 ELSE 0 END) AS stop_count,
+            ROUND(SUM(1.0 - run_ratio) * 5.0, 1) AS stop_minutes
+        FROM DailyMarked
         GROUP BY log_date
         ORDER BY log_date DESC
     ");
     $stmtDaily->execute([$startTs, $endTs]);
     $rawDaily = $stmtDaily->fetchAll(PDO::FETCH_ASSOC);
     $dailySummary = array_map(static function (array $row): array {
+        $stopCount = (int)($row['stop_count'] ?? 0);
+        $stopMinutes = $row['stop_minutes'] !== null ? round((float)$row['stop_minutes'], 1) : 0.0;
         return [
             'log_date'        => $row['log_date'],
             'total_samples'   => (int)$row['total_samples'],
@@ -244,6 +272,9 @@ try {
             'span_hours'      => $row['span_hours'] !== null ? round((float)$row['span_hours'], 2) : 0,
             'running_pct'     => $row['running_pct'] !== null ? round((float)$row['running_pct'], 1) : 0,
             'running_hours'   => $row['running_hours'] !== null ? round((float)$row['running_hours'], 1) : 0,
+            'stop_count'      => $stopCount,
+            'stop_minutes'    => $stopMinutes,
+            'avg_stop_minutes'=> $stopCount > 0 ? round($stopMinutes / $stopCount, 1) : 0.0,
             'avg_speed'       => $row['avg_speed'] !== null ? round((float)$row['avg_speed'], 2) : null,
             'min_bake_pv'     => $row['min_bake_pv'] !== null ? (int)$row['min_bake_pv'] : null,
             'max_bake_pv'     => $row['max_bake_pv'] !== null ? (int)$row['max_bake_pv'] : null,

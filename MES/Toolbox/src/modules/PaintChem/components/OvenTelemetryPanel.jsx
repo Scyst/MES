@@ -2,12 +2,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import {
-  LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid,
+  ComposedChart, LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea
 } from 'recharts';
 import {
   Flame, Gauge, Activity, Camera, RefreshCw, Database,
-  CheckCircle2, AlertTriangle, Clock, Thermometer
+  CheckCircle2, AlertTriangle, Clock, Thermometer, PauseCircle, Layers, LayoutGrid
 } from 'lucide-react';
 import {
   MES_CHART_SEMANTIC,
@@ -17,17 +17,31 @@ import {
 
 const API_BASE = `${import.meta.env.BASE_URL}api/paintChem`.replace(/\/$/, '');
 
+function formatDurationMin(minutes) {
+  const m = Number(minutes || 0);
+  if (m < 60) return `${Math.round(m)} น.`;
+  return `${(m / 60).toFixed(1)} ชม.`;
+}
+
 function OvenTooltip({ active, payload, label }) {
   if (!active || !payload || !payload.length) return null;
   const pt = payload[0]?.payload;
+  const isStopped = pt?.line_speed !== null && pt?.line_speed !== undefined && Number(pt.line_speed) < 0.1;
   return (
     <div className="bg-gray-900/95 backdrop-blur-md border border-gray-700/80 rounded-xl shadow-2xl p-3 text-xs text-gray-100 min-w-[220px] z-50">
-      <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-gray-800">
+      <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-gray-800">
         <span className="font-bold text-gray-200 flex items-center gap-1.5">
           <Clock size={12} className="text-orange-400" />
           {pt?.ts || label}
         </span>
-        {pt?.samples && <span className="text-[10px] text-gray-400">{pt.samples} pts</span>}
+        <div className="flex items-center gap-1.5">
+          {isStopped && (
+            <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-semibold">
+              หยุดสายพาน
+            </span>
+          )}
+          {pt?.samples && <span className="text-[10px] text-gray-400">{pt.samples} pts</span>}
+        </div>
       </div>
       <div className="space-y-1">
         {payload.map((item, idx) => (
@@ -53,9 +67,20 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState(null);
   const [resolution, setResolution] = useState('0'); // '0' = auto, '2', '5', '15', '60'
+  const [chartLayout, setChartLayout] = useState('overlay'); // 'overlay' | 'split'
+  const [hiddenOverlay, setHiddenOverlay] = useState({
+    bake_pv: false,
+    dry_pv: false,
+    line_speed: false,
+    spec: false,
+  });
   const [showExchanger, setShowExchanger] = useState(false);
   const onStatsChangeRef = useRef(onStatsChange);
   onStatsChangeRef.current = onStatsChange;
+
+  const toggleOverlaySeries = (key) => {
+    setHiddenOverlay((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const fetchTelemetry = useCallback(async () => {
     setLoading(true);
@@ -141,9 +166,43 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
               <span>Dryoff PV: <strong className="font-mono" style={{ color: MES_PROCESS_COLORS.dryPv }}>{latest.dryoff_oven_room_pv ?? '—'}°C</strong></span>
             </div>
           )}
+          <span
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 tabular-nums"
+            title={`อ่านไม่ออก (NULL): ${(kpi.ocrNullSamples ?? 0).toLocaleString()} ครั้ง`}
+          >
+            <Camera size={11} />
+            OCR {kpi.ocrSuccessPct ?? 100}%
+          </span>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 p-0.5">
+            <button
+              type="button"
+              onClick={() => setChartLayout('overlay')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                chartLayout === 'overlay'
+                  ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Layers size={12} />
+              เปรียบเทียบรวม (3-in-1)
+            </button>
+            <button
+              type="button"
+              onClick={() => setChartLayout('split')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                chartLayout === 'split'
+                  ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <LayoutGrid size={12} />
+              แยก 3 กราฟ
+            </button>
+          </div>
+
           <select
             value={resolution}
             onChange={(e) => setResolution(e.target.value)}
@@ -157,17 +216,19 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
             <option value="60">ทุก 1 ชั่วโมง</option>
           </select>
 
-          <button
-            type="button"
-            onClick={() => setShowExchanger((p) => !p)}
-            className={`text-xs px-2.5 py-1.5 rounded-lg border font-medium transition-colors ${
-              showExchanger
-                ? 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800'
-                : 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-700 dark:text-gray-300'
-            }`}
-          >
-            {showExchanger ? 'แสดงห้องเผา Exchanger' : 'ซ่อนห้องเผา Exchanger'}
-          </button>
+          {chartLayout === 'split' && (
+            <button
+              type="button"
+              onClick={() => setShowExchanger((p) => !p)}
+              className={`text-xs px-2.5 py-1.5 rounded-lg border font-medium transition-colors cursor-pointer ${
+                showExchanger
+                  ? 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800'
+                  : 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-700 dark:text-gray-300'
+              }`}
+            >
+              {showExchanger ? 'แสดงห้องเผา Exchanger' : 'ซ่อนห้องเผา Exchanger'}
+            </button>
+          )}
 
           <button
             type="button"
@@ -238,6 +299,25 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
 
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 shadow-2xs">
           <div className="flex items-center justify-between mb-1">
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">การจอดไลน์ (Line Stoppages)</span>
+            <span className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">
+              <PauseCircle size={14} />
+            </span>
+          </div>
+          <div className="flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-xl font-extrabold text-slate-900 dark:text-white">{kpi.stopCount ?? 0}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">ครั้ง</span>
+            <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              (รวม {formatDurationMin(kpi.totalStopMinutes ?? 0)})
+            </span>
+          </div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-mono tabular-nums">
+            เฉลี่ย {formatDurationMin(kpi.avgStopMinutes ?? 0)}/ครั้ง · {(kpi.totalStopMinutes ?? 0).toLocaleString()} นาที
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between mb-1">
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">ความเร็วสายพานเฉลี่ย</span>
             <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-blue-600 dark:text-blue-400">
               <Gauge size={14} />
@@ -268,22 +348,6 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
             Exch Max: {kpi.maxBakeExch ?? '—'}° / {kpi.maxDryExch ?? '—'}°C
           </div>
         </div>
-
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5 shadow-2xs">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">ความสมบูรณ์กล้อง OCR</span>
-            <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-              <Camera size={14} />
-            </span>
-          </div>
-          <div className="flex items-baseline gap-1.5 tabular-nums">
-            <span className="text-xl font-extrabold text-slate-900 dark:text-white">{kpi.ocrSuccessPct ?? 100}%</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">อ่านสำเร็จ</span>
-          </div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-mono tabular-nums">
-            อ่านไม่ออก (NULL): {(kpi.ocrNullSamples ?? 0).toLocaleString()} ครั้ง
-          </div>
-        </div>
       </div>
 
       {loading && series.length === 0 ? (
@@ -298,162 +362,255 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
         </div>
       ) : (
         <>
-          {/* Chart 1: Baking Oven + Exchanger */}
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div>
-                <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
-                  <Flame size={16} style={{ color: MES_PROCESS_COLORS.bakePv }} />
-                  1. เตาอบสี (Baking Oven Room PV / SV) {showExchanger && '& ห้องเผา (Exchanger)'}
-                </h3>
-                <p className="text-xs text-gray-500">สเปกห้องอบสี: 175 – 220 °C (SV มาตรฐาน 200 °C)</p>
+          {chartLayout === 'overlay' ? (
+            /* Combined 3-in-1 Overlay Chart */
+            <div className="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-gray-700 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
+                    <Layers size={16} className="text-blue-600 dark:text-blue-400" />
+                    กราฟเปรียบเทียบรวม: เตาอบสี (Bake PV) · เตาอบแห้ง (Dryoff PV) · ความเร็วสายพาน
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    แกนซ้าย: อุณหภูมิ 0–250 °C (สเปก 175–220 °C) · แกนขวา: ความเร็วสายพาน 0–6 m/min (สเปก 2.5–5.0 m/min)
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {[
+                    { key: 'bake_pv', label: 'Bake PV (°C)', color: MES_PROCESS_COLORS.bakePv },
+                    { key: 'dry_pv', label: 'Dryoff PV (°C)', color: MES_PROCESS_COLORS.dryPv },
+                    { key: 'line_speed', label: 'Line Speed (m/min)', color: MES_PROCESS_COLORS.speed },
+                    { key: 'spec', label: 'เกณฑ์ 175–220°C', color: MES_CHART_SEMANTIC.specStroke },
+                  ].map((s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => toggleOverlaySeries(s.key)}
+                      className={`text-[11px] px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer ${
+                        hiddenOverlay[s.key]
+                          ? 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through'
+                          : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600 font-medium'
+                      }`}
+                    >
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-300 flex-wrap">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs border" style={{ backgroundColor: `${MES_CHART_SEMANTIC.specFill}22`, borderColor: MES_CHART_SEMANTIC.specStroke }} />
-                  เกณฑ์ 175–220°C
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MES_PROCESS_COLORS.bakePv }} />
-                  Room PV
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-0.5" style={{ backgroundColor: MES_PROCESS_COLORS.setpoint }} />
-                  Room SV
-                </span>
-                {showExchanger && (
-                  <>
-                    <span className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MES_PROCESS_COLORS.exchangerPv }} />
-                      Exchanger PV
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <span className="w-3 h-0.5" style={{ backgroundColor: MES_PROCESS_COLORS.exchangerSv }} />
-                      Exchanger SV
-                    </span>
-                  </>
-                )}
+              <div className={`w-full ${isMaximized ? 'h-[460px]' : 'h-80'}`}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={series} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+                    <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+                    <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-20} textAnchor="end" height={40} />
+                    <YAxis yAxisId="temp" domain={[0, 250]} tick={MES_CHART_SEMANTIC.axisTick} unit="°" />
+                    <YAxis yAxisId="speed" orientation="right" domain={[0, 6]} tick={MES_CHART_SEMANTIC.axisTick} unit=" m/m" />
+                    <Tooltip content={<OvenTooltip />} />
+                    {!hiddenOverlay.spec && (
+                      <>
+                        <ReferenceArea yAxisId="temp" y1={175} y2={220} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
+                        <ReferenceLine yAxisId="temp" y={175} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
+                        <ReferenceLine yAxisId="temp" y={220} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
+                      </>
+                    )}
+                    {!hiddenOverlay.line_speed && (
+                      <Area
+                        yAxisId="speed"
+                        type="monotone"
+                        dataKey="line_speed"
+                        name="Line Speed (m/min)"
+                        stroke={MES_PROCESS_COLORS.speed}
+                        fill={MES_PROCESS_COLORS.speed}
+                        fillOpacity={0.10}
+                        strokeWidth={MES_CHART_DEFAULTS.secondaryLineWidth}
+                      />
+                    )}
+                    {!hiddenOverlay.bake_pv && (
+                      <Line
+                        yAxisId="temp"
+                        type="monotone"
+                        dataKey="bake_pv"
+                        name="Bake Room PV (°C)"
+                        stroke={MES_PROCESS_COLORS.bakePv}
+                        strokeWidth={MES_CHART_DEFAULTS.lineWidth}
+                        dot={false}
+                      />
+                    )}
+                    {!hiddenOverlay.dry_pv && (
+                      <Line
+                        yAxisId="temp"
+                        type="monotone"
+                        dataKey="dry_pv"
+                        name="Dryoff Room PV (°C)"
+                        stroke={MES_PROCESS_COLORS.dryPv}
+                        strokeWidth={MES_CHART_DEFAULTS.lineWidth}
+                        dot={false}
+                      />
+                    )}
+                  </ComposedChart>
+                </ResponsiveContainer>
               </div>
             </div>
-            <div className={`w-full ${chartHeight}`}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={series} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
-                  <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
-                  <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-20} textAnchor="end" height={40} />
-                  <YAxis domain={[0, showExchanger ? 420 : 250]} tick={MES_CHART_SEMANTIC.axisTick} />
-                  <Tooltip content={<OvenTooltip />} />
-                  <ReferenceArea y1={175} y2={220} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
-                  <ReferenceLine y={175} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
-                  <ReferenceLine y={220} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
-                  <Line type="monotone" dataKey="bake_pv" name="Bake Room PV (°C)" stroke={MES_PROCESS_COLORS.bakePv} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={false} />
-                  <Line type="monotone" dataKey="bake_sv" name="Bake Room SV (°C)" stroke={MES_PROCESS_COLORS.setpoint} strokeWidth={MES_CHART_DEFAULTS.setpointWidth} strokeDasharray={MES_CHART_DEFAULTS.setpointDash} dot={false} />
-                  {showExchanger && (
-                    <>
-                      <Line type="monotone" dataKey="bake_exch_pv" name="Bake Exchanger PV (°C)" stroke={MES_PROCESS_COLORS.exchangerPv} strokeWidth={MES_CHART_DEFAULTS.secondaryLineWidth} dot={false} />
-                      <Line type="monotone" dataKey="bake_exch_sv" name="Bake Exchanger SV (°C)" stroke={MES_PROCESS_COLORS.exchangerSv} strokeWidth={1.3} strokeDasharray={MES_CHART_DEFAULTS.limitDash} dot={false} />
-                    </>
-                  )}
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+          ) : (
+            <>
+              {/* Chart 1: Baking Oven + Exchanger */}
+              <div className="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-gray-700 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
+                      <Flame size={16} style={{ color: MES_PROCESS_COLORS.bakePv }} />
+                      1. เตาอบสี (Baking Oven Room PV / SV) {showExchanger && '& ห้องเผา (Exchanger)'}
+                    </h3>
+                    <p className="text-xs text-gray-500">สเปกห้องอบสี: 175 – 220 °C (SV มาตรฐาน 200 °C)</p>
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-300 flex-wrap">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-xs border" style={{ backgroundColor: `${MES_CHART_SEMANTIC.specFill}22`, borderColor: MES_CHART_SEMANTIC.specStroke }} />
+                      เกณฑ์ 175–220°C
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MES_PROCESS_COLORS.bakePv }} />
+                      Room PV
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-3 h-0.5" style={{ backgroundColor: MES_PROCESS_COLORS.setpoint }} />
+                      Room SV
+                    </span>
+                    {showExchanger && (
+                      <>
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MES_PROCESS_COLORS.exchangerPv }} />
+                          Exchanger PV
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-3 h-0.5" style={{ backgroundColor: MES_PROCESS_COLORS.exchangerSv }} />
+                          Exchanger SV
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className={`w-full ${chartHeight}`}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={series} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+                      <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+                      <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-20} textAnchor="end" height={40} />
+                      <YAxis domain={[0, showExchanger ? 420 : 250]} tick={MES_CHART_SEMANTIC.axisTick} />
+                      <Tooltip content={<OvenTooltip />} />
+                      <ReferenceArea y1={175} y2={220} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
+                      <ReferenceLine y={175} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
+                      <ReferenceLine y={220} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
+                      <Line type="monotone" dataKey="bake_pv" name="Bake Room PV (°C)" stroke={MES_PROCESS_COLORS.bakePv} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={false} />
+                      <Line type="monotone" dataKey="bake_sv" name="Bake Room SV (°C)" stroke={MES_PROCESS_COLORS.setpoint} strokeWidth={MES_CHART_DEFAULTS.setpointWidth} strokeDasharray={MES_CHART_DEFAULTS.setpointDash} dot={false} />
+                      {showExchanger && (
+                        <>
+                          <Line type="monotone" dataKey="bake_exch_pv" name="Bake Exchanger PV (°C)" stroke={MES_PROCESS_COLORS.exchangerPv} strokeWidth={MES_CHART_DEFAULTS.secondaryLineWidth} dot={false} />
+                          <Line type="monotone" dataKey="bake_exch_sv" name="Bake Exchanger SV (°C)" stroke={MES_PROCESS_COLORS.exchangerSv} strokeWidth={1.3} strokeDasharray={MES_CHART_DEFAULTS.limitDash} dot={false} />
+                        </>
+                      )}
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
 
-          {/* Chart 2: Dryoff Oven + Exchanger */}
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div>
-                <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
-                  <Thermometer size={16} style={{ color: MES_PROCESS_COLORS.dryPv }} />
-                  2. เตาอบแห้ง (Dry-Off Oven Room PV / SV) {showExchanger && '& ห้องเผา (Exchanger)'}
-                </h3>
-                <p className="text-xs text-gray-500">สเปกห้องอบแห้ง: 175 – 220 °C (SV มาตรฐาน 200 °C)</p>
-              </div>
-              <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-300 flex-wrap">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs border" style={{ backgroundColor: `${MES_CHART_SEMANTIC.specFill}22`, borderColor: MES_CHART_SEMANTIC.specStroke }} />
-                  เกณฑ์ 175–220°C
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MES_PROCESS_COLORS.dryPv }} />
-                  Room PV
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-0.5" style={{ backgroundColor: MES_PROCESS_COLORS.setpoint }} />
-                  Room SV
-                </span>
-                {showExchanger && (
-                  <>
+              {/* Chart 2: Dryoff Oven + Exchanger */}
+              <div className="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-gray-700 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
+                      <Thermometer size={16} style={{ color: MES_PROCESS_COLORS.dryPv }} />
+                      2. เตาอบแห้ง (Dry-Off Oven Room PV / SV) {showExchanger && '& ห้องเผา (Exchanger)'}
+                    </h3>
+                    <p className="text-xs text-gray-500">สเปกห้องอบแห้ง: 175 – 220 °C (SV มาตรฐาน 200 °C)</p>
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-300 flex-wrap">
                     <span className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MES_PROCESS_COLORS.dryExchangerPv }} />
-                      Exchanger PV
+                      <span className="w-2.5 h-2.5 rounded-xs border" style={{ backgroundColor: `${MES_CHART_SEMANTIC.specFill}22`, borderColor: MES_CHART_SEMANTIC.specStroke }} />
+                      เกณฑ์ 175–220°C
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <span className="w-3 h-0.5" style={{ backgroundColor: MES_PROCESS_COLORS.dryExchangerSv }} />
-                      Exchanger SV
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MES_PROCESS_COLORS.dryPv }} />
+                      Room PV
                     </span>
-                  </>
-                )}
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-3 h-0.5" style={{ backgroundColor: MES_PROCESS_COLORS.setpoint }} />
+                      Room SV
+                    </span>
+                    {showExchanger && (
+                      <>
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MES_PROCESS_COLORS.dryExchangerPv }} />
+                          Exchanger PV
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-3 h-0.5" style={{ backgroundColor: MES_PROCESS_COLORS.dryExchangerSv }} />
+                          Exchanger SV
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className={`w-full ${chartHeight}`}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={series} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+                      <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+                      <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-20} textAnchor="end" height={40} />
+                      <YAxis domain={[0, showExchanger ? 550 : 250]} tick={MES_CHART_SEMANTIC.axisTick} />
+                      <Tooltip content={<OvenTooltip />} />
+                      <ReferenceArea y1={175} y2={220} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
+                      <ReferenceLine y={175} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
+                      <ReferenceLine y={220} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
+                      <Line type="monotone" dataKey="dry_pv" name="Dryoff Room PV (°C)" stroke={MES_PROCESS_COLORS.dryPv} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={false} />
+                      <Line type="monotone" dataKey="dry_sv" name="Dryoff Room SV (°C)" stroke={MES_PROCESS_COLORS.setpoint} strokeWidth={MES_CHART_DEFAULTS.setpointWidth} strokeDasharray={MES_CHART_DEFAULTS.setpointDash} dot={false} />
+                      {showExchanger && (
+                        <>
+                          <Line type="monotone" dataKey="dry_exch_pv" name="Dryoff Exchanger PV (°C)" stroke={MES_PROCESS_COLORS.dryExchangerPv} strokeWidth={MES_CHART_DEFAULTS.secondaryLineWidth} dot={false} />
+                          <Line type="monotone" dataKey="dry_exch_sv" name="Dryoff Exchanger SV (°C)" stroke={MES_PROCESS_COLORS.dryExchangerSv} strokeWidth={1.3} strokeDasharray={MES_CHART_DEFAULTS.limitDash} dot={false} />
+                        </>
+                      )}
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
-            </div>
-            <div className={`w-full ${chartHeight}`}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={series} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
-                  <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
-                  <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-20} textAnchor="end" height={40} />
-                  <YAxis domain={[0, showExchanger ? 550 : 250]} tick={MES_CHART_SEMANTIC.axisTick} />
-                  <Tooltip content={<OvenTooltip />} />
-                  <ReferenceArea y1={175} y2={220} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
-                  <ReferenceLine y={175} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
-                  <ReferenceLine y={220} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} />
-                  <Line type="monotone" dataKey="dry_pv" name="Dryoff Room PV (°C)" stroke={MES_PROCESS_COLORS.dryPv} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={false} />
-                  <Line type="monotone" dataKey="dry_sv" name="Dryoff Room SV (°C)" stroke={MES_PROCESS_COLORS.setpoint} strokeWidth={MES_CHART_DEFAULTS.setpointWidth} strokeDasharray={MES_CHART_DEFAULTS.setpointDash} dot={false} />
-                  {showExchanger && (
-                    <>
-                      <Line type="monotone" dataKey="dry_exch_pv" name="Dryoff Exchanger PV (°C)" stroke={MES_PROCESS_COLORS.dryExchangerPv} strokeWidth={MES_CHART_DEFAULTS.secondaryLineWidth} dot={false} />
-                      <Line type="monotone" dataKey="dry_exch_sv" name="Dryoff Exchanger SV (°C)" stroke={MES_PROCESS_COLORS.dryExchangerSv} strokeWidth={1.3} strokeDasharray={MES_CHART_DEFAULTS.limitDash} dot={false} />
-                    </>
-                  )}
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
 
-          {/* Chart 3: Conveyor Line Speed */}
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div>
-                <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
-                  <Gauge size={16} style={{ color: MES_PROCESS_COLORS.speed }} />
-                  3. ความเร็วสายพานลำเลียง (Conveyor Line Speed — m/min)
-                </h3>
-                <p className="text-xs text-gray-500">ช่วงควบคุมมาตรฐาน: 2.5 – 5.0 m/min (ค่า 0 คือช่วงหยุดสายพาน)</p>
+              {/* Chart 3: Conveyor Line Speed */}
+              <div className="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-gray-700 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
+                      <Gauge size={16} style={{ color: MES_PROCESS_COLORS.speed }} />
+                      3. ความเร็วสายพานลำเลียง (Conveyor Line Speed — m/min)
+                    </h3>
+                    <p className="text-xs text-gray-500">ช่วงควบคุมมาตรฐาน: 2.5 – 5.0 m/min (ค่า 0 คือช่วงหยุดสายพาน)</p>
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-300 flex-wrap">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-xs border" style={{ backgroundColor: `${MES_CHART_SEMANTIC.specFill}22`, borderColor: MES_CHART_SEMANTIC.specStroke }} />
+                      เกณฑ์ 2.5–5.0
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MES_PROCESS_COLORS.speed }} />
+                      Line Speed
+                    </span>
+                  </div>
+                </div>
+                <div className={`w-full ${isMaximized ? 'h-[280px]' : 'h-56'}`}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={series} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+                      <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+                      <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-20} textAnchor="end" height={40} />
+                      <YAxis domain={[0, 6]} tick={MES_CHART_SEMANTIC.axisTick} />
+                      <Tooltip content={<OvenTooltip />} />
+                      <ReferenceArea y1={2.5} y2={5.0} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
+                      <ReferenceLine y={2.5} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Min 2.5', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideTopLeft' }} />
+                      <ReferenceLine y={5.0} stroke={MES_CHART_SEMANTIC.alarmLimitStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Max 5.0', fill: MES_CHART_SEMANTIC.alarmLimitStroke, fontSize: 10, position: 'insideBottomLeft' }} />
+                      <Area type="monotone" dataKey="line_speed" name="Line Speed (m/min)" stroke={MES_PROCESS_COLORS.speed} fill={MES_PROCESS_COLORS.speed} fillOpacity={0.14} strokeWidth={MES_CHART_DEFAULTS.lineWidth} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
-              <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-300 flex-wrap">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs border" style={{ backgroundColor: `${MES_CHART_SEMANTIC.specFill}22`, borderColor: MES_CHART_SEMANTIC.specStroke }} />
-                  เกณฑ์ 2.5–5.0
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MES_PROCESS_COLORS.speed }} />
-                  Line Speed
-                </span>
-              </div>
-            </div>
-            <div className={`w-full ${isMaximized ? 'h-[280px]' : 'h-56'}`}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={series} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
-                  <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
-                  <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-20} textAnchor="end" height={40} />
-                  <YAxis domain={[0, 6]} tick={MES_CHART_SEMANTIC.axisTick} />
-                  <Tooltip content={<OvenTooltip />} />
-                  <ReferenceArea y1={2.5} y2={5.0} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
-                  <ReferenceLine y={2.5} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Min 2.5', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideTopLeft' }} />
-                  <ReferenceLine y={5.0} stroke={MES_CHART_SEMANTIC.alarmLimitStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Max 5.0', fill: MES_CHART_SEMANTIC.alarmLimitStroke, fontSize: 10, position: 'insideBottomLeft' }} />
-                  <Area type="monotone" dataKey="line_speed" name="Line Speed (m/min)" stroke={MES_PROCESS_COLORS.speed} fill={MES_PROCESS_COLORS.speed} fillOpacity={0.14} strokeWidth={MES_CHART_DEFAULTS.lineWidth} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+            </>
+          )}
 
           {/* Daily Breakdown Table */}
           {dailySummary.length > 0 && (
@@ -467,6 +624,7 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
                     <tr className="border-b border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 bg-gray-50/40 dark:bg-gray-800">
                       <th className="py-2.5 px-3">วันที่</th>
                       <th className="py-2.5 px-2 text-right">เดินเครื่อง</th>
+                      <th className="py-2.5 px-2 text-right">จอดไลน์ (ครั้ง / รวม / เฉลี่ย)</th>
                       <th className="py-2.5 px-2 text-right">Speed เฉลี่ย</th>
                       <th className="py-2.5 px-2 text-right">Bake PV (Min–Avg–Max)</th>
                       <th className="py-2.5 px-2 text-right">Dryoff PV (Min–Avg–Max)</th>
@@ -487,6 +645,12 @@ export default function OvenTelemetryPanel({ dateFrom, dateTo, shift = '', refre
                         <tr key={d.log_date} className="hover:bg-blue-50/30 dark:hover:bg-blue-950/20 text-gray-700 dark:text-gray-200">
                           <td className="py-2 px-3 font-mono font-semibold">{d.log_date}</td>
                           <td className="py-2 px-2 text-right font-mono">{runPct}% ({runHrs} ชม.)</td>
+                          <td className="py-2 px-2 text-right font-mono">
+                            <span className="font-semibold text-rose-600 dark:text-rose-400">{d.stop_count ?? 0} ครั้ง</span>
+                            {' · '}
+                            {formatDurationMin(d.stop_minutes ?? 0)}
+                            <span className="text-slate-400"> ({formatDurationMin(d.avg_stop_minutes ?? 0)})</span>
+                          </td>
                           <td className="py-2 px-2 text-right font-mono font-bold text-blue-600 dark:text-blue-400">
                             {d.avg_speed !== null && d.avg_speed !== undefined ? Number(d.avg_speed).toFixed(2) : '—'} m/min
                           </td>
