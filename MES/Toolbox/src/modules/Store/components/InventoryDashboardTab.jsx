@@ -119,7 +119,7 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
         locationId,
         materialType,
         subType: 'ALL',
-        search: searchInput.trim(),
+        search: search.trim(),
         hideZero
       });
       if (!res?.success || !res?.data) {

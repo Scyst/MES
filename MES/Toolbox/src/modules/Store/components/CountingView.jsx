@@ -227,13 +227,20 @@ export default function CountingView({ session, onBack, onSessionFinished }) {
     }
   };
 
+  const handleBackClick = async () => {
+    if (countedItems.length === 0 && session?.session_id && storeOfflineEngine.isOnline()) {
+      await storeApi.cancelEmptySession(session.session_id).catch(() => {});
+    }
+    onBack();
+  };
+
   return (
     <div className="flex flex-col h-full space-y-4 animate-fadeIn pb-12">
       {/* Top Banner & Location Pill */}
       <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
-            onClick={onBack}
+            onClick={handleBackClick}
             className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
