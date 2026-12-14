@@ -31,3 +31,8 @@ Apply these rules whenever designing, refactoring, or auditing ANY module in `To
 - Maintain `min-h-[44px]` touch targets on primary buttons, inputs, and mobile audit controls (`375px` mobile baseline).
 - Use formal industrial Thai/English labels throughout; keep dark-mode utility classes consistent (`dark:bg-slate-800`, `dark:border-slate-700`, `dark:text-white`).
 - When a shared UI pattern is updated, apply it consistently and document module route/UX changes in `Toolbox/ARCHITECTURE.md`.
+
+## 5. Industrial Status Tokens & 3D Shopfloor Views
+- Use the shared semantic status classes in `Toolbox/src/index.css` (`.mes-status-running`, `.mes-status-idle`, `.mes-status-warning`, `.mes-status-alarm`, `.mes-status-maintenance`) and `--mes-status-*` CSS variables so machine, tank, and audit states stay consistent across Light/Dark themes.
+- Apply `.mes-tabular-nums` (`tabular-nums`) to numeric counters/KPIs, `.mes-overscroll-contain` to modal/drawer scroll areas, and `.mes-content-auto` on long off-screen sections.
+- For interactive 3D architecture blueprints, tank monitoring, or warehouse rack maps inside `Toolbox`, follow [`mes-css-3d-ui`](../mes-css-3d-ui/SKILL.md) with `Css3DStage` and provide a `mobileFallback` for `< 640px` devices.

@@ -25,6 +25,7 @@ import NodeCard from '../components/NodeCard';
 import NodeDetailDrawer from '../components/NodeDetailDrawer';
 import TopologyCanvas from '../components/TopologyCanvas';
 import WorldClassRoadmapTab from '../components/WorldClassRoadmapTab';
+import Blueprint3DView from '../components/Blueprint3DView';
 
 export default function SystemBlueprintPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -36,6 +37,7 @@ export default function SystemBlueprintPage() {
   );
   const [selectedNode, setSelectedNode] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [layerViewMode, setLayerViewMode] = useState('2d');
 
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);
@@ -308,48 +310,85 @@ export default function SystemBlueprintPage() {
 
       {/* 6. TAB VIEW: Layered Architecture Matrix */}
       {activeTab === 'layers' && (
-        <div className="space-y-6">
-          {BLUEPRINT_DATA.layers.map(layer => {
-            const layerNodes = nodesByLayer[layer.id] || [];
-            if (layerNodes.length === 0 && (selectedDomain !== 'ALL' || searchQuery)) return null;
-
-            return (
-              <div
-                key={layer.id}
-                className="bg-slate-50/50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80"
+        <div className="space-y-4">
+          <div className="flex items-center justify-end">
+            <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setLayerViewMode('2d')}
+                className={`min-h-[36px] px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  layerViewMode === '2d'
+                    ? 'bg-slate-900 text-white dark:bg-blue-600'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
               >
-                {/* Layer Heading */}
-                <div className="flex items-center justify-between mb-3.5">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: layer.color }}
-                    />
-                    <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white uppercase tracking-wider">
-                      {layer.id.replace(/^[L0-9]+_/, '')} — {layer.name_th}
-                    </h3>
-                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal hidden sm:inline">
-                      ({layer.name_en})
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-semibold text-slate-500 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
-                    {layerNodes.length} โหนด
-                  </span>
-                </div>
+                เมทริกซ์ 2D
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayerViewMode('3d')}
+                className={`min-h-[36px] px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  layerViewMode === '3d'
+                    ? 'bg-slate-900 text-white dark:bg-blue-600'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                สถาปัตยกรรม 3D
+              </button>
+            </div>
+          </div>
 
-                {/* Node Cards Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                  {layerNodes.map(node => (
-                    <NodeCard
-                      key={node.id}
-                      node={node}
-                      onClick={handleNodeClick}
-                    />
-                  ))}
-                </div>
-              </div>
-            );
-          })}
+          {layerViewMode === '3d' ? (
+            <Blueprint3DView
+              layers={BLUEPRINT_DATA.layers}
+              nodesByLayer={nodesByLayer}
+              onNodeClick={handleNodeClick}
+            />
+          ) : (
+            <div className="space-y-6">
+              {BLUEPRINT_DATA.layers.map(layer => {
+                const layerNodes = nodesByLayer[layer.id] || [];
+                if (layerNodes.length === 0 && (selectedDomain !== 'ALL' || searchQuery)) return null;
+
+                return (
+                  <div
+                    key={layer.id}
+                    className="bg-slate-50/50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80"
+                  >
+                    {/* Layer Heading */}
+                    <div className="flex items-center justify-between mb-3.5">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full"
+                          style={{ backgroundColor: layer.color }}
+                        />
+                        <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white uppercase tracking-wider">
+                          {layer.id.replace(/^[L0-9]+_/, '')} — {layer.name_th}
+                        </h3>
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal hidden sm:inline">
+                          ({layer.name_en})
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-semibold text-slate-500 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
+                        {layerNodes.length} โหนด
+                      </span>
+                    </div>
+
+                    {/* Node Cards Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                      {layerNodes.map(node => (
+                        <NodeCard
+                          key={node.id}
+                          node={node}
+                          onClick={handleNodeClick}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
