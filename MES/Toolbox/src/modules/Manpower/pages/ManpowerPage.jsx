@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import {
   Users, ClipboardList, Star, TrendingUp, Award, Settings,
-  RefreshCw, WifiOff, CloudDownload, X
+  RefreshCw, WifiOff, CloudDownload, X, Sparkles
 } from 'lucide-react';
 import { useAuth } from '../../../shared/contexts/AuthContext';
 import { useToast } from '../../../shared/contexts/FeedbackContext';
@@ -16,6 +16,7 @@ const EmployeeGradingTab = lazy(() => import('../components/EmployeeGradingTab')
 const GradingTrendTab = lazy(() => import('../components/GradingTrendTab'));
 const SkillMatrixTab = lazy(() => import('../components/SkillMatrixTab'));
 const MasterDataTab = lazy(() => import('../components/MasterDataTab'));
+const AiLineBalancingTab = lazy(() => import('../components/AiLineBalancingTab'));
 
 const LEGACY_TAB_REDIRECTS = {
   grading: '/manpower/grading',
@@ -28,6 +29,7 @@ const LEGACY_TAB_REDIRECTS = {
 const BASE_OPS_TABS = [
   { id: 'overview', label: 'ภาพรวม & ต้นทุน', icon: Users },
   { id: 'attendance', label: 'ลงเวลาประจำวัน', icon: ClipboardList },
+  { id: 'ai-balancing', label: 'AI จัดสรรกำลังคน', icon: Sparkles },
   { id: 'master', label: 'ข้อมูลพนักงาน', icon: Settings, requiresEdit: true },
 ];
 
@@ -52,6 +54,7 @@ export default function ManpowerPage({ section = 'operations' }) {
 
   const opsTab = (() => {
     if (requestedTab === 'attendance') return 'attendance';
+    if (requestedTab === 'ai-balancing') return 'ai-balancing';
     if (requestedTab === 'master' && canEdit) return 'master';
     return 'overview';
   })();
@@ -206,15 +209,17 @@ export default function ManpowerPage({ section = 'operations' }) {
                   }}
                   className="min-h-[38px] rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 transition-colors dark:border-slate-600 dark:bg-slate-900 dark:text-white"
                 />
-                <select
-                  value={hcGroup}
-                  onChange={(e) => setHcGroup(e.target.value)}
-                  className="min-h-[38px] rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 transition-colors dark:border-slate-600 dark:bg-slate-900 dark:text-white"
-                >
-                  {uniqueHcOptions.map((grp) => (
-                    <option key={grp} value={grp}>กลุ่ม: {grp}</option>
-                  ))}
-                </select>
+                {opsTab !== 'ai-balancing' && (
+                  <select
+                    value={hcGroup}
+                    onChange={(e) => setHcGroup(e.target.value)}
+                    className="min-h-[38px] rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 transition-colors dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+                  >
+                    {uniqueHcOptions.map((grp) => (
+                      <option key={grp} value={grp}>กลุ่ม: {grp}</option>
+                    ))}
+                  </select>
+                )}
               </>
             )}
             {canEdit && opsTab !== 'master' && (
@@ -279,6 +284,13 @@ export default function ManpowerPage({ section = 'operations' }) {
             refreshSignal={refreshSignal}
             onMutated={() => setRefreshSignal((s) => s + 1)}
             onOpenMaster={handleOpenMaster}
+          />
+        )}
+        {section === 'operations' && opsTab === 'ai-balancing' && (
+          <AiLineBalancingTab
+            date={selectedDate}
+            refreshSignal={refreshSignal}
+            canEdit={canEdit}
           />
         )}
         {section === 'operations' && opsTab === 'master' && canEdit && (
