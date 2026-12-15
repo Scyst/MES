@@ -311,6 +311,9 @@ export default function IqsInspectionPage() {
   };
 
   const adjustDefectCount = (code, delta) => {
+    if (delta > 0 && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(8);
+    }
     mutateCurrentSlot((sl) => {
       const curDefs = { ...(sl.defects || {}) };
       const nextVal = Number(curDefs[code] || 0) + delta;
@@ -716,29 +719,31 @@ export default function IqsInspectionPage() {
 
       {activeTab === 'entry' && (
         <div className="space-y-3">
-          {/* Collapsible Compact Context Strip */}
+          {/* Compact Context Strip */}
           <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-            <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                <span className="font-mono font-bold text-slate-900 dark:text-white">{prodDate}</span>
-                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 font-medium">
-                  {shift === 'NIGHT' ? t.shiftNightShort : t.shiftDayShort} · #{sheetNo}
-                </span>
-                <span className={`font-semibold ${sheet.model_no ? 'text-blue-700 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                  {t.modelNo}: {sheet.model_no || t.selectModelHint}
-                </span>
-                {sheet.inspectors && (
-                  <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">
-                    {t.inspectors}: <b className="text-slate-700 dark:text-slate-200 font-medium">{sheet.inspectors}</b>
+            <div className="px-3 py-2.5 flex items-center justify-between gap-2">
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs">
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">{prodDate}</span>
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 font-medium whitespace-nowrap">
+                    {shift === 'NIGHT' ? t.shiftNightShort : t.shiftDayShort} · #{sheetNo}
                   </span>
-                )}
+                </div>
+                <div className="text-xs truncate">
+                  <span className={`font-semibold ${sheet.model_no ? 'text-blue-700 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                    {t.modelNo}: {sheet.model_no || t.selectModelHint}
+                  </span>
+                  {sheet.inspectors && (
+                    <span className="text-slate-500 dark:text-slate-400"> · {sheet.inspectors}</span>
+                  )}
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setHeaderExpanded((v) => !v)}
-                  className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-1"
+                  className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-1 whitespace-nowrap"
                 >
                   {headerExpanded ? <Check size={13} /> : <SlidersHorizontal size={13} />}
                   <span>{headerExpanded ? t.collapseHeader : t.editHeader}</span>
@@ -747,7 +752,7 @@ export default function IqsInspectionPage() {
                   type="button"
                   onClick={() => persistSheet(latestSheetRef.current)}
                   disabled={saveStatus === 'saving'}
-                  className="hidden sm:inline-flex h-8 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold items-center gap-1.5"
+                  className="hidden sm:inline-flex h-9 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold items-center gap-1.5 whitespace-nowrap"
                 >
                   <Save size={13} />
                   <span>{t.saveNow}</span>
@@ -839,41 +844,42 @@ export default function IqsInspectionPage() {
             {/* LEFT PANE: Primary Inspection Pad */}
             <div className="lg:col-span-8 space-y-3">
               {/* Active Slot & Output Qty Control Bar */}
-              <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={activeSlot <= 0}
-                      onClick={() => setActiveSlot((i) => Math.max(0, i - 1))}
-                      className="w-10 h-10 rounded-lg border border-slate-300 dark:border-slate-600 flex items-center justify-center disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-700"
-                      aria-label="Previous slot"
-                    >
-                      <ChevronLeft size={18} />
-                    </button>
-                    <div className="px-3 py-1.5 rounded-lg bg-red-600 text-white flex items-center gap-2">
-                      {activeSlot === liveSlotIdx && <span className="w-2 h-2 rounded-full bg-white animate-pulse" />}
-                      <span className="font-mono font-bold text-sm">{slotLabels[activeSlot]}</span>
-                      <span className="text-xs opacity-85 font-mono">({activeSlot + 1}/11)</span>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={activeSlot >= 10}
-                      onClick={() => setActiveSlot((i) => Math.min(10, i + 1))}
-                      className="w-10 h-10 rounded-lg border border-slate-300 dark:border-slate-600 flex items-center justify-center disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-700"
-                      aria-label="Next slot"
-                    >
-                      <ChevronRight size={18} />
-                    </button>
+              <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3">
+                <div className="flex items-center gap-1.5 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    disabled={activeSlot <= 0}
+                    onClick={() => setActiveSlot((i) => Math.max(0, i - 1))}
+                    className="w-11 h-11 rounded-lg border border-slate-300 dark:border-slate-600 flex items-center justify-center shrink-0 disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    aria-label="Previous slot"
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <div className="flex-1 sm:flex-none h-11 px-4 rounded-lg bg-red-600 text-white flex items-center justify-center gap-2 whitespace-nowrap">
+                    {activeSlot === liveSlotIdx && <span className="w-2 h-2 rounded-full bg-white animate-pulse" />}
+                    <span className="font-mono font-bold text-sm">{slotLabels[activeSlot]}</span>
+                    <span className="text-xs opacity-85 font-mono">({activeSlot + 1}/11)</span>
                   </div>
+                  <button
+                    type="button"
+                    disabled={activeSlot >= 10}
+                    onClick={() => setActiveSlot((i) => Math.min(10, i + 1))}
+                    className="w-11 h-11 rounded-lg border border-slate-300 dark:border-slate-600 flex items-center justify-center shrink-0 disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    aria-label="Next slot"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
 
-                  {/* Qty Output Controls */}
+                {/* Qty Output Controls */}
+                <div className="w-full sm:w-auto">
+                  <div className="sm:hidden text-[11px] text-slate-500 dark:text-slate-400 mb-1">{t.qtyLabel}</div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-slate-500 dark:text-slate-400 mr-1 hidden sm:inline">{t.qtyLabel}</span>
+                    <span className="hidden sm:inline text-xs text-slate-500 dark:text-slate-400 mr-1 whitespace-nowrap">{t.qtyLabel}</span>
                     <button
                       type="button"
                       onClick={() => handleQtyChange((currentSlot.qty_inspected || 0) - 1)}
-                      className="h-11 min-w-[44px] rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-lg active:scale-95"
+                      className="h-11 w-11 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-lg active:scale-95"
                     >
                       −
                     </button>
@@ -883,26 +889,26 @@ export default function IqsInspectionPage() {
                       inputMode="numeric"
                       value={currentSlot.qty_inspected}
                       onChange={(e) => handleQtyChange(e.target.value)}
-                      className="w-20 sm:w-24 h-11 text-center font-mono font-bold text-lg rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 tabular-nums"
+                      className="flex-1 min-w-0 sm:flex-none sm:w-24 h-11 text-center font-mono font-bold text-lg rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 tabular-nums"
                     />
                     <button
                       type="button"
                       onClick={() => handleQtyChange((currentSlot.qty_inspected || 0) + 1)}
-                      className="h-11 min-w-[44px] rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-lg active:scale-95"
+                      className="h-11 w-11 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-lg active:scale-95"
                     >
                       +
                     </button>
                     <button
                       type="button"
                       onClick={() => handleQtyChange((currentSlot.qty_inspected || 0) + 10)}
-                      className="h-11 min-w-[46px] px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono font-semibold text-xs active:scale-95"
+                      className="h-11 w-12 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono font-semibold text-xs active:scale-95"
                     >
                       +10
                     </button>
                     <button
                       type="button"
                       onClick={() => handleQtyChange((currentSlot.qty_inspected || 0) + 50)}
-                      className="hidden sm:inline-flex items-center justify-center h-11 min-w-[46px] px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono font-semibold text-xs active:scale-95"
+                      className="h-11 w-12 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono font-semibold text-xs active:scale-95"
                     >
                       +50
                     </button>
@@ -912,28 +918,25 @@ export default function IqsInspectionPage() {
 
               {/* Search + Category Filter + Inline +/- Defect Grid */}
               <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2.5">
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="relative flex-1">
-                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      value={defectSearch}
-                      onChange={(e) => setDefectSearch(e.target.value)}
-                      placeholder={t.searchDefectPh}
-                      className="w-full h-10 pl-9 pr-16 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm"
-                    />
-                    {defectSearch && (
-                      <button
-                        type="button"
-                        onClick={() => setDefectSearch('')}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 px-2 rounded text-xs text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"
-                      >
-                        <X size={13} />
-                        <span>{t.clearSearch}</span>
-                      </button>
-                    )}
-                  </div>
-                  <span className="text-[11px] text-slate-400 self-center hidden md:inline">{t.otherQuickHint}</span>
+                <div className="relative">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={defectSearch}
+                    onChange={(e) => setDefectSearch(e.target.value)}
+                    placeholder={t.searchDefectPh}
+                    className="w-full h-10 pl-9 pr-20 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm truncate"
+                  />
+                  {defectSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setDefectSearch('')}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 px-2 rounded text-xs text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1 whitespace-nowrap"
+                    >
+                      <X size={13} />
+                      <span>{t.clearSearch}</span>
+                    </button>
+                  )}
                 </div>
 
                 {/* Category Filter Pills */}
@@ -976,17 +979,17 @@ export default function IqsInspectionPage() {
                               adjustDefectCount(c.defect_code, 1);
                             }
                           }}
-                          className={`select-none cursor-pointer min-h-[54px] px-3 py-2 rounded-lg border flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
+                          className={`select-none cursor-pointer h-[60px] px-2.5 rounded-lg border flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
                             has
                               ? 'border-red-500 bg-red-50/85 dark:bg-red-950/35 shadow-2xs'
                               : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 hover:border-slate-400'
                           }`}
                         >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className={`font-mono font-bold text-xs shrink-0 w-6 ${has ? 'text-red-700 dark:text-red-300' : 'text-slate-500'}`}>
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <span className={`shrink-0 w-8 h-6 rounded flex items-center justify-center font-mono font-bold text-xs ${has ? 'bg-red-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}>
                               {c.defect_code}
                             </span>
-                            <span className="text-xs sm:text-[13px] font-medium text-slate-800 dark:text-slate-100 leading-snug break-words">
+                            <span className="min-w-0 text-[13px] font-medium text-slate-800 dark:text-slate-100 leading-tight line-clamp-2">
                               {getDefectName(c, lang)}
                             </span>
                           </div>
@@ -1001,7 +1004,7 @@ export default function IqsInspectionPage() {
                               >
                                 <Minus size={14} />
                               </button>
-                              <span className="min-w-[26px] h-9 px-1.5 rounded-md bg-red-600 text-white text-xs font-mono font-bold flex items-center justify-center tabular-nums">
+                              <span className="min-w-[30px] h-9 px-1.5 rounded-md bg-red-600 text-white text-sm font-mono font-bold flex items-center justify-center tabular-nums">
                                 {count}
                               </span>
                             </div>
@@ -1051,15 +1054,15 @@ export default function IqsInspectionPage() {
                                 adjustDefectCount(oth.code, 1);
                               }
                             }}
-                            className={`select-none cursor-pointer min-h-[48px] px-3 py-1.5 rounded-lg border flex items-center justify-between gap-2 ${
+                            className={`select-none cursor-pointer h-[52px] px-2.5 rounded-lg border flex items-center justify-between gap-2 ${
                               has
                                 ? 'border-red-500 bg-red-50 dark:bg-red-950/35'
                                 : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60'
                             }`}
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="font-mono text-[11px] font-bold text-slate-500 shrink-0">{oth.code}</span>
-                              <span className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">{oth.name}</span>
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <span className={`shrink-0 h-6 px-1.5 rounded flex items-center justify-center font-mono text-[11px] font-bold ${has ? 'bg-red-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}>{oth.code}</span>
+                              <span className="min-w-0 text-xs font-medium text-slate-800 dark:text-slate-100 leading-tight line-clamp-2">{oth.name}</span>
                             </div>
                             {has && (
                               <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>

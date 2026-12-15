@@ -193,8 +193,8 @@ export default function IqsDefectMasterTab({ lineCode, lang = 'th', defectCodes 
               <tr>
                 <th className="px-4 py-2.5 w-20">{t.masterCode}</th>
                 <th className="px-4 py-2.5">{t.masterTh}</th>
-                <th className="px-4 py-2.5">{t.masterZh}</th>
-                <th className="px-4 py-2.5">{t.masterEn}</th>
+                <th className="px-4 py-2.5 hidden md:table-cell">{t.masterZh}</th>
+                <th className="px-4 py-2.5 hidden md:table-cell">{t.masterEn}</th>
                 <th className="px-4 py-2.5 w-28">{t.masterStatus}</th>
                 <th className="px-4 py-2.5 w-24 text-right"></th>
               </tr>
@@ -203,9 +203,12 @@ export default function IqsDefectMasterTab({ lineCode, lang = 'th', defectCodes 
               {filtered.map((item) => (
                 <tr key={item.defect_id} className="hover:bg-slate-50 dark:hover:bg-slate-700/40">
                   <td className="px-4 py-2.5 font-mono font-bold text-slate-800 dark:text-slate-100">{item.defect_code}</td>
-                  <td className="px-4 py-2.5">{item.name_th}</td>
-                  <td className="px-4 py-2.5">{item.name_zh}</td>
-                  <td className="px-4 py-2.5">{item.name_en}</td>
+                  <td className="px-4 py-2.5">
+                    <div>{item.name_th}</div>
+                    <div className="md:hidden text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{item.name_zh} · {item.name_en}</div>
+                  </td>
+                  <td className="px-4 py-2.5 hidden md:table-cell">{item.name_zh}</td>
+                  <td className="px-4 py-2.5 hidden md:table-cell">{item.name_en}</td>
                   <td className="px-4 py-2.5">
                     <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${item.is_active ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'}`}>
                       {item.is_active ? t.masterActive : t.masterInactive}

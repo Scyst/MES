@@ -413,7 +413,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={stats.daily_trend}>
                   <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
-                  <XAxis dataKey="date" tick={MES_CHART_SEMANTIC.axisTickSmall} />
+                  <XAxis dataKey="date" tick={MES_CHART_SEMANTIC.axisTickSmall} tickFormatter={(v) => String(v).slice(5)} interval="preserveStartEnd" />
                   <YAxis tick={MES_CHART_SEMANTIC.axisTickSmall} unit="%" />
                   <Tooltip
                     formatter={(val, _name, props) => [`${val}% (${props.payload.defects}/${props.payload.qty})`, t.defectPct]}
@@ -437,21 +437,27 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
 
         <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
           <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">{t.chartPareto}</h3>
-          <div className="h-64">
-            {paretoData.length ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={paretoData} layout="vertical" margin={{ left: 16, right: 16 }}>
-                  <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
-                  <XAxis type="number" tick={MES_CHART_SEMANTIC.axisTickSmall} />
-                  <YAxis type="category" dataKey="label" width={150} tick={MES_CHART_SEMANTIC.axisTickSmall} />
-                  <Tooltip formatter={(val, _name, props) => [val, props.payload.fullLabel]} />
-                  <Bar dataKey="count" fill={MES_CHART_PALETTE[1]} radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-sm text-slate-400">{t.noData}</div>
-            )}
-          </div>
+          {paretoData.length ? (
+            <div className="space-y-2.5">
+              {paretoData.map((item) => (
+                <div key={item.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1">
+                  <div className="text-xs text-slate-700 dark:text-slate-200 truncate" title={item.fullLabel}>
+                    <b className="font-mono mr-1.5">{item.code}</b>
+                    {getDefectName(item, lang)}
+                  </div>
+                  <div className="text-xs font-mono font-semibold tabular-nums text-right">{item.count}</div>
+                  <div className="col-span-2 h-2 rounded bg-slate-100 dark:bg-slate-900 overflow-hidden">
+                    <div
+                      className="h-full rounded"
+                      style={{ width: `${(item.count / paretoData[0].count) * 100}%`, background: MES_CHART_PALETTE[1] }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="h-24 flex items-center justify-center text-sm text-slate-400">{t.noData}</div>
+          )}
         </div>
       </div>
 
@@ -462,7 +468,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={stats.slot_trend || []}>
               <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
-              <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} />
+              <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} tickFormatter={(v) => String(v).split('-')[0]} interval={1} />
               <YAxis tick={MES_CHART_SEMANTIC.axisTickSmall} unit="%" />
               <Tooltip formatter={(val, _name, props) => [`${val}% (${props.payload.defects}/${props.payload.qty})`, t.defectPct]} />
               <Bar dataKey="pct" fill={MES_CHART_PALETTE[3]} radius={[4, 4, 0, 0]} />
