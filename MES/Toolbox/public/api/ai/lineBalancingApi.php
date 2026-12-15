@@ -80,7 +80,7 @@ function lbCheckOllama(): array {
     return ['connected' => false, 'base_url' => $baseUrl, 'model' => $model, 'models' => [], 'error' => $err ?: "HTTP {$code}"];
 }
 
-function lbFetchLiveSnapshot(PDO $pdo, ?string $targetDate = null): array {
+function lbFetchLiveSnapshot(PDO $pdo, ?string $targetDate = null, string $hcGroup = 'TEAM 1'): array {
     $codes = array_column(LB_CORE_LINES, 'code');
     $ph = implode(',', array_fill(0, count($codes), '?'));
     $hazardMap = [];
@@ -93,59 +93,76 @@ function lbFetchLiveSnapshot(PDO $pdo, ?string $targetDate = null): array {
     if ($targetDate !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $targetDate)) {
         $activeDate = $targetDate;
     } else {
-        $stDate = $pdo->prepare("SELECT CONVERT(VARCHAR(10), MAX(log_date), 23) FROM dbo.MANPOWER_DAILY_LOGS WHERE UPPER(LTRIM(RTRIM(actual_line))) IN ({$ph})");
+        $stDate = $pdo->prepare("SELECT CONVERT(VARCHAR(10), MAX(log_date), 23) FROM dbo.MANPOWER_DAILY_LOGS WITH (NOLOCK) WHERE UPPER(LTRIM(RTRIM(actual_line))) IN ({$ph})");
         $stDate->execute($codes);
         $activeDate = (string)($stDate->fetchColumn() ?: date('Y-m-d'));
     }
 
-    // Check if requested date has scans; if zero, expose exact status
-    // 2. Fetch active employees & 30-day OT / late stats
+    // 1b. Exact TEAM 1 totals across ALL lines (matching Manpower Dashboard 112/121, 3 Late)
+    $stTeamTotals = $pdo->prepare("
+        SELECT
+            COUNT(*) AS plan_hc,
+            SUM(CASE WHEN L.status = 'PRESENT' THEN 1 ELSE 0 END) AS present_cnt,
+            SUM(CASE WHEN L.status = 'LATE' THEN 1 ELSE 0 END) AS late_cnt,
+            SUM(CASE WHEN L.status IN ('PRESENT','LATE') THEN 1 ELSE 0 END) AS actual_cnt
+        FROM dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK)
+        LEFT JOIN dbo.MANPOWER_TEAM_SETTINGS TS WITH (NOLOCK) ON E.department_api = TS.department_api
+        LEFT JOIN dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK) ON L.emp_id = E.emp_id AND L.log_date = CAST(? AS DATE)
+        WHERE (E.is_active = 1 OR L.log_id IS NOT NULL)
+          AND (L.log_id IS NOT NULL OR E.created_at IS NULL OR CAST(E.created_at AS DATE) <= CAST(? AS DATE))
+          AND COALESCE(L.actual_hc_group, TS.hc_group, 'UNASSIGNED') = ?
+    ");
+    $stTeamTotals->execute([$activeDate, $activeDate, $hcGroup]);
+    $tRow = $stTeamTotals->fetch() ?: [];
+    $team1Totals = [
+        'hc_group' => $hcGroup,
+        'plan_hc' => (int)($tRow['plan_hc'] ?? 0),
+        'present' => (int)($tRow['present_cnt'] ?? 0),
+        'late' => (int)($tRow['late_cnt'] ?? 0),
+        'actual' => (int)($tRow['actual_cnt'] ?? 0),
+    ];
+
+    // 2. Fetch TEAM 1 employees on the 6 core production lines + 30-day OT/late stats
     $empSql = "
         WITH recent_logs AS (
             SELECT
                 l.emp_id,
                 l.log_date,
                 UPPER(LTRIM(RTRIM(l.actual_line))) AS log_line,
-                l.scan_in_time,
-                l.scan_out_time,
-                l.status,
                 CASE
                     WHEN l.scan_in_time IS NOT NULL AND l.scan_out_time IS NOT NULL
                          AND DATEDIFF(MINUTE, l.scan_in_time, l.scan_out_time) > 540
                     THEN CAST(DATEDIFF(MINUTE, l.scan_in_time, l.scan_out_time) - 540 AS FLOAT) / 60.0
                     ELSE 0.0
                 END AS ot_hours,
-                CASE
-                    WHEN l.scan_in_time IS NOT NULL AND CAST(l.scan_in_time AS TIME) > '08:00:00' THEN 1
-                    ELSE 0
-                END AS is_late
-            FROM dbo.MANPOWER_DAILY_LOGS l
+                CASE WHEN l.status = 'LATE' THEN 1 ELSE 0 END AS is_late
+            FROM dbo.MANPOWER_DAILY_LOGS l WITH (NOLOCK)
             WHERE l.log_date BETWEEN DATEADD(DAY, -30, CAST(? AS DATE)) AND CAST(? AS DATE)
-              AND UPPER(LTRIM(RTRIM(l.actual_line))) IN ({$ph})
         )
         SELECT
             e.emp_id,
             ISNULL(e.name_th, e.emp_id) AS name_th,
             ISNULL(e.position, N'พนักงานฝ่ายผลิต') AS position,
             UPPER(LTRIM(RTRIM(ISNULL(e.line, '')))) AS home_line,
+            UPPER(LTRIM(RTRIM(ISNULL(lt.actual_line, e.line)))) AS effective_line,
+            CONVERT(VARCHAR(5), lt.scan_in_time, 108) AS today_scan_in,
+            ISNULL(lt.status, '') AS today_status,
             COUNT(r.log_date) AS days_30d,
             ISNULL(SUM(r.ot_hours), 0.0) AS ot_hours_30d,
             ISNULL(SUM(CASE WHEN r.log_date >= DATEADD(DAY, -7, CAST(? AS DATE)) THEN r.ot_hours ELSE 0 END), 0.0) AS ot_hours_7d,
-            ISNULL(SUM(r.is_late), 0) AS late_count_30d,
-            MAX(CASE WHEN r.log_date = CAST(? AS DATE) THEN r.log_line END) AS today_line,
-            MAX(CASE WHEN r.log_date = CAST(? AS DATE) THEN CONVERT(VARCHAR(5), r.scan_in_time, 108) END) AS today_scan_in,
-            MAX(CASE WHEN r.log_date = CAST(? AS DATE) THEN ISNULL(r.status, '') END) AS today_status
-        FROM dbo.MANPOWER_EMPLOYEES e
+            ISNULL(SUM(r.is_late), 0) AS late_count_30d
+        FROM dbo.MANPOWER_EMPLOYEES e WITH (NOLOCK)
+        LEFT JOIN dbo.MANPOWER_TEAM_SETTINGS TS WITH (NOLOCK) ON e.department_api = TS.department_api
+        LEFT JOIN dbo.MANPOWER_DAILY_LOGS lt WITH (NOLOCK) ON lt.emp_id = e.emp_id AND lt.log_date = CAST(? AS DATE)
         LEFT JOIN recent_logs r ON e.emp_id = r.emp_id
-        WHERE e.is_active = 1
-          AND (
-              UPPER(LTRIM(RTRIM(ISNULL(e.line, '')))) IN ({$ph})
-              OR e.emp_id IN (SELECT DISTINCT emp_id FROM recent_logs)
-          )
-        GROUP BY e.emp_id, e.name_th, e.position, e.line
+        WHERE (e.is_active = 1 OR lt.log_id IS NOT NULL)
+          AND (lt.log_id IS NOT NULL OR e.created_at IS NULL OR CAST(e.created_at AS DATE) <= CAST(? AS DATE))
+          AND COALESCE(lt.actual_hc_group, TS.hc_group, 'UNASSIGNED') = ?
+          AND UPPER(LTRIM(RTRIM(ISNULL(lt.actual_line, e.line)))) IN ({$ph})
+        GROUP BY e.emp_id, e.name_th, e.position, e.line, lt.actual_line, lt.scan_in_time, lt.status
         ORDER BY e.emp_id
     ";
-    $params = array_merge([$activeDate, $activeDate], $codes, [$activeDate, $activeDate, $activeDate, $activeDate], $codes);
+    $params = array_merge([$activeDate, $activeDate, $activeDate, $activeDate, $activeDate, $hcGroup], $codes);
     $stEmp = $pdo->prepare($empSql);
     $stEmp->execute($params);
     $empRows = $stEmp->fetchAll();
@@ -153,7 +170,7 @@ function lbFetchLiveSnapshot(PDO $pdo, ?string $targetDate = null): array {
     // 3. 30-day line history for Skill Matrix inference
     $stHist = $pdo->prepare("
         SELECT emp_id, UPPER(LTRIM(RTRIM(actual_line))) AS line_code, COUNT(*) AS cnt
-        FROM dbo.MANPOWER_DAILY_LOGS
+        FROM dbo.MANPOWER_DAILY_LOGS WITH (NOLOCK)
         WHERE log_date BETWEEN DATEADD(DAY, -30, CAST(? AS DATE)) AND CAST(? AS DATE)
           AND UPPER(LTRIM(RTRIM(actual_line))) IN ({$ph})
         GROUP BY emp_id, UPPER(LTRIM(RTRIM(actual_line)))
@@ -169,8 +186,8 @@ function lbFetchLiveSnapshot(PDO $pdo, ?string $targetDate = null): array {
     try {
         $stSk = $pdo->query("
             SELECT es.emp_id, sd.line, es.level
-            FROM dbo.EMP_SKILLS es
-            JOIN dbo.SKILL_DEFINITIONS sd ON es.skill_id = sd.skill_id
+            FROM dbo.EMP_SKILLS es WITH (NOLOCK)
+            JOIN dbo.SKILL_DEFINITIONS sd WITH (NOLOCK) ON es.skill_id = sd.skill_id
         ");
         foreach ($stSk->fetchAll() as $sr) {
             $ln = lbNormalizeLine((string)($sr['line'] ?? ''));
@@ -183,25 +200,7 @@ function lbFetchLiveSnapshot(PDO $pdo, ?string $targetDate = null): array {
         // EMP_SKILLS optional
     }
 
-    // 5. 14-day headcount per line -> median baseline demand
-    $stHc = $pdo->prepare("
-        SELECT log_date, UPPER(LTRIM(RTRIM(actual_line))) AS line_code, COUNT(DISTINCT emp_id) AS hc
-        FROM dbo.MANPOWER_DAILY_LOGS
-        WHERE log_date BETWEEN DATEADD(DAY, -14, CAST(? AS DATE)) AND CAST(? AS DATE)
-          AND UPPER(LTRIM(RTRIM(actual_line))) IN ({$ph})
-        GROUP BY log_date, UPPER(LTRIM(RTRIM(actual_line)))
-    ");
-    $stHc->execute(array_merge([$activeDate, $activeDate], $codes));
-    $hcSeries = [];
-    foreach ($codes as $c) $hcSeries[$c] = [];
-    foreach ($stHc->fetchAll() as $hcr) {
-        $lc = (string)$hcr['line_code'];
-        if (isset($hcSeries[$lc]) && (int)$hcr['hc'] > 0) {
-            $hcSeries[$lc][] = (int)$hcr['hc'];
-        }
-    }
-
-    // 6. Urgent open SALES_ORDERS
+    // 5. Urgent open SALES_ORDERS
     $stOrd = $pdo->prepare("
         SELECT TOP 12
             po_number,
@@ -210,7 +209,7 @@ function lbFetchLiveSnapshot(PDO $pdo, ?string $targetDate = null): array {
             ISNULL(quantity, 0) AS quantity,
             CONVERT(VARCHAR(10), loading_date, 23) AS loading_date,
             ISNULL(team, '') AS team
-        FROM dbo.SALES_ORDERS
+        FROM dbo.SALES_ORDERS WITH (NOLOCK)
         WHERE ISNULL(is_production_done, 0) = 0
           AND loading_date IS NOT NULL
           AND loading_date <= DATEADD(DAY, 10, CAST(? AS DATE))
@@ -230,27 +229,31 @@ function lbFetchLiveSnapshot(PDO $pdo, ?string $targetDate = null): array {
     }
 
     $employees = [];
+    $rosterCounts = array_fill_keys($codes, 0);
     $presentCounts = array_fill_keys($codes, 0);
+    $lateCounts = array_fill_keys($codes, 0);
+
     foreach ($empRows as $r) {
         $eid = (string)$r['emp_id'];
-        $homeLine = lbNormalizeLine((string)$r['home_line']);
-        $todayLine = lbNormalizeLine($r['today_line'] !== null ? (string)$r['today_line'] : null);
+        $effLine = lbNormalizeLine((string)$r['effective_line']) ?? 'ASSEMBLY';
+        $homeLine = lbNormalizeLine((string)$r['home_line']) ?? $effLine;
+        $status = strtoupper(trim((string)($r['today_status'] ?? '')));
         $scanIn = (string)($r['today_scan_in'] ?? '');
         $ot30 = round((float)($r['ot_hours_30d'] ?? 0), 1);
         $ot7 = round((float)($r['ot_hours_7d'] ?? 0), 1);
         $late30 = (int)($r['late_count_30d'] ?? 0);
 
-        $hist = $lineHist[$eid] ?? [];
-        if (!$homeLine && !empty($hist)) {
-            arsort($hist);
-            $homeLine = (string)array_key_first($hist);
-        }
-        if (!$homeLine) $homeLine = 'ASSEMBLY';
+        $rosterCounts[$effLine]++;
+        $isPresent = in_array($status, ['PRESENT', 'LATE'], true);
+        $isLate = ($status === 'LATE');
+        if ($status === 'PRESENT') $presentCounts[$effLine]++;
+        if ($status === 'LATE') $lateCounts[$effLine]++;
 
+        $hist = $lineHist[$eid] ?? [];
         $skills = [];
         foreach ($codes as $lc) {
             $worked = (int)($hist[$lc] ?? 0);
-            if ($worked >= 10 || $lc === $homeLine) {
+            if ($worked >= 10 || $lc === $homeLine || $lc === $effLine) {
                 $skills[$lc] = 3;
             } elseif ($worked >= 2) {
                 $skills[$lc] = 2;
@@ -264,21 +267,18 @@ function lbFetchLiveSnapshot(PDO $pdo, ?string $targetDate = null): array {
             }
         }
 
-        $risk = min(100, (int)round(($ot7 / 18.0) * 55.0 + ($ot30 / 65.0) * 30.0 + min(15, $late30 * 4)));
+        // Calibrated Fatigue & OT Risk Score (0-100)
+        $risk = min(100, (int)round(($ot7 / 28.0) * 50.0 + ($ot30 / 100.0) * 35.0 + min(15, $late30 * 5)));
         $riskLevel = $risk >= 65 ? 'HIGH' : ($risk >= 35 ? 'MEDIUM' : 'LOW');
-        $isPresent = ($todayLine !== null);
-        $isLate = ($scanIn !== '' && $scanIn > '08:00');
-        if ($isPresent && isset($presentCounts[$todayLine])) {
-            $presentCounts[$todayLine]++;
-        }
 
         $employees[] = [
             'emp_id' => $eid,
             'name_th' => trim((string)$r['name_th']),
             'position' => trim((string)$r['position']),
             'home_line' => $homeLine,
-            'today_line' => $todayLine,
+            'today_line' => $isPresent ? $effLine : null,
             'today_scan_in' => $scanIn,
+            'today_status' => $status,
             'present_today' => $isPresent,
             'late_today' => $isLate,
             'days_30d' => (int)$r['days_30d'],
@@ -291,31 +291,24 @@ function lbFetchLiveSnapshot(PDO $pdo, ?string $targetDate = null): array {
         ];
     }
 
-    $totalPresent = 0;
+    $totalPresentOrLate = 0;
     $highRiskCnt = 0;
     foreach ($employees as $e) {
-        if ($e['present_today']) $totalPresent++;
+        if ($e['present_today']) $totalPresentOrLate++;
         if ($e['risk_level'] === 'HIGH') $highRiskCnt++;
     }
-    $poolMode = $totalPresent >= 20 ? 'LIVE_SCAN' : 'ACTIVE_ROSTER_SIM';
+    $poolMode = $totalPresentOrLate >= 20 ? 'LIVE_SCAN' : 'ACTIVE_ROSTER_SIM';
 
     $linesInfo = [];
     foreach (LB_CORE_LINES as $meta) {
         $c = $meta['code'];
-        $ser = $hcSeries[$c];
-        $med = 4;
-        if (!empty($ser)) {
-            sort($ser);
-            $med = $ser[(int)floor(count($ser) / 2)];
-        } elseif ($presentCounts[$c] > 0) {
-            $med = $presentCounts[$c];
-        }
+        $targetHc = max(1, $rosterCounts[$c]);
         $linesInfo[] = [
             'code' => $c,
             'name' => $meta['name'],
             'hazard' => $meta['hazard'],
-            'target_hc' => max(2, $med),
-            'raw_present_hc' => $presentCounts[$c],
+            'target_hc' => $targetHc,
+            'raw_present_hc' => $presentCounts[$c] + $lateCounts[$c],
             'priority_weight' => $meta['priority'] + ((count($urgentOrders) >= 5 && in_array($c, ['SPOT', 'PAINT', 'ASSEMBLY'], true)) ? 1 : 0),
         ];
     }
@@ -326,9 +319,10 @@ function lbFetchLiveSnapshot(PDO $pdo, ?string $targetDate = null): array {
         'lines' => $linesInfo,
         'employees' => $employees,
         'urgent_orders' => $urgentOrders,
+        'team1_totals' => $team1Totals,
         'stats' => [
             'total_roster' => count($employees),
-            'present_today' => $totalPresent,
+            'present_today' => $totalPresentOrLate,
             'high_risk_count' => $highRiskCnt,
             'urgent_orders_count' => count($urgentOrders),
         ],
@@ -387,7 +381,7 @@ function lbSolveLineBalancing(array $snapshot, array $absentIds = [], array $lat
         if ($poolMode === 'LIVE_SCAN' && !$e['present_today']) {
             continue;
         }
-        if (isset($lateSet[$eid]) || (empty($lateSet) && $e['late_today'])) {
+        if (isset($lateSet[$eid])) {
             $latePool[] = $e;
             continue;
         }
@@ -428,6 +422,7 @@ function lbSolveLineBalancing(array $snapshot, array $absentIds = [], array $lat
                     'fatigue_risk' => $e['fatigue_risk'],
                     'risk_level' => $e['risk_level'],
                     'ot_hours_30d' => $e['ot_hours_30d'],
+                    'is_late' => (bool)$e['late_today'],
                     'moved' => false,
                 ];
             } else {

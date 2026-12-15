@@ -335,6 +335,7 @@ export default function AiLineBalancingTab({ date, refreshSignal, canEdit }) {
   const fillPct = plan?.total_target > 0 ? Math.min(100, Math.round((plan.total_assigned / plan.total_target) * 100)) : 0;
   const estSavingThb = Math.round((plan?.estimated_ot_saved_hrs || 0) * 75);
   const simTotal = absentIds.length + lateIds.length;
+  const t1 = snapshot?.team1_totals;
 
   return (
     <div className="w-full space-y-3 pb-14">
@@ -445,7 +446,7 @@ export default function AiLineBalancingTab({ date, refreshSignal, canEdit }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 border-t-2 border-t-emerald-500 bg-white px-3.5 py-2.5 shadow-2xs dark:border-slate-700 dark:border-t-emerald-500 dark:bg-slate-800">
           <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            <span>กำลังคนจัดลงไลน์</span>
+            <span>สายผลิตหลัก 6 ไลน์ (TEAM 1)</span>
             <Users className="h-3.5 w-3.5 text-emerald-600" />
           </div>
           <div className="mt-1 flex items-baseline gap-2">
@@ -454,6 +455,11 @@ export default function AiLineBalancingTab({ date, refreshSignal, canEdit }) {
             </span>
             <span className="text-xs font-bold text-emerald-600 tabular-nums">{fillPct}%</span>
           </div>
+          {t1 && (
+            <div className="mt-1 text-[10.5px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+              รวมทั้ง TEAM 1: {t1.actual}/{t1.plan_hc} คน (มาสาย {t1.late})
+            </div>
+          )}
         </div>
 
         <div className="rounded-xl border border-slate-200 border-t-2 border-t-blue-500 bg-white px-3.5 py-2.5 shadow-2xs dark:border-slate-700 dark:border-t-blue-500 dark:bg-slate-800">

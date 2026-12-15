@@ -86,8 +86,9 @@ export default function FactoryLine3DMap({ lineCards = [], selectedCode, onSelec
         enableZoom
         enablePan
         sway={2}
-        initialRx={54}
-        initialRz={-28}
+        initialRx={52}
+        initialRz={-26}
+        initialZoom={0.92}
         className="h-[390px] w-full rounded-xl border border-slate-200 bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200 overflow-hidden dark:border-slate-700 dark:from-slate-900 dark:via-slate-950 dark:to-slate-900"
         mobileFallback={
           <MobileLineFallback
@@ -103,7 +104,7 @@ export default function FactoryLine3DMap({ lineCards = [], selectedCode, onSelec
             depth={340}
             gridSize={36}
             label="SCAN TOOLBOX B9 · PLANT FLOOR FLOW"
-            className="!bg-slate-200/85 !border-slate-300 dark:!bg-slate-900/80 dark:!border-slate-700"
+            className="!absolute inset-0 !bg-slate-200/85 !border-slate-300 dark:!bg-slate-900/80 dark:!border-slate-700"
           />
 
           {/* Subtle process flow markers on floor */}
@@ -151,6 +152,7 @@ export default function FactoryLine3DMap({ lineCards = [], selectedCode, onSelec
                 color={color}
                 glow={lc.diff < -5}
                 onClick={() => onSelectLine(lc.code)}
+                className="top-0 left-0"
                 topClassName={`flex-col justify-between p-2.5 text-white select-none transition-all ${
                   selected ? 'ring-3 ring-white shadow-xl' : 'hover:brightness-110'
                 }`}
