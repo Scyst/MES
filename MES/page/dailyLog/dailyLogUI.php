@@ -212,6 +212,7 @@ function renderServiceLink($title, $desc, $icon, $url, $requiredPermission, $ico
                         <?php 
                         $themeQa = 'text-danger bg-danger bg-opacity-10';
                         renderServiceLink('iQMS Dashboard', 'ระบบจัดการคุณภาพ (NCR/CAR)', '<i class="fas fa-shield-alt"></i>', '../QMS/qmsDashboard.php', 'view_qms', $themeQa);
+                        renderServiceLink('IQS Inspection', 'ใบตรวจสอบ 100% ไลน์ประกอบและพ่นสี', '<i class="fas fa-clipboard-check"></i>', '/iot-toolbox/sandbox-b9/Toolbox/#/iqs', '', $themeQa);
                         renderServiceLink('Accessories Inspection', 'ระบบตรวจเช็คชิ้นส่วนประกอบ (AI Vision)', '<i class="fas fa-camera"></i>', '../AccessoriesInspection/accessoriesInspectionUI.php', '', $themeQa);
                         renderServiceLink('PE Enterprise', 'ศูนย์กลางจัดการเครื่องจักรและซ่อมบำรุง', '<i class="fas fa-cogs"></i>', '../PE/peDashboard.php', 'view_maintenance', $themeQa);
                         renderServiceLink('PE Tech (Mobile)', 'ระบบรับงานและจัดการซ่อมสำหรับช่าง (มือถือ)', '<i class="fas fa-wrench"></i>', '../PE/peTechMobile.php', 'view_maintenance', $themeQa);
