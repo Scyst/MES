@@ -78,6 +78,32 @@ export function createBlankSlots(shift = 'DAY') {
   }));
 }
 
+export const DEFECT_CATEGORIES = [
+  { key: 'all', label: { th: 'ทั้งหมด', zh: '全部', en: 'All' } },
+  { key: 'used', label: { th: 'ในใบนี้', zh: '本单', en: 'In Sheet' } },
+  { key: 'fastener', label: { th: 'Rivet & น็อต', zh: '铆钉与螺丝', en: 'Rivets & Screws' } },
+  { key: 'paint', label: { th: 'สี & ผิวงาน', zh: '漆面与外观', en: 'Paint & Surface' } },
+  { key: 'mechanism', label: { th: 'ลิ้นชัก & BBS', zh: '抽屉与滑轨', en: 'Drawers & BBS' } },
+  { key: 'structure', label: { th: 'เชื่อม & บอดี้', zh: '焊接与箱体', en: 'Weld & Body' } },
+  { key: 'accessory', label: { th: 'อุปกรณ์ & อื่นๆ', zh: '配件及其他', en: 'Parts & Other' } },
+];
+
+const CATEGORY_MAP = {
+  fastener: new Set(['01', '02', '03', '04', '30', '35', '36', '37', '38', '41', '54']),
+  paint: new Set(['20', '25', '26', '27', '28', '31', '32', '33', '39', '43', '50', '51', '52']),
+  mechanism: new Set(['06', '07', '08', '09', '10', '11', '18', '19', '29', '42', '46', '49', '53', '55']),
+  structure: new Set(['12', '13', '14', '15', '17', '21', '22', '23', '48']),
+};
+
+export function getDefectCategory(code) {
+  const c = String(code || '').trim();
+  if (CATEGORY_MAP.fastener.has(c)) return 'fastener';
+  if (CATEGORY_MAP.paint.has(c)) return 'paint';
+  if (CATEGORY_MAP.mechanism.has(c)) return 'mechanism';
+  if (CATEGORY_MAP.structure.has(c)) return 'structure';
+  return 'accessory';
+}
+
 export function getDefectName(codeObj, lang = 'th') {
   if (!codeObj) return '';
   if (lang === 'zh') return codeObj.name_zh || codeObj.name_en || codeObj.name_th || '';
@@ -167,6 +193,16 @@ export const IQS_TEXT = {
     printedAt: 'พิมพ์เมื่อ',
     defectDetailPrint: 'รายละเอียด Defect ในใบนี้',
     locationNote: 'ตำแหน่ง 03/04',
+    editHeader: 'แก้ไขหัวใบ',
+    collapseHeader: 'พับเก็บ',
+    slotActiveDefects: 'Defect ที่พบในชั่วโมงนี้',
+    noSlotDefects: 'ยังไม่มี Defect ในชั่วโมงนี้ — แตะรหัสฝั่งซ้ายเพื่อนับยอด',
+    hourlyTimeline: 'สรุป 11 ช่วงเวลา (แตะเพื่อสลับชั่วโมง)',
+    allSlotsBtn: 'ดู 11 ช่วงเวลา & พิมพ์',
+    actionsMore: 'พิมพ์ / ส่งออก / ล้างข้อมูล',
+    noMatchingDefects: 'ไม่พบรหัส Defect ที่ตรงกับคำค้นหา',
+    selectModelHint: 'ยังไม่ระบุ Model',
+    otherQuickHint: 'แตะเพื่อเพิ่ม · กด − เพื่อลด',
   },
   zh: {
     pageTitle: 'IQS 100% 全检系统',
@@ -249,6 +285,16 @@ export const IQS_TEXT = {
     printedAt: '打印时间',
     defectDetailPrint: '本单缺陷明细',
     locationNote: '位置 03/04',
+    editHeader: '编辑表头',
+    collapseHeader: '收起',
+    slotActiveDefects: '本时段缺陷汇总',
+    noSlotDefects: '本时段暂无缺陷记录 — 点击左侧代码即可计数',
+    hourlyTimeline: '11时段汇总 (点击切换时段)',
+    allSlotsBtn: '11时段与打印',
+    actionsMore: '打印 / 导出 / 清除',
+    noMatchingDefects: '未找到匹配的缺陷代码',
+    selectModelHint: '未指定型号',
+    otherQuickHint: '点击计数 · 点 − 减1',
   },
   en: {
     pageTitle: 'IQS 100% Inspection',
@@ -331,5 +377,15 @@ export const IQS_TEXT = {
     printedAt: 'Printed at',
     defectDetailPrint: 'Defect Breakdown',
     locationNote: 'Loc 03/04',
+    editHeader: 'Edit Sheet',
+    collapseHeader: 'Done',
+    slotActiveDefects: 'Defects in Active Slot',
+    noSlotDefects: 'No defects in this slot yet — tap any code to count',
+    hourlyTimeline: '11-Slot Summary (Tap to switch)',
+    allSlotsBtn: 'Slots & Export',
+    actionsMore: 'Print / Export / Reset',
+    noMatchingDefects: 'No matching defect codes found',
+    selectModelHint: 'No Model Selected',
+    otherQuickHint: 'Tap to add · Tap − to subtract',
   },
 };
