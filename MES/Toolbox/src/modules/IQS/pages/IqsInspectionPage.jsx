@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import {
   CheckCircle2, Search, X, Plus, Minus, Printer, Download, RotateCcw,
   Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, BarChart3,
-  ClipboardCheck, Settings2, SlidersHorizontal, Check
+  ClipboardCheck, Settings2, SlidersHorizontal, Check, Eye
 } from 'lucide-react';
 import { useAuth } from '../../../shared/contexts/AuthContext';
 import { iqsApi } from '../../../shared/services/iqsApi';
@@ -13,6 +13,7 @@ import {
 import { exportIqsDetailExcel } from '../utils/exportIqsDetailExcel';
 import ModelCombobox from '../components/ModelCombobox';
 import IqsPrintView from '../components/IqsPrintView';
+import IqsPaperPreviewModal from '../components/IqsPaperPreviewModal';
 import IqsAnalyticsTab from '../components/IqsAnalyticsTab';
 import IqsDefectMasterTab from '../components/IqsDefectMasterTab';
 
@@ -111,9 +112,17 @@ function ContextualNutLocations({ currentSlot, onChangeLoc, t }) {
   );
 }
 
-function SheetActionButtons({ onPrintSingle, onPrintDay, onExportExcel, onReset, armedReset, t }) {
+function SheetActionButtons({ onPreview, onPrintSingle, onPrintDay, onExportExcel, onReset, armedReset, t }) {
   return (
     <div className="grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        onClick={onPreview}
+        className="col-span-2 h-10 px-3 rounded-lg border border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 text-xs font-bold flex items-center justify-center gap-1.5"
+      >
+        <Eye size={15} />
+        <span className="truncate">{t.paperPreview}</span>
+      </button>
       <button
         type="button"
         onClick={onPrintSingle}
@@ -187,6 +196,9 @@ export default function IqsInspectionPage() {
   const [armedReset, setArmedReset] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [printSheets, setPrintSheets] = useState([]);
+  const [printLang, setPrintLang] = useState(null);
+  const [previewSheet, setPreviewSheet] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const saveTimerRef = useRef(null);
   const resetArmTimerRef = useRef(null);
@@ -409,8 +421,42 @@ export default function IqsInspectionPage() {
       total_inspected: totals.totalQty,
       total_defects: totals.totalDef,
     };
+    setPrintLang(null);
     setPrintSheets([prepared]);
     setTimeout(() => window.print(), 150);
+  };
+
+  const triggerPrintFromPreview = (targetSheet, modalLang) => {
+    setPrintLang(modalLang || lang);
+    setPrintSheets([targetSheet]);
+    setTimeout(() => window.print(), 150);
+  };
+
+  const handlePreviewCurrentSheet = () => {
+    setPreviewLoading(false);
+    setPreviewSheet({
+      ...latestSheetRef.current,
+      total_inspected: totals.totalQty,
+      total_defects: totals.totalDef,
+    });
+  };
+
+  const handlePreviewFromHistory = async (row) => {
+    setPreviewLoading(true);
+    setPreviewSheet(null);
+    try {
+      const res = await iqsApi.getSheet({
+        line: lineCode,
+        date: row.prod_date,
+        shift: row.shift,
+        sheetNo: Number(row.sheet_no),
+      });
+      if (res?.data?.sheet) {
+        setPreviewSheet(res.data.sheet);
+      }
+    } finally {
+      setPreviewLoading(false);
+    }
   };
 
   const triggerPrintDay = async () => {
@@ -418,6 +464,7 @@ export default function IqsInspectionPage() {
       const res = await iqsApi.getDaySheets({ line: lineCode, date: prodDate });
       const list = res?.data?.sheets || [];
       if (!list.length) return;
+      setPrintLang(null);
       setPrintSheets(list);
       setTimeout(() => window.print(), 180);
     } catch {
@@ -1112,6 +1159,7 @@ export default function IqsInspectionPage() {
               {/* Export / Print / Reset Actions */}
               <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
                 <SheetActionButtons
+                  onPreview={handlePreviewCurrentSheet}
                   onPrintSingle={triggerPrintSingle}
                   onPrintDay={triggerPrintDay}
                   onExportExcel={handleExportCurrentSheetExcel}
@@ -1196,6 +1244,7 @@ export default function IqsInspectionPage() {
                   <div className="p-3 border-t border-slate-200 dark:border-slate-700 space-y-2">
                     <div className="text-xs font-bold text-slate-500">{t.actionsMore}</div>
                     <SheetActionButtons
+                      onPreview={() => { setMobileDrawerOpen(false); handlePreviewCurrentSheet(); }}
                       onPrintSingle={() => { setMobileDrawerOpen(false); triggerPrintSingle(); }}
                       onPrintDay={() => { setMobileDrawerOpen(false); triggerPrintDay(); }}
                       onExportExcel={() => { setMobileDrawerOpen(false); handleExportCurrentSheetExcel(); }}
@@ -1212,7 +1261,12 @@ export default function IqsInspectionPage() {
       )}
 
       {activeTab === 'stats' && (
-        <IqsAnalyticsTab lineCode={lineCode} lang={lang} onOpenSheet={handleOpenFromHistory} />
+        <IqsAnalyticsTab
+          lineCode={lineCode}
+          lang={lang}
+          onOpenSheet={handleOpenFromHistory}
+          onPreviewSheet={handlePreviewFromHistory}
+        />
       )}
 
       {activeTab === 'master' && canManageMaster && (
@@ -1224,7 +1278,17 @@ export default function IqsInspectionPage() {
         />
       )}
 
-      <IqsPrintView sheets={printSheets} defectCodes={defectCodes} lang={lang} />
+      <IqsPaperPreviewModal
+        sheet={previewSheet}
+        loading={previewLoading}
+        defectCodes={defectCodes}
+        initialLang={lang}
+        onClose={() => { setPreviewSheet(null); setPreviewLoading(false); }}
+        onPrint={triggerPrintFromPreview}
+        onEdit={(s) => { setPreviewSheet(null); handleOpenFromHistory(s); }}
+      />
+
+      <IqsPrintView sheets={printSheets} defectCodes={defectCodes} lang={printLang || lang} />
     </div>
   );
 }

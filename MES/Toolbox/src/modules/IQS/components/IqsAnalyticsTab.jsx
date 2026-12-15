@@ -3,13 +3,13 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ReferenceLine, Cell
 } from 'recharts';
-import { Download, RefreshCw } from 'lucide-react';
+import { Download, RefreshCw, Eye, Pencil } from 'lucide-react';
 import { iqsApi } from '../../../shared/services/iqsApi';
 import { MES_CHART_PALETTE, MES_CHART_SEMANTIC, MES_CHART_DEFAULTS } from '../../../shared/utils/chartTheme';
 import { IQS_TEXT, addDaysStr, toLocalDateStr, getDefectName } from '../utils/iqsI18n';
 import { exportIqsDetailExcel } from '../utils/exportIqsDetailExcel';
 
-export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet }) {
+export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, onPreviewSheet }) {
   const t = IQS_TEXT[lang] || IQS_TEXT.th;
 
   const [dateFrom, setDateFrom] = useState(() => addDaysStr(toLocalDateStr(), -29));
@@ -298,6 +298,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet }) 
                 <th className="px-4 py-2.5 text-right">{t.totalInspected}</th>
                 <th className="px-4 py-2.5 text-right">{t.thDefTotal}</th>
                 <th className="px-4 py-2.5 text-right">%</th>
+                <th className="px-4 py-2.5 text-right"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
@@ -306,7 +307,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet }) 
                 return (
                   <tr
                     key={row.sheet_id}
-                    onClick={() => onOpenSheet?.(row)}
+                    onClick={() => (onPreviewSheet ? onPreviewSheet(row) : onOpenSheet?.(row))}
                     className="hover:bg-blue-50/70 dark:hover:bg-slate-700/60 cursor-pointer transition-colors"
                   >
                     <td className="px-4 py-2.5 font-mono">{row.prod_date}</td>
@@ -319,12 +320,32 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet }) 
                     <td className={`px-4 py-2.5 text-right font-mono tabular-nums font-semibold ${over ? 'text-rose-600 dark:text-rose-400' : ''}`}>
                       {row.total_inspected > 0 ? `${Number(row.defect_pct).toFixed(1)}%` : '–'}
                     </td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onPreviewSheet?.(row)}
+                          className="h-8 px-2.5 rounded-md bg-slate-900 dark:bg-blue-600 text-white text-xs font-medium inline-flex items-center gap-1 hover:opacity-90"
+                        >
+                          <Eye size={13} />
+                          <span>{t.paperPreview}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenSheet?.(row)}
+                          className="h-8 px-2.5 rounded-md border border-slate-300 dark:border-slate-600 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 inline-flex items-center gap-1"
+                        >
+                          <Pencil size={12} />
+                          <span>{t.editSheet}</span>
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
               {(!stats.history || stats.history.length === 0) && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400">{t.noData}</td>
+                  <td colSpan={9} className="px-4 py-8 text-center text-slate-400">{t.noData}</td>
                 </tr>
               )}
             </tbody>

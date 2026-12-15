@@ -203,6 +203,10 @@ export const IQS_TEXT = {
     noMatchingDefects: 'ไม่พบรหัส Defect ที่ตรงกับคำค้นหา',
     selectModelHint: 'ยังไม่ระบุ Model',
     otherQuickHint: 'แตะเพื่อเพิ่ม · กด − เพื่อลด',
+    paperPreview: 'ดูหน้ากระดาษ',
+    editSheet: 'แก้ไข',
+    close: 'ปิด',
+    loadingPaper: 'กำลังโหลดใบตรวจสอบ...',
   },
   zh: {
     pageTitle: 'IQS 100% 全检系统',
@@ -295,6 +299,10 @@ export const IQS_TEXT = {
     noMatchingDefects: '未找到匹配的缺陷代码',
     selectModelHint: '未指定型号',
     otherQuickHint: '点击计数 · 点 − 减1',
+    paperPreview: '纸质表单预览',
+    editSheet: '编辑',
+    close: '关闭',
+    loadingPaper: '正在加载检验单...',
   },
   en: {
     pageTitle: 'IQS 100% Inspection',
@@ -387,5 +395,9 @@ export const IQS_TEXT = {
     noMatchingDefects: 'No matching defect codes found',
     selectModelHint: 'No Model Selected',
     otherQuickHint: 'Tap to add · Tap − to subtract',
+    paperPreview: 'Paper View',
+    editSheet: 'Edit',
+    close: 'Close',
+    loadingPaper: 'Loading sheet...',
   },
 };
