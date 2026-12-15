@@ -291,6 +291,7 @@ Here is the complete list of all directories on the FTP server.
 /Toolbox/api/documentCenter
 /Toolbox/api/fleetLog
 /Toolbox/api/forklift
+/Toolbox/api/iqs
 /Toolbox/api/learning
 /Toolbox/api/loading
 /Toolbox/api/management

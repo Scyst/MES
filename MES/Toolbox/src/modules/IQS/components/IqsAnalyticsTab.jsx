@@ -1,0 +1,336 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import {
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  Tooltip, ReferenceLine, Cell
+} from 'recharts';
+import { Download, RefreshCw } from 'lucide-react';
+import { iqsApi } from '../../../shared/services/iqsApi';
+import { MES_CHART_PALETTE, MES_CHART_SEMANTIC, MES_CHART_DEFAULTS } from '../../../shared/utils/chartTheme';
+import { IQS_TEXT, addDaysStr, toLocalDateStr, getDefectName } from '../utils/iqsI18n';
+import { exportIqsDetailExcel } from '../utils/exportIqsDetailExcel';
+
+export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet }) {
+  const t = IQS_TEXT[lang] || IQS_TEXT.th;
+
+  const [dateFrom, setDateFrom] = useState(() => addDaysStr(toLocalDateStr(), -29));
+  const [dateTo, setDateTo] = useState(() => toLocalDateStr());
+  const [shiftFilter, setShiftFilter] = useState('ALL');
+  const [modelFilter, setModelFilter] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [stats, setStats] = useState({
+    summary: { total_inspected: 0, total_defects: 0, defect_pct: null, sheet_count: 0 },
+    daily_trend: [],
+    top_defects: [],
+    slot_trend: [],
+    model_options: [],
+    history: [],
+  });
+
+  const loadStats = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await iqsApi.getStats({
+        line: lineCode,
+        from: dateFrom,
+        to: dateTo,
+        shift: shiftFilter,
+        model: modelFilter,
+      });
+      if (res?.success && res?.data) {
+        setStats(res.data);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [lineCode, dateFrom, dateTo, shiftFilter, modelFilter]);
+
+  useEffect(() => {
+    loadStats();
+  }, [loadStats]);
+
+  const applyPreset = (preset) => {
+    const today = toLocalDateStr();
+    if (preset === '7') {
+      setDateFrom(addDaysStr(today, -6));
+      setDateTo(today);
+    } else if (preset === '30') {
+      setDateFrom(addDaysStr(today, -29));
+      setDateTo(today);
+    } else {
+      setDateFrom('');
+      setDateTo('');
+    }
+  };
+
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const res = await iqsApi.getExportDetail({
+        line: lineCode,
+        from: dateFrom,
+        to: dateTo,
+        shift: shiftFilter,
+        model: modelFilter,
+      });
+      if (res?.success && res?.data) {
+        exportIqsDetailExcel({
+          lineCode: res.data.line_code || lineCode,
+          sheets: res.data.sheets || [],
+          defectCodes: res.data.defect_codes || [],
+        });
+      }
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const summary = stats.summary || {};
+  const paretoData = (stats.top_defects || []).map((item) => ({
+    ...item,
+    label: `${item.code} ${getDefectName(item, lang)}`.slice(0, 26),
+    fullLabel: `${item.code} — ${getDefectName(item, lang)}`,
+  }));
+
+  return (
+    <div className="space-y-4">
+      {/* Filter Toolbar */}
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <div>
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">{t.dateFrom}</label>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">{t.dateTo}</label>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">{t.shift}</label>
+            <select
+              value={shiftFilter}
+              onChange={(e) => setShiftFilter(e.target.value)}
+              className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
+            >
+              <option value="ALL">{t.all}</option>
+              <option value="DAY">{t.shiftDayShort}</option>
+              <option value="NIGHT">{t.shiftNightShort}</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">{t.modelNo}</label>
+            <select
+              value={modelFilter}
+              onChange={(e) => setModelFilter(e.target.value)}
+              className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
+            >
+              <option value="">{t.all}</option>
+              {(stats.model_options || []).map((m) => (
+                <option key={m.value} value={m.value}>{m.label}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => applyPreset('7')}
+              className="flex-1 h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
+            >
+              {t.d7}
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset('30')}
+              className="flex-1 h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
+            >
+              {t.d30}
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset('all')}
+              className="flex-1 h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
+            >
+              {t.all}
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={loadStats}
+              disabled={loading}
+              className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center"
+              title="Refresh"
+            >
+              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+            </button>
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              disabled={exporting || !stats.history?.length}
+              className="flex-1 h-10 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+            >
+              <Download size={15} />
+              <span>{t.exportExcel}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 4 Neutral Executive KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">{t.totalInspected}</div>
+          <div className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white mt-1">
+            {Number(summary.total_inspected || 0).toLocaleString()}
+          </div>
+        </div>
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">{t.totalDefects}</div>
+          <div className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white mt-1">
+            {Number(summary.total_defects || 0).toLocaleString()}
+          </div>
+        </div>
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">{t.defectPct}</div>
+          <div className={`text-2xl font-bold tabular-nums mt-1 ${summary.defect_pct !== null && summary.defect_pct > 3 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
+            {summary.defect_pct !== null && summary.defect_pct !== undefined ? `${Number(summary.defect_pct).toFixed(2)}%` : '–'}
+          </div>
+        </div>
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">{t.sheetCount}</div>
+          <div className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white mt-1">
+            {Number(summary.sheet_count || 0).toLocaleString()}
+          </div>
+        </div>
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">{t.chartDaily}</h3>
+          <div className="h-64">
+            {stats.daily_trend?.length ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={stats.daily_trend}>
+                  <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+                  <XAxis dataKey="date" tick={MES_CHART_SEMANTIC.axisTickSmall} />
+                  <YAxis tick={MES_CHART_SEMANTIC.axisTickSmall} unit="%" />
+                  <Tooltip
+                    formatter={(val, _name, props) => [`${val}% (${props.payload.defects}/${props.payload.qty})`, t.defectPct]}
+                  />
+                  <ReferenceLine y={3} stroke={MES_CHART_SEMANTIC.alarmLimitStroke} strokeDasharray="4 4" />
+                  <Bar dataKey="pct" radius={[4, 4, 0, 0]}>
+                    {stats.daily_trend.map((entry) => (
+                      <Cell
+                        key={entry.date}
+                        fill={entry.pct > 3 ? MES_CHART_SEMANTIC.alarmLimitStroke : MES_CHART_PALETTE[0]}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-sm text-slate-400">{t.noData}</div>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">{t.chartPareto}</h3>
+          <div className="h-64">
+            {paretoData.length ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={paretoData} layout="vertical" margin={{ left: 16, right: 16 }}>
+                  <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+                  <XAxis type="number" tick={MES_CHART_SEMANTIC.axisTickSmall} />
+                  <YAxis type="category" dataKey="label" width={150} tick={MES_CHART_SEMANTIC.axisTickSmall} />
+                  <Tooltip formatter={(val, _name, props) => [val, props.payload.fullLabel]} />
+                  <Bar dataKey="count" fill={MES_CHART_PALETTE[1]} radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-sm text-slate-400">{t.noData}</div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Slot Trend */}
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+        <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">{t.chartSlot}</h3>
+        <div className="h-56">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={stats.slot_trend || []}>
+              <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
+              <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} />
+              <YAxis tick={MES_CHART_SEMANTIC.axisTickSmall} unit="%" />
+              <Tooltip formatter={(val, _name, props) => [`${val}% (${props.payload.defects}/${props.payload.qty})`, t.defectPct]} />
+              <Bar dataKey="pct" fill={MES_CHART_PALETTE[3]} radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* History Table */}
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 font-bold text-sm text-slate-800 dark:text-slate-100">
+          {t.historyTitle}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-500 dark:text-slate-400">
+              <tr>
+                <th className="px-4 py-2.5">{t.prodDate}</th>
+                <th className="px-4 py-2.5">{t.sheetNo}</th>
+                <th className="px-4 py-2.5">{t.shift}</th>
+                <th className="px-4 py-2.5">{t.modelNo}</th>
+                <th className="px-4 py-2.5">{t.inspectors}</th>
+                <th className="px-4 py-2.5 text-right">{t.totalInspected}</th>
+                <th className="px-4 py-2.5 text-right">{t.thDefTotal}</th>
+                <th className="px-4 py-2.5 text-right">%</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+              {(stats.history || []).map((row) => {
+                const over = Number(row.defect_pct || 0) > Number(row.warn_pct ?? 3);
+                return (
+                  <tr
+                    key={row.sheet_id}
+                    onClick={() => onOpenSheet?.(row)}
+                    className="hover:bg-blue-50/70 dark:hover:bg-slate-700/60 cursor-pointer transition-colors"
+                  >
+                    <td className="px-4 py-2.5 font-mono">{row.prod_date}</td>
+                    <td className="px-4 py-2.5 font-mono">#{row.sheet_no}</td>
+                    <td className="px-4 py-2.5">{row.shift === 'NIGHT' ? t.shiftNightShort : t.shiftDayShort}</td>
+                    <td className="px-4 py-2.5 font-medium">{row.model_no || '–'}</td>
+                    <td className="px-4 py-2.5 text-slate-600 dark:text-slate-300">{row.inspectors || '–'}</td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums">{row.total_inspected}</td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums">{row.total_defects}</td>
+                    <td className={`px-4 py-2.5 text-right font-mono tabular-nums font-semibold ${over ? 'text-rose-600 dark:text-rose-400' : ''}`}>
+                      {row.total_inspected > 0 ? `${Number(row.defect_pct).toFixed(1)}%` : '–'}
+                    </td>
+                  </tr>
+                );
+              })}
+              {(!stats.history || stats.history.length === 0) && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400">{t.noData}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

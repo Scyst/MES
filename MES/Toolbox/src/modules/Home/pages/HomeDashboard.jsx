@@ -130,7 +130,7 @@ const ISA95_DOMAINS = [
     textColor: 'text-red-600 dark:text-red-400',
     activeTabClass: 'bg-red-600 text-white',
     iconColorClass: 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300',
-    routes: ['/qms', '/accessories-inspection', '/audit-5s', '/documents'],
+    routes: ['/qms', '/iqs', '/accessories-inspection', '/audit-5s', '/documents'],
   },
   {
     key: 'pm',
@@ -404,6 +404,7 @@ export default function HomeDashboard() {
 
   const qualityServices = useMemo(() => [
     { title: 'iQMS Dashboard', desc: 'ระบบจัดการคุณภาพ (NCR/CAR)', icon: ShieldAlert, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/qms', roles: ['admin', 'creator', 'manager', 'supervisor', 'qa', 'qc'] },
+    { title: 'IQS Inspection', desc: 'ใบตรวจสอบ 100% ไลน์ประกอบและพ่นสี', icon: CheckCircle2, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/iqs' },
     { title: 'Accessories Inspection', desc: 'ระบบตรวจเช็คชิ้นส่วนประกอบ (AI Vision)', icon: ShieldCheck, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/accessories-inspection' },
     { title: 'PE Enterprise', desc: 'ศูนย์กลางจัดการเครื่องจักรและซ่อมบำรุง', icon: Wrench, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/pe', roles: ['admin', 'creator', 'manager', 'supervisor'] },
     { title: 'PE Tech (Mobile)', desc: 'ระบบรับงานและจัดการซ่อมสำหรับช่าง', icon: Smartphone, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/pe/tech' },

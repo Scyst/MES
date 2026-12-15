@@ -63,6 +63,7 @@ export const MENU_DATA = [
     sectionIcon: ShieldCheck,
     items: [
       { name: 'iQMS (Quality)', icon: ShieldCheck, to: '/qms' },
+      { name: 'IQS Inspection', icon: CheckCircle2, to: '/iqs' },
       { name: 'QM Hold Release (321/551)', icon: ShieldCheck, to: '/qms?tab=qm_hold' },
       { name: 'Accessories Inspection', icon: Camera, to: '/accessories-inspection' },
       { name: 'PE Enterprise (ซ่อมบำรุง)', icon: Wrench, to: '/pe' },
@@ -146,6 +147,7 @@ export const ISA95_MENU_DATA = [
     sectionIcon: ShieldCheck,
     items: [
       { name: 'iQMS (Quality)', icon: ShieldCheck, to: '/qms' },
+      { name: 'IQS Inspection', icon: CheckCircle2, to: '/iqs' },
       { name: 'QM Hold Release (321/551)', icon: ShieldCheck, to: '/qms?tab=qm_hold' },
       { name: 'Accessories Inspection', icon: Camera, to: '/accessories-inspection' },
       { name: 'Document Center (ISO Docs)', icon: FolderOpen, to: '/documents' },

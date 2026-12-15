@@ -4,6 +4,18 @@ All schema changes to the production database must be documented here.
 
 ---
 
+## 2026-12-15 — IQS 100% Inspection Tally (Assembly & Paint) (`IQS_TALLY_*`)
+
+**Agent:** Antigravity  
+**Feature:** เพิ่มตารางสำหรับระบบใบตรวจสอบ 100% (`IQS Assembly & Paint`) บน Toolbox OS รองรับ 3 ภาษา (ไทย / จีน / อังกฤษ), รหัส Defect มาตรฐาน (`01–46`, `48–55` + เพิ่มได้เอง), 11 ช่วงเวลา/กะ, ข้อมูลอื่นๆ และส่งออก Excel `Detail`
+
+### New Tables
+- `dbo.IQS_TALLY_DEFECT_CODES` — มาสเตอร์รหัส Defect รายไลน์ (`ASSEMBLY`, `PAINT`) 3 ภาษา (`name_th`, `name_zh`, `name_en`) พร้อม Unique Key `(line_code, defect_code)`
+- `dbo.IQS_TALLY_SHEETS` — หัวใบตรวจรายวัน/กะ/ใบที่ (`line_code`, `doc_no`, `prod_date`, `shift`, `sheet_no`, `model_no`, `inspectors`, `warn_pct`, `other_notes_json`, `total_inspected`, `total_defects`, `defect_pct`) พร้อม Index `IX_IQS_TALLY_SHEETS_LINE_DATE`
+- `dbo.IQS_TALLY_SLOTS` — ข้อมูลรายชั่วโมง 11 ช่วงเวลา (`slot_index`, `slot_label`, `qty_inspected`, `defect_total`, `defects_json`, `loc_03`, `loc_04`) ผูก Foreign Key `ON DELETE CASCADE` กับ `dbo.IQS_TALLY_SHEETS`
+
+---
+
 ## 2026-12-14 — Cycle Count Type/Sub-Type Scope Filter (`CYCLE_COUNT_SESSIONS`)
 
 **Agent:** Antigravity  

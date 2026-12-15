@@ -32,6 +32,7 @@ const PeEnterprisePage = lazy(() => import('../modules/PE/pages/PeEnterprisePage
 const PeRequestPage = lazy(() => import('../modules/PE/pages/PeRequestPage'));
 const PeTechMobilePage = lazy(() => import('../modules/PE/pages/PeTechMobilePage'));
 const QmsPage = lazy(() => import('../modules/QMS/pages/QmsPage'));
+const IqsInspectionPage = lazy(() => import('../modules/IQS/pages/IqsInspectionPage'));
 const ManpowerPage = lazy(() => import('../modules/Manpower/pages/ManpowerPage'));
 const Audit5sPage = lazy(() => import('../modules/Manpower/pages/Audit5sPage'));
 const DailyPlanningPage = lazy(() => import('../modules/Planning/pages/DailyPlanningPage'));
@@ -302,6 +303,14 @@ export default function App() {
                 <ErrorBoundary>
                   <Suspense fallback={<div className="p-8 text-gray-500">กำลังโหลดระบบบริหารจัดการคุณภาพ (iQMS)...</div>}>
                     <QmsPage />
+                  </Suspense>
+                </ErrorBoundary>
+              } />
+
+              <Route path="iqs" element={
+                <ErrorBoundary>
+                  <Suspense fallback={<div className="p-8 text-gray-500">กำลังโหลดระบบตรวจสอบคุณภาพ 100% (IQS)...</div>}>
+                    <IqsInspectionPage />
                   </Suspense>
                 </ErrorBoundary>
               } />
