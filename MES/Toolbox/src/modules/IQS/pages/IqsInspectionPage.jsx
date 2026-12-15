@@ -577,72 +577,105 @@ export default function IqsInspectionPage() {
   return (
     <div className="w-full max-w-[1440px] mx-auto space-y-3 pb-24 lg:pb-8">
       {/* Slim Top Workspace Header */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300 flex items-center justify-center shrink-0">
-            <CheckCircle2 size={20} />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-sm md:text-base font-bold text-slate-900 dark:text-white">{t.pageTitle}</h1>
-              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        {/* Row 1: Title + Status (and Line/Lang on Mobile right) */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="hidden sm:flex w-9 h-9 rounded-xl bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300 items-center justify-center shrink-0">
+              <CheckCircle2 size={20} />
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+              <h1 className="text-sm md:text-base font-bold text-slate-900 dark:text-white truncate">{t.pageTitle}</h1>
+              <span className="hidden md:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                 {sheet.doc_no || lineMeta.docNo}
               </span>
-              <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-medium ${statusBadge.cls}`}>
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium ${statusBadge.cls}`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-current" />
                 <span>{loadingSheet ? '...' : statusBadge.text}</span>
               </span>
             </div>
           </div>
+
+          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+              {['ASSEMBLY', 'PAINT'].map((lc) => (
+                <button
+                  key={lc}
+                  type="button"
+                  onClick={() => setLineCode(lc)}
+                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                    lineCode === lc
+                      ? 'bg-slate-900 text-white dark:bg-blue-600'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {lc === 'ASSEMBLY' ? 'ASM' : 'PNT'}
+                </button>
+              ))}
+            </div>
+            <select
+              value={lang}
+              onChange={(e) => handleLangChange(e.target.value)}
+              aria-label="Language"
+              className="h-7 px-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-[11px] font-semibold"
+            >
+              <option value="th">ไทย</option>
+              <option value="zh">中文</option>
+              <option value="en">EN</option>
+            </select>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Line Switcher */}
-          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-            {['ASSEMBLY', 'PAINT'].map((lc) => (
-              <button
-                key={lc}
-                type="button"
-                onClick={() => setLineCode(lc)}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                  lineCode === lc
-                    ? 'bg-slate-900 text-white dark:bg-blue-600'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                }`}
-              >
-                {lc === 'ASSEMBLY' ? 'Assembly' : 'Paint'}
-              </button>
-            ))}
+        {/* Row 2 on Mobile / Right Controls on Desktop */}
+        <div className="flex items-center justify-between lg:justify-end gap-2">
+          <div className="hidden lg:flex items-center gap-2">
+            {/* Line Switcher */}
+            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+              {['ASSEMBLY', 'PAINT'].map((lc) => (
+                <button
+                  key={lc}
+                  type="button"
+                  onClick={() => setLineCode(lc)}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                    lineCode === lc
+                      ? 'bg-slate-900 text-white dark:bg-blue-600'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  }`}
+                >
+                  {lc === 'ASSEMBLY' ? 'Assembly' : 'Paint'}
+                </button>
+              ))}
+            </div>
+
+            {/* Trilingual Switcher */}
+            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+              {[
+                { code: 'th', label: 'ไทย' },
+                { code: 'zh', label: '中文' },
+                { code: 'en', label: 'EN' },
+              ].map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  onClick={() => handleLangChange(item.code)}
+                  className={`px-2 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                    lang === item.code
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Trilingual Switcher */}
-          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-            {[
-              { code: 'th', label: 'ไทย' },
-              { code: 'zh', label: '中文' },
-              { code: 'en', label: 'EN' },
-            ].map((item) => (
-              <button
-                key={item.code}
-                type="button"
-                onClick={() => handleLangChange(item.code)}
-                className={`px-2 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                  lang === item.code
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          {/* View Tabs */}
-          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+          {/* View Tabs (Full-Width Segmented Bar on Mobile) */}
+          <div className="w-full lg:w-auto inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
             <button
               type="button"
               onClick={() => setActiveTab('entry')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
+              className={`flex-1 lg:flex-initial justify-center px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
                 activeTab === 'entry'
                   ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
                   : 'text-slate-600 dark:text-slate-400'
@@ -654,7 +687,7 @@ export default function IqsInspectionPage() {
             <button
               type="button"
               onClick={() => setActiveTab('stats')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
+              className={`flex-1 lg:flex-initial justify-center px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
                 activeTab === 'stats'
                   ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
                   : 'text-slate-600 dark:text-slate-400'
@@ -667,7 +700,7 @@ export default function IqsInspectionPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('master')}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
+                className={`flex-1 lg:flex-initial justify-center px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
                   activeTab === 'master'
                     ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400'

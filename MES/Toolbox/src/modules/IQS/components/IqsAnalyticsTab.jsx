@@ -3,7 +3,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ReferenceLine, Cell
 } from 'recharts';
-import { Download, RefreshCw, Eye, Pencil } from 'lucide-react';
+import { Download, RefreshCw, Eye, Pencil, SlidersHorizontal } from 'lucide-react';
 import { iqsApi } from '../../../shared/services/iqsApi';
 import { MES_CHART_PALETTE, MES_CHART_SEMANTIC, MES_CHART_DEFAULTS } from '../../../shared/utils/chartTheme';
 import { IQS_TEXT, addDaysStr, toLocalDateStr, getDefectName } from '../utils/iqsI18n';
@@ -18,6 +18,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
   const [modelFilter, setModelFilter] = useState('');
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [stats, setStats] = useState({
     summary: { total_inspected: 0, total_defects: 0, defect_pct: null, sheet_count: 0 },
     daily_trend: [],
@@ -94,9 +95,70 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
 
   return (
     <div className="space-y-4">
-      {/* Filter Toolbar */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 sm:p-4 overflow-hidden">
-        <div className="grid grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+      {/* Filter Toolbar (Compact on Mobile, Full Grid on Desktop) */}
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 overflow-hidden space-y-2.5">
+        {/* Mobile Quick Strip */}
+        <div className="flex lg:hidden items-center justify-between gap-1.5">
+          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => applyPreset('7')}
+              className="px-2.5 py-1.5 rounded-md text-xs font-medium hover:bg-white dark:hover:bg-slate-700"
+            >
+              {t.d7}
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset('30')}
+              className="px-2.5 py-1.5 rounded-md text-xs font-medium hover:bg-white dark:hover:bg-slate-700"
+            >
+              {t.d30}
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset('all')}
+              className="px-2.5 py-1.5 rounded-md text-xs font-medium hover:bg-white dark:hover:bg-slate-700"
+            >
+              {t.all}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              className={`h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 ${
+                filtersOpen
+                  ? 'bg-slate-900 border-slate-900 text-white dark:bg-blue-600 dark:border-blue-600'
+                  : 'border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              <SlidersHorizontal size={13} />
+              <span>{t.filterToggle}</span>
+            </button>
+            <button
+              type="button"
+              onClick={loadStats}
+              disabled={loading}
+              className="w-8 h-8 rounded-lg border border-slate-300 dark:border-slate-600 flex items-center justify-center shrink-0"
+              title="Refresh"
+            >
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            </button>
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              disabled={exporting || !stats.history?.length}
+              className="h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1"
+            >
+              <Download size={13} />
+              <span>Excel</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Full Filter Inputs (Always shown on lg:, collapsible on mobile) */}
+        <div className={`${filtersOpen ? 'grid' : 'hidden lg:grid'} grid-cols-2 lg:grid-cols-6 gap-2.5 items-end`}>
           <div className="min-w-0">
             <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">{t.dateFrom}</label>
             <input
@@ -140,7 +202,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
               ))}
             </select>
           </div>
-          <div className="col-span-2 lg:col-span-1 flex gap-1.5">
+          <div className="hidden lg:flex gap-1.5">
             <button
               type="button"
               onClick={() => applyPreset('7')}
@@ -163,7 +225,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
               {t.all}
             </button>
           </div>
-          <div className="col-span-2 lg:col-span-1 flex gap-2">
+          <div className="hidden lg:flex gap-2">
             <button
               type="button"
               onClick={loadStats}
