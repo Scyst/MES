@@ -541,6 +541,17 @@ export default function IqsProcessWorkspace({
     }
   }, [processCode, statsFrom, statsTo]);
 
+  const applyStatsPreset = (days) => {
+    if (days === 'all') {
+      setStatsFrom('');
+      setStatsTo('');
+      return;
+    }
+    const today = toLocalDateStr(new Date());
+    setStatsTo(today);
+    setStatsFrom(addDaysStr(today, -Number(days)));
+  };
+
   useEffect(() => {
     if (activeTab === 'stats') loadStats();
   }, [activeTab, loadStats]);
@@ -592,13 +603,13 @@ export default function IqsProcessWorkspace({
               <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
                 <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${getSlotStatusDotClass(selectedTemplateSummary?.status_today)}`} />
                       <select
                         value={selectedTemplateId || ''}
                         onChange={(e) => setSelectedTemplateId(Number(e.target.value))}
                         aria-label="Part Template"
-                        className="h-8 max-w-full sm:max-w-[320px] px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white"
+                        className="h-9 max-w-full sm:max-w-[360px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm font-semibold text-slate-900 dark:text-white"
                       >
                         {templates.map((tpl) => (
                           <option key={tpl.template_id} value={tpl.template_id}>
@@ -607,27 +618,27 @@ export default function IqsProcessWorkspace({
                         ))}
                       </select>
                       <span className="font-mono font-bold text-slate-900 dark:text-white">{prodDate}</span>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 font-medium whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs font-medium whitespace-nowrap">
                         {shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน'} · #{pageNo}
                       </span>
                       {templateDetail?.dwg_no && (
-                        <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                        <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                           DWG {templateDetail.dwg_no}
                         </span>
                       )}
                       {poNo && (
-                        <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                        <span className="font-mono text-xs px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                           PO {poNo}
                         </span>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span className="font-mono">ตรวจ {kpi.checked}/13</span>
                       <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">OK {kpi.ok}</span>
                       <span className="font-mono text-rose-600 dark:text-rose-400 font-semibold">NG {kpi.ng}</span>
                       {kpi.result !== 'EMPTY' && (
-                        <span className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold text-white ${
+                        <span className={`px-2 py-0.5 rounded font-mono text-[11px] font-bold text-white ${
                           kpi.result === 'OK' ? 'bg-emerald-600' : 'bg-rose-600'
                         }`}>
                           {kpi.result}
@@ -961,10 +972,10 @@ export default function IqsProcessWorkspace({
                                           {sp.item_no}
                                         </span>
                                         <div className="min-w-0">
-                                          <div className="text-xs font-semibold text-slate-900 dark:text-white leading-tight">
+                                          <div className="text-sm font-semibold text-slate-900 dark:text-white leading-snug">
                                             {sp.spec_label}
                                           </div>
-                                          <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
+                                          <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                                             {sp.limit_text && <span>เกณฑ์: {sp.limit_text}</span>}
                                             {sp.tool_name && <span>· {sp.tool_name}</span>}
                                             {sp.input_type === 'NUMBER' && (sp.min_val !== null || sp.max_val !== null) && (
@@ -982,24 +993,24 @@ export default function IqsProcessWorkspace({
                                             <button
                                               type="button"
                                               onClick={() => updateSlotValue(activeSlotIdx, sp.spec_id, currentVal === 'OK' ? '' : 'OK')}
-                                              className={`h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 ${
+                                              className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 ${
                                                 currentVal === 'OK'
                                                   ? 'bg-emerald-600 border-emerald-600 text-white'
                                                   : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200'
                                               }`}
                                             >
-                                              <Check size={13} /> ผ่าน
+                                              <Check size={14} /> ผ่าน
                                             </button>
                                             <button
                                               type="button"
                                               onClick={() => updateSlotValue(activeSlotIdx, sp.spec_id, currentVal === 'NG' ? '' : 'NG')}
-                                              className={`h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 ${
+                                              className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 ${
                                                 currentVal === 'NG'
                                                   ? 'bg-rose-600 border-rose-600 text-white'
                                                   : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200'
                                               }`}
                                             >
-                                              <X size={13} /> ไม่ผ่าน
+                                              <X size={14} /> ไม่ผ่าน
                                             </button>
                                           </>
                                         )}
@@ -1007,8 +1018,8 @@ export default function IqsProcessWorkspace({
                                         {sp.input_type === 'NUMBER' && (
                                           <div className="flex items-center gap-1.5">
                                             {isOutOfSpec && (
-                                              <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 inline-flex items-center gap-0.5">
-                                                <AlertCircle size={12} /> {reason}
+                                              <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 inline-flex items-center gap-0.5">
+                                                <AlertCircle size={13} /> {reason}
                                               </span>
                                             )}
                                             <input
@@ -1017,7 +1028,7 @@ export default function IqsProcessWorkspace({
                                               value={currentVal}
                                               onChange={(e) => updateSlotValue(activeSlotIdx, sp.spec_id, e.target.value)}
                                               placeholder="ค่าที่วัด"
-                                              className={`w-24 h-8 px-2 rounded-lg border font-mono tabular-nums text-xs text-center bg-white dark:bg-slate-800 ${
+                                              className={`w-28 h-9 px-2.5 rounded-lg border font-mono tabular-nums text-sm text-center bg-white dark:bg-slate-800 ${
                                                 isOutOfSpec
                                                   ? 'border-rose-500 text-rose-600 font-bold'
                                                   : status === 'OK'
@@ -1034,7 +1045,7 @@ export default function IqsProcessWorkspace({
                                             value={currentVal}
                                             onChange={(e) => updateSlotValue(activeSlotIdx, sp.spec_id, e.target.value)}
                                             placeholder="ระบุผล"
-                                            className="w-32 h-8 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs"
+                                            className="w-36 h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm"
                                           />
                                         )}
                                       </div>
@@ -1089,8 +1100,8 @@ export default function IqsProcessWorkspace({
 
                   {/* 13-Column Paper Summary Table */}
                   <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-                    <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-xs font-bold text-slate-900 dark:text-white">ตารางสรุปใบตรวจสอบ ({templateDetail.doc_no || defaultDocNo})</h2>
+                    <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-sm font-bold text-slate-900 dark:text-white">ตารางสรุปใบตรวจสอบ ({templateDetail.doc_no || defaultDocNo})</h2>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
@@ -1198,61 +1209,123 @@ export default function IqsProcessWorkspace({
       )}
 
       {activeTab === 'stats' && (
-        <div className="space-y-3">
-          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 flex flex-wrap items-end gap-2.5 text-xs">
-            <div>
-              <label className="block text-[11px] text-slate-500 mb-1">ตั้งแต่วันที่</label>
-              <input type="date" value={statsFrom} onChange={(e) => setStatsFrom(e.target.value)} className="h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" />
+        <div className="space-y-4">
+          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3.5">
+            <div className="grid grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+              <div className="min-w-0">
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ตั้งแต่วันที่</label>
+                <input
+                  type="date"
+                  value={statsFrom}
+                  onChange={(e) => setStatsFrom(e.target.value)}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ถึงวันที่</label>
+                <input
+                  type="date"
+                  value={statsTo}
+                  onChange={(e) => setStatsTo(e.target.value)}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
+                />
+              </div>
+              <div className="col-span-2 flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => applyStatsPreset('7')}
+                  className="flex-1 h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
+                >
+                  7 วัน
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyStatsPreset('30')}
+                  className="flex-1 h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
+                >
+                  30 วัน
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyStatsPreset('all')}
+                  className="flex-1 h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
+                >
+                  ทั้งหมด
+                </button>
+              </div>
+              <div className="col-span-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={loadStats}
+                  disabled={loadingStats}
+                  className="h-10 px-4 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-sm font-semibold inline-flex items-center justify-center shrink-0"
+                >
+                  {loadingStats ? 'กำลังโหลด...' : 'ดึงข้อมูล'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onTabChange?.('entry')}
+                  className="flex-1 h-10 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+                >
+                  <Plus size={15} /> ลงข้อมูลใบตรวจ
+                </button>
+              </div>
             </div>
-            <div>
-              <label className="block text-[11px] text-slate-500 mb-1">ถึงวันที่</label>
-              <input type="date" value={statsTo} onChange={(e) => setStatsTo(e.target.value)} className="h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" />
-            </div>
-            <button type="button" onClick={loadStats} className="h-9 px-3.5 rounded-lg bg-slate-900 dark:bg-blue-600 text-white font-semibold">
-              {loadingStats ? 'กำลังโหลด...' : 'ดึงข้อมูล'}
-            </button>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
-              <div className="text-[11px] text-slate-500">จำนวนใบตรวจ</div>
-              <div className="text-2xl font-mono font-bold mt-0.5">{statsSummary.sheet_count || 0}</div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+              <div className="text-xs text-slate-500 dark:text-slate-400">จำนวนใบตรวจ</div>
+              <div className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-0.5">{statsSummary.sheet_count || 0}</div>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
-              <div className="text-[11px] text-slate-500">ใบที่ผ่าน (OK)</div>
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+              <div className="text-xs text-slate-500 dark:text-slate-400">ใบที่ผ่าน (OK)</div>
               <div className="text-2xl font-mono font-bold text-emerald-600 mt-0.5">{statsSummary.ok_sheets || 0}</div>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
-              <div className="text-[11px] text-slate-500">ใบที่พบ NG</div>
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+              <div className="text-xs text-slate-500 dark:text-slate-400">ใบที่พบ NG</div>
               <div className="text-2xl font-mono font-bold text-rose-600 mt-0.5">{statsSummary.ng_sheets || 0}</div>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
-              <div className="text-[11px] text-slate-500">ช่วงเวลาที่ตรวจรวม</div>
-              <div className="text-2xl font-mono font-bold mt-0.5">{statsSummary.checked_slots || 0}</div>
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+              <div className="text-xs text-slate-500 dark:text-slate-400">ช่วงเวลาที่ตรวจรวม</div>
+              <div className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-0.5">{statsSummary.checked_slots || 0}</div>
             </div>
           </div>
 
           <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-            <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-700 text-xs font-bold">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-800 dark:text-slate-100">
               ประวัติใบตรวจสอบ ({processCode}) — แตะแถวเพื่อเปิดแก้ไข
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-slate-500">
-                    <th className="p-2.5 text-left">วันที่</th>
-                    <th className="p-2.5 text-left">กะ / หน้า</th>
-                    <th className="p-2.5 text-left">Model / Part</th>
-                    <th className="p-2.5 text-left">PO No.</th>
-                    <th className="p-2.5 text-left">เครื่องจักร</th>
-                    <th className="p-2.5 text-left">ผู้ตรวจ</th>
-                    <th className="p-2.5 text-right">ตรวจแล้ว</th>
-                    <th className="p-2.5 text-center">ผล</th>
+              <table className="w-full text-sm text-left">
+                <thead className="bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-500 dark:text-slate-400">
+                  <tr>
+                    <th className="px-4 py-2.5">วันที่</th>
+                    <th className="px-4 py-2.5">กะ / หน้า</th>
+                    <th className="px-4 py-2.5">Model / Part</th>
+                    <th className="px-4 py-2.5">PO No.</th>
+                    <th className="px-4 py-2.5">เครื่องจักร</th>
+                    <th className="px-4 py-2.5">ผู้ตรวจ</th>
+                    <th className="px-4 py-2.5 text-right">ตรวจแล้ว</th>
+                    <th className="px-4 py-2.5 text-center">ผล</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
                   {statsHistory.length === 0 ? (
-                    <tr><td colSpan={8} className="p-6 text-center text-slate-400">ไม่พบประวัติในช่วงที่เลือก</td></tr>
+                    <tr>
+                      <td colSpan={8} className="px-4 py-8 text-center text-slate-400 space-y-3">
+                        <div>ไม่พบประวัติในช่วงที่เลือก</div>
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => onTabChange?.('entry')}
+                            className="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <Plus size={15} /> ลงข้อมูลใบตรวจ
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   ) : statsHistory.map((h) => (
                     <tr
                       key={h.sheet_id}
@@ -1263,17 +1336,17 @@ export default function IqsProcessWorkspace({
                         setPageNo(Number(h.page_no) || 1);
                         onTabChange?.('entry');
                       }}
-                      className="border-b border-slate-200 dark:border-slate-700 hover:bg-blue-50/70 dark:hover:bg-slate-700/60 cursor-pointer"
+                      className="hover:bg-blue-50/70 dark:hover:bg-slate-700/60 cursor-pointer transition-colors"
                     >
-                      <td className="p-2.5 font-mono">{String(h.prod_date).slice(0, 10)}</td>
-                      <td className="p-2.5 font-mono">{h.shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน'} #{h.page_no}</td>
-                      <td className="p-2.5"><span className="font-bold">{h.model_no}</span> · {h.part_name}</td>
-                      <td className="p-2.5 font-mono">{h.po_no || '-'}</td>
-                      <td className="p-2.5">{h.machine_name || '-'}</td>
-                      <td className="p-2.5">{h.qc_name || h.operator_name || '-'}</td>
-                      <td className="p-2.5 text-right font-mono">{h.checked_slots || 0}/13</td>
-                      <td className="p-2.5 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                      <td className="px-4 py-2.5 font-mono">{String(h.prod_date).slice(0, 10)}</td>
+                      <td className="px-4 py-2.5 font-mono">{h.shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน'} #{h.page_no}</td>
+                      <td className="px-4 py-2.5"><span className="font-semibold">{h.model_no}</span> · {h.part_name}</td>
+                      <td className="px-4 py-2.5 font-mono">{h.po_no || '-'}</td>
+                      <td className="px-4 py-2.5">{h.machine_name || '-'}</td>
+                      <td className="px-4 py-2.5">{h.qc_name || h.operator_name || '-'}</td>
+                      <td className="px-4 py-2.5 text-right font-mono">{h.checked_slots || 0}/13</td>
+                      <td className="px-4 py-2.5 text-center">
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                           h.overall_result === 'OK' ? 'bg-emerald-100 text-emerald-700' : h.overall_result === 'NG' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500'
                         }`}>
                           {h.overall_result || 'EMPTY'}
@@ -1290,12 +1363,12 @@ export default function IqsProcessWorkspace({
 
       {activeTab === 'master' && (
         <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-          <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 จัดการเทมเพลตใบตรวจสอบ ({processCode})
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 กำหนด Model, Part จาก BOM, รูป Drawing และเกณฑ์การตรวจวัดของแต่ละพาร์ท
               </p>
             </div>
@@ -1303,7 +1376,7 @@ export default function IqsProcessWorkspace({
               <button
                 type="button"
                 onClick={() => { setEditingTemplate(null); setTemplateModalOpen(true); }}
-                className="h-9 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                className="h-9 px-3.5 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <Plus size={14} /> เพิ่ม Template
               </button>
@@ -1311,40 +1384,40 @@ export default function IqsProcessWorkspace({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-sm text-left">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-slate-500">
-                  <th className="p-2.5">Model #</th>
-                  <th className="p-2.5">Part Code / ชื่อชิ้นส่วน</th>
-                  <th className="p-2.5">Part No.</th>
-                  <th className="p-2.5">DWG No.</th>
-                  <th className="p-2.5 text-center">สถานะวันนี้</th>
-                  <th className="p-2.5 text-right">จัดการ</th>
+                <tr className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-xs text-slate-500">
+                  <th className="px-4 py-2.5">Model #</th>
+                  <th className="px-4 py-2.5">Part Code / ชื่อชิ้นส่วน</th>
+                  <th className="px-4 py-2.5">Part No.</th>
+                  <th className="px-4 py-2.5">DWG No.</th>
+                  <th className="px-4 py-2.5 text-center">สถานะวันนี้</th>
+                  <th className="px-4 py-2.5 text-right">จัดการ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
                 {templates.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">
+                    <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
                       ยังไม่มีเทมเพลตในไลน์ {processCode}
                     </td>
                   </tr>
                 ) : templates.map((tpl) => (
                   <tr key={tpl.template_id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40">
-                    <td className="p-2.5 font-mono font-bold text-slate-900 dark:text-white">{tpl.model_no}</td>
-                    <td className="p-2.5">
+                    <td className="px-4 py-2.5 font-mono font-bold text-slate-900 dark:text-white">{tpl.model_no}</td>
+                    <td className="px-4 py-2.5">
                       <div className="font-semibold text-slate-800 dark:text-slate-100">{tpl.part_name}</div>
-                      <div className="text-[11px] font-mono text-slate-500">{tpl.part_code}</div>
+                      <div className="text-xs font-mono text-slate-500">{tpl.part_code}</div>
                     </td>
-                    <td className="p-2.5 font-mono text-slate-600 dark:text-slate-300">{tpl.part_nos || '-'}</td>
-                    <td className="p-2.5 font-mono text-slate-600 dark:text-slate-300">{tpl.dwg_no || '-'}</td>
-                    <td className="p-2.5 text-center">
+                    <td className="px-4 py-2.5 font-mono text-slate-600 dark:text-slate-300">{tpl.part_nos || '-'}</td>
+                    <td className="px-4 py-2.5 font-mono text-slate-600 dark:text-slate-300">{tpl.dwg_no || '-'}</td>
+                    <td className="px-4 py-2.5 text-center">
                       <span className="inline-flex items-center gap-1.5 font-mono">
                         <span className={`w-2 h-2 rounded-full ${getSlotStatusDotClass(tpl.status_today)}`} />
                         {tpl.checked_slots_today || 0}/13
                       </span>
                     </td>
-                    <td className="p-2.5 text-right whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
@@ -1352,14 +1425,14 @@ export default function IqsProcessWorkspace({
                             setSelectedTemplateId(Number(tpl.template_id));
                             onTabChange?.('entry');
                           }}
-                          className="h-8 px-2.5 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-medium"
+                          className="h-9 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-medium"
                         >
                           เปิดตรวจ
                         </button>
                         <button
                           type="button"
                           onClick={() => setQrTargetTemplate(tpl)}
-                          className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium inline-flex items-center gap-1"
+                          className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium inline-flex items-center gap-1"
                         >
                           <QrCode size={13} /> QR
                         </button>
@@ -1367,7 +1440,7 @@ export default function IqsProcessWorkspace({
                           <button
                             type="button"
                             onClick={() => openEditTemplateModal(tpl.template_id)}
-                            className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium inline-flex items-center gap-1"
+                            className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium inline-flex items-center gap-1"
                           >
                             <Edit3 size={13} /> แก้ไข
                           </button>

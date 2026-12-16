@@ -611,112 +611,113 @@ export default function IqsInspectionPage() {
   );
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto space-y-3 pb-24 lg:pb-8">
+    <div className="w-full space-y-3 pb-24 lg:pb-8">
       {/* Unified 2-Row Fixed-Anchor Shell Header */}
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-        {/* Row 1: Fixed Title + DocNo + Status | View Tabs + Language */}
-        <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+        {/* Row 1: Fixed Title + DocNo + Status | Language Switcher */}
+        <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-slate-900 text-white dark:bg-blue-600 flex items-center justify-center shrink-0">
               <CheckCircle2 size={18} />
             </div>
-            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
               <h1 className="text-sm md:text-base font-bold text-slate-900 dark:text-white whitespace-nowrap">
                 IQS Inspection
               </h1>
-              <span className="hidden sm:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+              <span className="hidden sm:inline-block text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 whitespace-nowrap">
                 {headerDocNo}
               </span>
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap ${statusBadge.cls}`}>
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium whitespace-nowrap ${statusBadge.cls}`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-current" />
                 <span>{effectiveLoading ? '...' : statusBadge.text}</span>
               </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2 w-full lg:w-auto">
-            {/* Unified View Tabs */}
-            <div className="flex-1 lg:flex-initial inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+          {/* Trilingual Switcher (Always pinned top-right) */}
+          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0">
+            {[
+              { code: 'th', label: 'ไทย' },
+              { code: 'zh', label: '中文' },
+              { code: 'en', label: 'EN' },
+            ].map((item) => (
               <button
+                key={item.code}
                 type="button"
-                onClick={() => setActiveTab('entry')}
-                className={`flex-1 lg:flex-initial justify-center h-8 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-colors ${
-                  activeTab === 'entry'
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                onClick={() => handleLangChange(item.code)}
+                className={`h-8 px-2.5 rounded-md text-xs font-semibold transition-colors ${
+                  lang === item.code
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <ClipboardCheck size={14} />
-                <span>{t.tabEntry}</span>
+                {item.label}
               </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('stats')}
-                className={`flex-1 lg:flex-initial justify-center h-8 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-colors ${
-                  activeTab === 'stats'
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <BarChart3 size={14} />
-                <span>{t.tabStats}</span>
-              </button>
-              {showMasterTab && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('master')}
-                  className={`flex-1 lg:flex-initial justify-center h-8 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-colors ${
-                    activeTab === 'master'
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <Settings2 size={14} />
-                  <span className="hidden sm:inline">{isProcessLine ? 'ตั้งค่าแม่แบบ' : t.tabMaster}</span>
-                </button>
-              )}
-            </div>
-
-            {/* Trilingual Switcher (Always pinned right) */}
-            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0">
-              {[
-                { code: 'th', label: 'ไทย' },
-                { code: 'zh', label: '中文' },
-                { code: 'en', label: 'EN' },
-              ].map((item) => (
-                <button
-                  key={item.code}
-                  type="button"
-                  onClick={() => handleLangChange(item.code)}
-                  className={`h-8 px-2 rounded-md text-xs font-semibold transition-colors ${
-                    lang === item.code
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
         </div>
 
-        {/* Row 2: 5-Line Tab Strip Pinned Left */}
-        <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex items-center gap-1 overflow-x-auto">
-          {ALL_LINES.map((l) => (
+        {/* Row 2: View Tabs Left | 5-Line Switcher Pinned Right */}
+        <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          {/* Unified View Tabs (Fixed width & label across all 5 lines) */}
+          <div className="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0">
             <button
-              key={l.code}
               type="button"
-              onClick={() => setLineCode(l.code)}
-              className={`h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                lineCode === l.code
-                  ? 'bg-slate-900 text-white dark:bg-blue-600 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+              onClick={() => setActiveTab('entry')}
+              className={`h-9 px-3 rounded-md text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                activeTab === 'entry'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              {l.label}
+              <ClipboardCheck size={15} />
+              <span>{t.tabEntry}</span>
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setActiveTab('stats')}
+              className={`h-9 px-3 rounded-md text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                activeTab === 'stats'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <BarChart3 size={15} />
+              <span>{t.tabStats}</span>
+            </button>
+            {showMasterTab && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('master')}
+                className={`h-9 px-3 rounded-md text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                  activeTab === 'master'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Settings2 size={15} />
+                <span>ตั้งค่า</span>
+              </button>
+            )}
+          </div>
+
+          {/* 5-Line Tab Strip Pinned Right */}
+          <div className="ml-auto flex items-center gap-1 overflow-x-auto max-w-full">
+            {ALL_LINES.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                onClick={() => setLineCode(l.code)}
+                className={`h-9 px-3.5 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  lineCode === l.code
+                    ? 'bg-slate-900 text-white dark:bg-blue-600 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                }`}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
