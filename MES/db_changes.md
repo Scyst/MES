@@ -4,6 +4,19 @@ All schema changes to the production database must be documented here.
 
 ---
 
+## 2026-12-15 — IQS Process Inspection (SPOT / BENDING / PRESS) (`IQS_PROC_*`)
+
+**Agent:** Antigravity  
+**Feature:** เพิ่มตารางสำหรับระบบใบตรวจสอบหน้างานรายพาร์ท (`SPOT`, `BENDING`, `PRESS`) บน Toolbox OS โดยผูกตรงกับ Master Data ใน `ITEMS`, `PRODUCT_BOM`, `PE_MACHINES`, และ `DOCUMENTS` พร้อมรองรับ Spec `PASS_FAIL` / `NUMBER` (`Min–Max`) และข้อมูล 13 ช่วงเวลา/กะ
+
+### New Tables
+- `dbo.IQS_PROC_TEMPLATES` — เทมเพลตใบตรวจรายพาร์ท (`process_code`, `doc_no`, `fg_item_id`, `model_no`, `part_item_id`, `part_code`, `part_name`, `part_nos`, `dwg_no`, `document_id`, `drawing_image_path`, `drawing_note`, `default_machine_id`)
+- `dbo.IQS_PROC_SPEC_ITEMS` — รายการหัวข้อตรวจสอบและ Spec Min/Max ของแต่ละเทมเพลต (`group_name`, `item_no`, `spec_label`, `limit_text`, `tool_name`, `input_type`, `min_val`, `max_val`, `pin_x`, `pin_y`, `sort_order`)
+- `dbo.IQS_PROC_SHEETS` — หัวใบตรวจรายวัน/กะ/หน้า (`template_id`, `process_code`, `prod_date`, `shift`, `page_no`, `work_order_no`, `qty_total`, `qty_ok`, `qty_ng`, `machine_id`, `machine_name`, `operator_name`, `qc_name`, `qc_approved_by`, `sup_approved_by`, `checked_slots`, `ok_slots`, `ng_slots`, `overall_result`)
+- `dbo.IQS_PROC_SLOT_LOGS` — ผลตรวจรายช่วงเวลา 13 ช่วง (`START 1`, `START 2` + รายชั่วโมง 11 ช่วง, เก็บค่าตรวจใน `values_json`, `slot_result`, `inspector_name`, `first_saved_at`)
+
+---
+
 ## 2026-12-15 — IQS 100% Inspection Tally (Assembly & Paint) (`IQS_TALLY_*`)
 
 **Agent:** Antigravity  

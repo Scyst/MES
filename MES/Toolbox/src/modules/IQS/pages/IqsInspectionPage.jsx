@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2, Search, X, Plus, Minus, Printer, Download, RotateCcw,
   Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, BarChart3,
@@ -16,6 +17,16 @@ import IqsPrintView from '../components/IqsPrintView';
 import IqsPaperPreviewModal from '../components/IqsPaperPreviewModal';
 import IqsAnalyticsTab from '../components/IqsAnalyticsTab';
 import IqsDefectMasterTab from '../components/IqsDefectMasterTab';
+import IqsProcessWorkspace from '../components/IqsProcessWorkspace';
+
+const ALL_LINES = [
+  { code: 'ASSEMBLY', label: 'Assembly', shortLabel: 'ASM', docNo: 'IQS-OTI-ASM-001', isProcess: false },
+  { code: 'PAINT', label: 'Paint', shortLabel: 'PNT', docNo: 'IQS-OTI-PNT-001', isProcess: false },
+  { code: 'SPOT', label: 'SPOT', shortLabel: 'SPOT', docNo: 'IQS-OLY-001', isProcess: true },
+  { code: 'BENDING', label: 'Bending', shortLabel: 'BEND', docNo: 'IQS-OLY-002', isProcess: true },
+  { code: 'PRESS', label: 'Press', shortLabel: 'PRESS', docNo: 'IQS-OLY-003', isProcess: true }
+];
+const PROCESS_CODES = ['SPOT', 'BENDING', 'PRESS'];
 
 function makeBlankSheetState(lineCode, date, shift, sheetNo, defaultInspector = '') {
   const meta = LINE_META[lineCode] || LINE_META.ASSEMBLY;
@@ -165,10 +176,15 @@ function SheetActionButtons({ onPreview, onPrintSingle, onPrintDay, onExportExce
 
 export default function IqsInspectionPage() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const defaultInspector = user?.fullname || user?.username || '';
   const initialNow = useMemo(() => getCurrentShiftInfo(), []);
 
-  const [lineCode, setLineCode] = useState('ASSEMBLY');
+  const initialQueryProcess = (searchParams.get('process') || '').toUpperCase();
+  const qrTemplateId = searchParams.get('template_id') || null;
+  const [lineCode, setLineCode] = useState(() =>
+    ALL_LINES.some((l) => l.code === initialQueryProcess) ? initialQueryProcess : 'ASSEMBLY'
+  );
   const [lang, setLang] = useState(() => localStorage.getItem('iqs_lang') || 'th');
   const [activeTab, setActiveTab] = useState('entry');
 
@@ -207,6 +223,8 @@ export default function IqsInspectionPage() {
 
   const t = IQS_TEXT[lang] || IQS_TEXT.th;
   const lineMeta = LINE_META[lineCode] || LINE_META.ASSEMBLY;
+  const isProcessLine = PROCESS_CODES.includes(lineCode);
+  const currentLineDef = ALL_LINES.find((l) => l.code === lineCode) || ALL_LINES[0];
 
   const handleLangChange = (nextLang) => {
     setLang(nextLang);
@@ -214,6 +232,7 @@ export default function IqsInspectionPage() {
   };
 
   useEffect(() => {
+    if (isProcessLine) return undefined;
     let cancelled = false;
     iqsApi.bootstrap(lineCode, true).then((res) => {
       if (cancelled || !res?.success || !res?.data) return;
@@ -224,9 +243,10 @@ export default function IqsInspectionPage() {
     return () => {
       cancelled = true;
     };
-  }, [lineCode]);
+  }, [lineCode, isProcessLine]);
 
   useEffect(() => {
+    if (isProcessLine) return undefined;
     let cancelled = false;
     clearTimeout(saveTimerRef.current);
     setLoadingSheet(true);
@@ -254,7 +274,7 @@ export default function IqsInspectionPage() {
     return () => {
       cancelled = true;
     };
-  }, [lineCode, prodDate, shift, sheetNo, defaultInspector]);
+  }, [lineCode, prodDate, shift, sheetNo, defaultInspector, isProcessLine]);
 
   useEffect(() => {
     return () => {
@@ -588,136 +608,144 @@ export default function IqsInspectionPage() {
               <CheckCircle2 size={20} />
             </div>
             <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-              <h1 className="text-sm md:text-base font-bold text-slate-900 dark:text-white truncate">{t.pageTitle}</h1>
+              <h1 className="text-sm md:text-base font-bold text-slate-900 dark:text-white truncate">
+                {isProcessLine ? `Inprocess Quality Sheet — ${currentLineDef.label}` : t.pageTitle}
+              </h1>
               <span className="hidden md:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                {sheet.doc_no || lineMeta.docNo}
+                {isProcessLine ? currentLineDef.docNo : (sheet.doc_no || lineMeta.docNo)}
               </span>
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium ${statusBadge.cls}`}>
-                <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                <span>{loadingSheet ? '...' : statusBadge.text}</span>
-              </span>
+              {!isProcessLine && (
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium ${statusBadge.cls}`}>
+                  <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                  <span>{loadingSheet ? '...' : statusBadge.text}</span>
+                </span>
+              )}
             </div>
           </div>
 
           <div className="flex lg:hidden items-center gap-1.5 shrink-0">
-            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-              {['ASSEMBLY', 'PAINT'].map((lc) => (
-                <button
-                  key={lc}
-                  type="button"
-                  onClick={() => setLineCode(lc)}
-                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                    lineCode === lc
-                      ? 'bg-slate-900 text-white dark:bg-blue-600'
-                      : 'text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  {lc === 'ASSEMBLY' ? 'ASM' : 'PNT'}
-                </button>
-              ))}
-            </div>
             <select
-              value={lang}
-              onChange={(e) => handleLangChange(e.target.value)}
-              aria-label="Language"
-              className="h-7 px-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-[11px] font-semibold"
+              value={lineCode}
+              onChange={(e) => setLineCode(e.target.value)}
+              aria-label="Production Line"
+              className="h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-[11px] font-bold text-slate-900 dark:text-white"
             >
-              <option value="th">ไทย</option>
-              <option value="zh">中文</option>
-              <option value="en">EN</option>
+              {ALL_LINES.map((l) => (
+                <option key={l.code} value={l.code}>{l.label}</option>
+              ))}
             </select>
+            {!isProcessLine && (
+              <select
+                value={lang}
+                onChange={(e) => handleLangChange(e.target.value)}
+                aria-label="Language"
+                className="h-7 px-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-[11px] font-semibold"
+              >
+                <option value="th">ไทย</option>
+                <option value="zh">中文</option>
+                <option value="en">EN</option>
+              </select>
+            )}
           </div>
         </div>
 
         {/* Row 2 on Mobile / Right Controls on Desktop */}
         <div className="flex items-center justify-between lg:justify-end gap-2">
           <div className="hidden lg:flex items-center gap-2">
-            {/* Line Switcher */}
+            {/* 5-Line Switcher */}
             <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-              {['ASSEMBLY', 'PAINT'].map((lc) => (
+              {ALL_LINES.map((l) => (
                 <button
-                  key={lc}
+                  key={l.code}
                   type="button"
-                  onClick={() => setLineCode(lc)}
+                  onClick={() => setLineCode(l.code)}
                   className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                    lineCode === lc
+                    lineCode === l.code
                       ? 'bg-slate-900 text-white dark:bg-blue-600'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
                   }`}
                 >
-                  {lc === 'ASSEMBLY' ? 'Assembly' : 'Paint'}
+                  {l.label}
                 </button>
               ))}
             </div>
 
-            {/* Trilingual Switcher */}
-            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-              {[
-                { code: 'th', label: 'ไทย' },
-                { code: 'zh', label: '中文' },
-                { code: 'en', label: 'EN' },
-              ].map((item) => (
-                <button
-                  key={item.code}
-                  type="button"
-                  onClick={() => handleLangChange(item.code)}
-                  className={`px-2 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                    lang === item.code
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            {/* Trilingual Switcher (Assembly/Paint) */}
+            {!isProcessLine && (
+              <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+                {[
+                  { code: 'th', label: 'ไทย' },
+                  { code: 'zh', label: '中文' },
+                  { code: 'en', label: 'EN' },
+                ].map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    onClick={() => handleLangChange(item.code)}
+                    className={`px-2 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                      lang === item.code
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* View Tabs (Full-Width Segmented Bar on Mobile) */}
-          <div className="w-full lg:w-auto inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => setActiveTab('entry')}
-              className={`flex-1 lg:flex-initial justify-center px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
-                activeTab === 'entry'
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              <ClipboardCheck size={14} />
-              <span>{t.tabEntry}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('stats')}
-              className={`flex-1 lg:flex-initial justify-center px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
-                activeTab === 'stats'
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              <BarChart3 size={14} />
-              <span>{t.tabStats}</span>
-            </button>
-            {canManageMaster && (
+          {/* View Tabs (Full-Width Segmented Bar on Mobile for Assembly/Paint) */}
+          {!isProcessLine && (
+            <div className="w-full lg:w-auto inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
               <button
                 type="button"
-                onClick={() => setActiveTab('master')}
+                onClick={() => setActiveTab('entry')}
                 className={`flex-1 lg:flex-initial justify-center px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
-                  activeTab === 'master'
+                  activeTab === 'entry'
                     ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
-                <Settings2 size={14} />
-                <span className="hidden sm:inline">{t.tabMaster}</span>
+                <ClipboardCheck size={14} />
+                <span>{t.tabEntry}</span>
               </button>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('stats')}
+                className={`flex-1 lg:flex-initial justify-center px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
+                  activeTab === 'stats'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                <BarChart3 size={14} />
+                <span>{t.tabStats}</span>
+              </button>
+              {canManageMaster && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('master')}
+                  className={`flex-1 lg:flex-initial justify-center px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
+                    activeTab === 'master'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  <Settings2 size={14} />
+                  <span className="hidden sm:inline">{t.tabMaster}</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {activeTab === 'entry' && (
+      {isProcessLine ? (
+        <IqsProcessWorkspace processCode={lineCode} initialTemplateId={qrTemplateId} />
+      ) : (
+        <>
+          {activeTab === 'entry' && (
         <div className="space-y-3">
           {/* Compact Context Strip */}
           <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -1325,6 +1353,8 @@ export default function IqsInspectionPage() {
       />
 
       <IqsPrintView sheets={printSheets} defectCodes={defectCodes} lang={printLang || lang} />
+        </>
+      )}
     </div>
   );
 }
