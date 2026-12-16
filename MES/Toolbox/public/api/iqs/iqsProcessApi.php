@@ -275,6 +275,7 @@ function formatProcSheet(array $sheetRow, array $slotRows, string $shift): array
         'shift'           => (string)$sheetRow['shift'],
         'page_no'         => (int)$sheetRow['page_no'],
         'work_order_no'   => (string)($sheetRow['work_order_no'] ?? ''),
+        'po_no'           => (string)($sheetRow['po_no'] ?? ''),
         'qty_total'       => (int)$sheetRow['qty_total'],
         'qty_ok'          => (int)$sheetRow['qty_ok'],
         'qty_ng'          => (int)$sheetRow['qty_ng'],
@@ -642,6 +643,7 @@ try {
             }
 
             $workOrderNo = mb_substr(trim((string)($input['work_order_no'] ?? '')), 0, 100, 'UTF-8');
+            $poNo = mb_substr(trim((string)($input['po_no'] ?? '')), 0, 100, 'UTF-8');
             $qtyTotal = max(0, min(1000000, intval($input['qty_total'] ?? 0)));
             $qtyOk = max(0, min(1000000, intval($input['qty_ok'] ?? 0)));
             $qtyNg = max(0, min(1000000, intval($input['qty_ng'] ?? 0)));
@@ -688,14 +690,14 @@ try {
                 $sheetId = (int)$sheetId;
                 $stmtUpd = $pdo->prepare("
                     UPDATE dbo.IQS_PROC_SHEETS
-                    SET work_order_no = ?, qty_total = ?, qty_ok = ?, qty_ng = ?,
+                    SET work_order_no = ?, po_no = ?, qty_total = ?, qty_ok = ?, qty_ng = ?,
                         machine_id = ?, machine_name = ?, operator_name = ?, qc_name = ?,
                         qc_approved_by = ?, sup_approved_by = ?, checked_slots = ?, ok_slots = ?,
                         ng_slots = ?, overall_result = ?, updated_by = ?, updated_at = SYSDATETIME()
                     WHERE sheet_id = ?
                 ");
                 $stmtUpd->execute([
-                    $workOrderNo, $qtyTotal, $qtyOk, $qtyNg,
+                    $workOrderNo, $poNo, $qtyTotal, $qtyOk, $qtyNg,
                     $machineId, $machineName, $operatorName, $qcName,
                     $qcApprovedBy, $supApprovedBy, $checkedSlots, $okSlots,
                     $ngSlots, $overallResult, $userId, $sheetId,
@@ -704,14 +706,14 @@ try {
             } else {
                 $stmtIns = $pdo->prepare("
                     INSERT INTO dbo.IQS_PROC_SHEETS
-                        (template_id, process_code, prod_date, shift, page_no, work_order_no,
+                        (template_id, process_code, prod_date, shift, page_no, work_order_no, po_no,
                          qty_total, qty_ok, qty_ng, machine_id, machine_name, operator_name,
                          qc_name, qc_approved_by, sup_approved_by, checked_slots, ok_slots,
                          ng_slots, overall_result, created_by, updated_by)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
                 $stmtIns->execute([
-                    $templateId, $tpl['process_code'], $prodDate, $shift, $pageNo, $workOrderNo,
+                    $templateId, $tpl['process_code'], $prodDate, $shift, $pageNo, $workOrderNo, $poNo,
                     $qtyTotal, $qtyOk, $qtyNg, $machineId, $machineName, $operatorName,
                     $qcName, $qcApprovedBy, $supApprovedBy, $checkedSlots, $okSlots,
                     $ngSlots, $overallResult, $userId, $userId,
@@ -812,7 +814,7 @@ try {
             $sql = "
                 SELECT TOP 200 s.sheet_id, s.template_id, s.process_code,
                        CONVERT(varchar(10), s.prod_date, 23) AS prod_date,
-                       s.shift, s.page_no, s.work_order_no, s.machine_name,
+                       s.shift, s.page_no, s.work_order_no, s.po_no, s.machine_name,
                        s.operator_name, s.qc_name, s.checked_slots, s.ok_slots, s.ng_slots,
                        s.overall_result, t.model_no, t.part_code, t.part_name
                 FROM dbo.IQS_PROC_SHEETS s

@@ -37,6 +37,7 @@ function makeBlankSheetState(lineCode, date, shift, sheetNo, defaultInspector = 
     shift,
     sheet_no: sheetNo,
     model_no: '',
+    po_no: '',
     inspectors: defaultInspector,
     warn_pct: 3,
     other_notes: [],
@@ -294,6 +295,7 @@ export default function IqsInspectionPage() {
         shift: payload.shift,
         sheet_no: payload.sheet_no,
         model_no: payload.model_no,
+        po_no: payload.po_no || '',
         inspectors: payload.inspectors,
         warn_pct: payload.warn_pct,
         other_notes: payload.other_notes,
@@ -761,6 +763,11 @@ export default function IqsInspectionPage() {
                   <span className={`font-semibold ${sheet.model_no ? 'text-blue-700 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400'}`}>
                     {t.modelNo}: {sheet.model_no || t.selectModelHint}
                   </span>
+                  {sheet.po_no && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 font-mono text-[11px] text-slate-700 dark:text-slate-200">
+                      PO: {sheet.po_no}
+                    </span>
+                  )}
                   {sheet.inspectors && (
                     <span className="text-slate-500 dark:text-slate-400"> · {sheet.inspectors}</span>
                   )}
@@ -789,7 +796,7 @@ export default function IqsInspectionPage() {
             </div>
 
             {headerExpanded && (
-              <div className="px-3.5 pb-3.5 pt-2 border-t border-slate-100 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              <div className="px-3.5 pb-3.5 pt-2 border-t border-slate-100 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">
                 <div>
                   <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">{t.prodDate}</label>
                   <input
@@ -829,6 +836,20 @@ export default function IqsInspectionPage() {
                     value={sheet.model_no}
                     onChange={(v) => mutateSheet((prev) => ({ ...prev, model_no: v }))}
                     placeholder={t.modelPlaceholder}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">{t.poNo}</label>
+                  <input
+                    type="text"
+                    maxLength={100}
+                    value={sheet.po_no || ''}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      mutateSheet((prev) => ({ ...prev, po_no: v }));
+                    }}
+                    placeholder={t.poNoPlaceholder}
+                    className="w-full h-11 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-sm"
                   />
                 </div>
                 <div>

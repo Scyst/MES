@@ -303,6 +303,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
                   <div className="min-w-0 truncate">
                     <span className="font-semibold text-slate-800 dark:text-slate-100">{row.model_no || '–'}</span>
+                    {row.po_no && <span className="ml-1 font-mono text-blue-600 dark:text-blue-400">[{row.po_no}]</span>}
                     {row.inspectors && <span className="text-slate-400"> · {row.inspectors}</span>}
                   </div>
                   <div className="font-mono tabular-nums shrink-0">
@@ -345,6 +346,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
                 <th className="px-4 py-2.5">{t.sheetNo}</th>
                 <th className="px-4 py-2.5">{t.shift}</th>
                 <th className="px-4 py-2.5">{t.modelNo}</th>
+                <th className="px-4 py-2.5">{t.poNo}</th>
                 <th className="px-4 py-2.5">{t.inspectors}</th>
                 <th className="px-4 py-2.5 text-right">{t.totalInspected}</th>
                 <th className="px-4 py-2.5 text-right">{t.thDefTotal}</th>
@@ -365,6 +367,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
                     <td className="px-4 py-2.5 font-mono">#{row.sheet_no}</td>
                     <td className="px-4 py-2.5">{row.shift === 'NIGHT' ? t.shiftNightShort : t.shiftDayShort}</td>
                     <td className="px-4 py-2.5 font-medium">{row.model_no || '–'}</td>
+                    <td className="px-4 py-2.5 font-mono text-slate-600 dark:text-slate-300">{row.po_no || '–'}</td>
                     <td className="px-4 py-2.5 text-slate-600 dark:text-slate-300">{row.inspectors || '–'}</td>
                     <td className="px-4 py-2.5 text-right font-mono tabular-nums">{row.total_inspected}</td>
                     <td className="px-4 py-2.5 text-right font-mono tabular-nums">{row.total_defects}</td>
@@ -396,7 +399,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
               })}
               {(!stats.history || stats.history.length === 0) && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-slate-400">{t.noData}</td>
+                  <td colSpan={10} className="px-4 py-8 text-center text-slate-400">{t.noData}</td>
                 </tr>
               )}
             </tbody>

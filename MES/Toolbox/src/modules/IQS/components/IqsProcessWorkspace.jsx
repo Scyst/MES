@@ -113,6 +113,7 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
 
   const [headerExpanded, setHeaderExpanded] = useState(false);
   const [workOrderNo, setWorkOrderNo] = useState('');
+  const [poNo, setPoNo] = useState('');
   const [qtyTotal, setQtyTotal] = useState('');
   const [qtyOk, setQtyOk] = useState('');
   const [qtyNg, setQtyNg] = useState('');
@@ -204,6 +205,7 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
       const s = sheetRes.success ? sheetRes.data?.sheet : null;
       if (s) {
         setWorkOrderNo(s.work_order_no || '');
+        setPoNo(s.po_no || '');
         setQtyTotal(s.qty_total ?? '');
         setQtyOk(s.qty_ok ?? '');
         setQtyNg(s.qty_ng ?? '');
@@ -230,6 +232,7 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
         }));
       } else {
         setWorkOrderNo('');
+        setPoNo('');
         setQtyTotal('');
         setQtyOk('');
         setQtyNg('');
@@ -268,6 +271,7 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
         shift,
         page_no: pageNo,
         work_order_no: workOrderNo,
+        po_no: poNo,
         qty_total: qtyTotal === '' ? null : Number(qtyTotal),
         qty_ok: qtyOk === '' ? null : Number(qtyOk),
         qty_ng: qtyNg === '' ? null : Number(qtyNg),
@@ -301,7 +305,7 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
       setSyncStatus('error');
     }
   }, [
-    selectedTemplateId, prodDate, shift, pageNo, workOrderNo, qtyTotal, qtyOk, qtyNg,
+    selectedTemplateId, prodDate, shift, pageNo, workOrderNo, poNo, qtyTotal, qtyOk, qtyNg,
     machineId, machineName, operatorName, qcName, qcApprovedBy, supApprovedBy, slots
   ]);
 
@@ -455,6 +459,7 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
       await iqsProcessApi.resetSheet({ templateId: selectedTemplateId, date: prodDate, shift, pageNo });
       setSlots(createEmptySlots(shift));
       setWorkOrderNo('');
+      setPoNo('');
       setQtyTotal('');
       setQtyOk('');
       setQtyNg('');
@@ -472,7 +477,7 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
       ['INPROCESS QUALITY SHEET', processCode, templateDetail.doc_no || defaultDocNo],
       ['Model #', templateDetail.model_no, 'Part Name', templateDetail.part_name, 'Part No.', templateDetail.part_nos || templateDetail.part_code],
       ['Drawing No.', templateDetail.dwg_no || '-', 'Date', prodDate, 'Shift', shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน', 'Page', pageNo],
-      ['Work Order', workOrderNo || '-', 'Machine', machineName || '-', 'Operator', operatorName || '-', 'QC', qcName || '-'],
+      ['Work Order', workOrderNo || '-', 'PO No.', poNo || '-', 'Machine', machineName || '-', 'Operator', operatorName || '-', 'QC', qcName || '-'],
       [],
       ['หัวข้อ / Group', 'No.', 'Spec', 'Limit', 'Tool', ...slotLabels]
     ];
@@ -668,6 +673,11 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
                 <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
                   DWG {templateDetail.dwg_no || '-'}
                 </span>
+                {poNo && (
+                  <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                    PO {poNo}
+                  </span>
+                )}
                 <input
                   type="date"
                   value={prodDate}
@@ -755,6 +765,17 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
                     value={workOrderNo}
                     onChange={(e) => { setWorkOrderNo(e.target.value); scheduleSave(); }}
                     placeholder="เลขที่ใบสั่งผลิต"
+                    className="w-full h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">PO No.</label>
+                  <input
+                    type="text"
+                    maxLength={100}
+                    value={poNo}
+                    onChange={(e) => { setPoNo(e.target.value); scheduleSave(); }}
+                    placeholder="เลขที่ PO"
                     className="w-full h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono"
                   />
                 </div>
@@ -1276,6 +1297,7 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
                     <th className="p-2 text-left">วันที่</th>
                     <th className="p-2 text-left">กะ / หน้า</th>
                     <th className="p-2 text-left">Model / Part</th>
+                    <th className="p-2 text-left">PO No.</th>
                     <th className="p-2 text-left">เครื่องจักร</th>
                     <th className="p-2 text-left">ผู้ตรวจ</th>
                     <th className="p-2 text-right">ตรวจแล้ว</th>
@@ -1284,7 +1306,7 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
                 </thead>
                 <tbody>
                   {statsHistory.length === 0 ? (
-                    <tr><td colSpan={7} className="p-6 text-center text-slate-400">ไม่พบประวัติในช่วงที่เลือก</td></tr>
+                    <tr><td colSpan={8} className="p-6 text-center text-slate-400">ไม่พบประวัติในช่วงที่เลือก</td></tr>
                   ) : statsHistory.map((h) => (
                     <tr
                       key={h.sheet_id}
@@ -1300,6 +1322,7 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
                       <td className="p-2 font-mono">{String(h.prod_date).slice(0, 10)}</td>
                       <td className="p-2 font-mono">{h.shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน'} #{h.page_no}</td>
                       <td className="p-2"><span className="font-bold">{h.model_no}</span> · {h.part_name}</td>
+                      <td className="p-2 font-mono">{h.po_no || '-'}</td>
                       <td className="p-2">{h.machine_name || '-'}</td>
                       <td className="p-2">{h.qc_name || h.operator_name || '-'}</td>
                       <td className="p-2 text-right font-mono">{h.checked_slots || 0}/13</td>
@@ -1395,7 +1418,7 @@ export default function IqsProcessWorkspace({ processCode = 'SPOT', initialTempl
               </div>
             </div>
             <div style={{ textAlign: 'right', fontSize: 11 }}>
-              <div>Doc No: {templateDetail.doc_no || defaultDocNo}</div>
+              <div>Doc No: {templateDetail.doc_no || defaultDocNo}{poNo ? ` | PO: ${poNo}` : ''}</div>
               <div>Date: {prodDate} | {shift} | Page {pageNo}</div>
             </div>
           </div>

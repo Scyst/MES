@@ -195,6 +195,7 @@ function formatSheetRow(array $sheetRow, array $slotRows): array {
         'shift'           => (string)$sheetRow['shift'],
         'sheet_no'        => (int)$sheetRow['sheet_no'],
         'model_no'        => (string)($sheetRow['model_no'] ?? ''),
+        'po_no'           => (string)($sheetRow['po_no'] ?? ''),
         'inspectors'      => (string)($sheetRow['inspectors'] ?? ''),
         'warn_pct'        => (float)$sheetRow['warn_pct'],
         'other_notes'     => sanitizeOtherNotes(decodeJsonArray($sheetRow['other_notes_json'] ?? null)),
@@ -236,7 +237,7 @@ function fetchDefectCodes(PDO $pdo, string $lineCode, bool $includeInactive = fa
 function fetchSheetByKey(PDO $pdo, string $lineCode, string $prodDate, string $shift, int $sheetNo): ?array {
     $stmt = $pdo->prepare("
         SELECT TOP 1 sheet_id, line_code, doc_no, prod_date, shift, sheet_no,
-               model_no, inspectors, warn_pct, other_notes_json,
+               model_no, po_no, inspectors, warn_pct, other_notes_json,
                total_inspected, total_defects, defect_pct, updated_at
         FROM dbo.IQS_TALLY_SHEETS
         WHERE line_code = ? AND prod_date = ? AND shift = ? AND sheet_no = ?
@@ -286,7 +287,7 @@ function fetchSheetsWithSlots(PDO $pdo, string $lineCode, string $from, string $
 
     $sql = "
         SELECT TOP 500 sheet_id, line_code, doc_no, prod_date, shift, sheet_no,
-               model_no, inspectors, warn_pct, other_notes_json,
+               model_no, po_no, inspectors, warn_pct, other_notes_json,
                total_inspected, total_defects, defect_pct, updated_at
         FROM dbo.IQS_TALLY_SHEETS
         WHERE " . implode(' AND ', $where) . "
@@ -397,6 +398,7 @@ try {
             $docNo = trim((string)($input['doc_no'] ?? DEFAULT_DOC_NOS[$lineCode]));
             $docNo = substr($docNo !== '' ? $docNo : DEFAULT_DOC_NOS[$lineCode], 0, 50);
             $modelNo = mb_substr(trim((string)($input['model_no'] ?? '')), 0, 120, 'UTF-8');
+            $poNo = mb_substr(trim((string)($input['po_no'] ?? '')), 0, 100, 'UTF-8');
             $inspectors = mb_substr(trim((string)($input['inspectors'] ?? '')), 0, 250, 'UTF-8');
 
             $warnPctRaw = floatval($input['warn_pct'] ?? 3.0);
@@ -424,13 +426,13 @@ try {
                 $sheetId = (int)$existingId;
                 $stmtUpd = $pdo->prepare("
                     UPDATE dbo.IQS_TALLY_SHEETS
-                    SET doc_no = ?, model_no = ?, inspectors = ?, warn_pct = ?, other_notes_json = ?,
+                    SET doc_no = ?, model_no = ?, po_no = ?, inspectors = ?, warn_pct = ?, other_notes_json = ?,
                         total_inspected = ?, total_defects = ?, defect_pct = ?,
                         updated_by = ?, updated_at = SYSDATETIME()
                     WHERE sheet_id = ?
                 ");
                 $stmtUpd->execute([
-                    $docNo, $modelNo, $inspectors, $warnPct, $otherNotesJson,
+                    $docNo, $modelNo, $poNo, $inspectors, $warnPct, $otherNotesJson,
                     $sanitized['total_inspected'], $sanitized['total_defects'], $sanitized['defect_pct'],
                     $userId, $sheetId,
                 ]);
@@ -438,13 +440,13 @@ try {
             } else {
                 $stmtIns = $pdo->prepare("
                     INSERT INTO dbo.IQS_TALLY_SHEETS
-                        (line_code, doc_no, prod_date, shift, sheet_no, model_no, inspectors,
+                        (line_code, doc_no, prod_date, shift, sheet_no, model_no, po_no, inspectors,
                          warn_pct, other_notes_json, total_inspected, total_defects, defect_pct,
                          created_by, updated_by)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
                 $stmtIns->execute([
-                    $lineCode, $docNo, $prodDate, $shift, $sheetNo, $modelNo, $inspectors,
+                    $lineCode, $docNo, $prodDate, $shift, $sheetNo, $modelNo, $poNo, $inspectors,
                     $warnPct, $otherNotesJson, $sanitized['total_inspected'],
                     $sanitized['total_defects'], $sanitized['defect_pct'],
                     $userId, $userId,
@@ -628,6 +630,7 @@ try {
                     'shift'           => $s['shift'],
                     'sheet_no'        => $s['sheet_no'],
                     'model_no'        => $s['model_no'],
+                    'po_no'           => $s['po_no'],
                     'inspectors'      => $s['inspectors'],
                     'warn_pct'        => $s['warn_pct'],
                     'total_inspected' => $s['total_inspected'],

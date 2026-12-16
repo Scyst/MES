@@ -4,6 +4,17 @@ All schema changes to the production database must be documented here.
 
 ---
 
+## 2026-12-16 — Add `po_no` to IQS Tally & Process Sheets
+
+**Agent:** Antigravity  
+**Feature:** เพิ่มช่องเลขที่ใบสั่งซื้อ (`po_no`) ในหัวใบตรวจสอบ IQS ทั้งระบบนับ Defect (`ASSEMBLY`, `PAINT`) และระบบ Inprocess (`SPOT`, `BENDING`, `PRESS`) ตามคำขอลูกค้า
+
+### Modified Tables
+- `dbo.IQS_TALLY_SHEETS` — เพิ่มคอลัมน์ `po_no NVARCHAR(100) NULL`
+- `dbo.IQS_PROC_SHEETS` — เพิ่มคอลัมน์ `po_no NVARCHAR(100) NULL`
+
+---
+
 ## 2026-12-15 — IQS Process Inspection (SPOT / BENDING / PRESS) (`IQS_PROC_*`)
 
 **Agent:** Antigravity  

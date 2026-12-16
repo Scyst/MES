@@ -86,7 +86,7 @@ export default function IqsPrintView({ sheets = [], defectCodes = [], lang = 'th
             </div>
 
             {/* Metadata Grid */}
-            <div className="grid grid-cols-3 border border-t-0 border-black mb-2 text-xs">
+            <div className="grid grid-cols-4 border border-t-0 border-black mb-2 text-xs">
               <div className="px-2 py-1 border-r border-b border-slate-500">
                 <span className="block text-[9px] text-slate-600">{t.prodDate}</span>
                 <strong className="font-mono">{sheet.prod_date}</strong>
@@ -97,11 +97,15 @@ export default function IqsPrintView({ sheets = [], defectCodes = [], lang = 'th
                   {sheet.shift === 'NIGHT' ? t.shiftNightShort : t.shiftDayShort} · #{sheet.sheet_no}
                 </strong>
               </div>
-              <div className="px-2 py-1 border-b border-slate-500">
+              <div className="px-2 py-1 border-r border-b border-slate-500">
                 <span className="block text-[9px] text-slate-600">{t.modelNo}</span>
                 <strong className="font-mono">{sheet.model_no || '–'}</strong>
               </div>
-              <div className="px-2 py-1 border-r border-slate-500 col-span-2">
+              <div className="px-2 py-1 border-b border-slate-500">
+                <span className="block text-[9px] text-slate-600">{t.poNo}</span>
+                <strong className="font-mono">{sheet.po_no || '–'}</strong>
+              </div>
+              <div className="px-2 py-1 border-r border-slate-500 col-span-3">
                 <span className="block text-[9px] text-slate-600">{t.inspectors}</span>
                 <strong>{sheet.inspectors || '–'}</strong>
               </div>
