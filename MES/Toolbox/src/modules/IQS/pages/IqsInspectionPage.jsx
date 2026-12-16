@@ -216,6 +216,7 @@ export default function IqsInspectionPage() {
   const [printLang, setPrintLang] = useState(null);
   const [previewSheet, setPreviewSheet] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [processStatus, setProcessStatus] = useState({ docNo: '', saveStatus: 'saved', loading: false });
 
   const saveTimerRef = useRef(null);
   const resetArmTimerRef = useRef(null);
@@ -226,6 +227,10 @@ export default function IqsInspectionPage() {
   const lineMeta = LINE_META[lineCode] || LINE_META.ASSEMBLY;
   const isProcessLine = PROCESS_CODES.includes(lineCode);
   const currentLineDef = ALL_LINES.find((l) => l.code === lineCode) || ALL_LINES[0];
+  const isPrivilegedRole = ['admin', 'creator', 'supervisor', 'qa', 'qc'].includes(
+    String(user?.role || '').toLowerCase()
+  );
+  const showMasterTab = canManageMaster || isPrivilegedRole;
 
   const handleLangChange = (nextLang) => {
     setLang(nextLang);
@@ -527,12 +532,18 @@ export default function IqsInspectionPage() {
   const nowInfo = getCurrentShiftInfo();
   const liveSlotIdx = prodDate === nowInfo.date && shift === nowInfo.shift ? nowInfo.slotIndex : -1;
 
-  const statusBadge = {
+  const statusStyles = {
     saved: { text: t.statusSaved, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' },
     saving: { text: t.statusSaving, cls: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800' },
     dirty: { text: t.statusDirty, cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800' },
     error: { text: t.statusError, cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800' },
-  }[saveStatus];
+  };
+  const effectiveSaveStatus = isProcessLine ? (processStatus.saveStatus || 'saved') : saveStatus;
+  const effectiveLoading = isProcessLine ? Boolean(processStatus.loading) : loadingSheet;
+  const statusBadge = statusStyles[effectiveSaveStatus] || statusStyles.saved;
+  const headerDocNo = isProcessLine
+    ? (processStatus.docNo || currentLineDef.docNo)
+    : (sheet.doc_no || lineMeta.docNo);
 
   const resolveDefectLabel = (code) =>
     codeLookup[code] ? getDefectName(codeLookup[code], lang) : otherLookup[code] || code;
@@ -601,112 +612,38 @@ export default function IqsInspectionPage() {
 
   return (
     <div className="w-full max-w-[1440px] mx-auto space-y-3 pb-24 lg:pb-8">
-      {/* Slim Top Workspace Header */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-        {/* Row 1: Title + Status (and Line/Lang on Mobile right) */}
-        <div className="flex items-center justify-between gap-2">
+      {/* Unified 2-Row Fixed-Anchor Shell Header */}
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+        {/* Row 1: Fixed Title + DocNo + Status | View Tabs + Language */}
+        <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="hidden sm:flex w-9 h-9 rounded-xl bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300 items-center justify-center shrink-0">
-              <CheckCircle2 size={20} />
+            <div className="w-8 h-8 rounded-lg bg-slate-900 text-white dark:bg-blue-600 flex items-center justify-center shrink-0">
+              <CheckCircle2 size={18} />
             </div>
             <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-              <h1 className="text-sm md:text-base font-bold text-slate-900 dark:text-white truncate">
-                {isProcessLine ? `Inprocess Quality Sheet — ${currentLineDef.label}` : t.pageTitle}
+              <h1 className="text-sm md:text-base font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                IQS Inspection
               </h1>
-              <span className="hidden md:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                {isProcessLine ? currentLineDef.docNo : (sheet.doc_no || lineMeta.docNo)}
+              <span className="hidden sm:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                {headerDocNo}
               </span>
-              {!isProcessLine && (
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium ${statusBadge.cls}`}>
-                  <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                  <span>{loadingSheet ? '...' : statusBadge.text}</span>
-                </span>
-              )}
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap ${statusBadge.cls}`}>
+                <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                <span>{effectiveLoading ? '...' : statusBadge.text}</span>
+              </span>
             </div>
           </div>
 
-          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
-            <select
-              value={lineCode}
-              onChange={(e) => setLineCode(e.target.value)}
-              aria-label="Production Line"
-              className="h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-[11px] font-bold text-slate-900 dark:text-white"
-            >
-              {ALL_LINES.map((l) => (
-                <option key={l.code} value={l.code}>{l.label}</option>
-              ))}
-            </select>
-            {!isProcessLine && (
-              <select
-                value={lang}
-                onChange={(e) => handleLangChange(e.target.value)}
-                aria-label="Language"
-                className="h-7 px-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-[11px] font-semibold"
-              >
-                <option value="th">ไทย</option>
-                <option value="zh">中文</option>
-                <option value="en">EN</option>
-              </select>
-            )}
-          </div>
-        </div>
-
-        {/* Row 2 on Mobile / Right Controls on Desktop */}
-        <div className="flex items-center justify-between lg:justify-end gap-2">
-          <div className="hidden lg:flex items-center gap-2">
-            {/* 5-Line Switcher */}
-            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-              {ALL_LINES.map((l) => (
-                <button
-                  key={l.code}
-                  type="button"
-                  onClick={() => setLineCode(l.code)}
-                  className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                    lineCode === l.code
-                      ? 'bg-slate-900 text-white dark:bg-blue-600'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                  }`}
-                >
-                  {l.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Trilingual Switcher (Assembly/Paint) */}
-            {!isProcessLine && (
-              <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-                {[
-                  { code: 'th', label: 'ไทย' },
-                  { code: 'zh', label: '中文' },
-                  { code: 'en', label: 'EN' },
-                ].map((item) => (
-                  <button
-                    key={item.code}
-                    type="button"
-                    onClick={() => handleLangChange(item.code)}
-                    className={`px-2 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                      lang === item.code
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* View Tabs (Full-Width Segmented Bar on Mobile for Assembly/Paint) */}
-          {!isProcessLine && (
-            <div className="w-full lg:w-auto inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full lg:w-auto">
+            {/* Unified View Tabs */}
+            <div className="flex-1 lg:flex-initial inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
               <button
                 type="button"
                 onClick={() => setActiveTab('entry')}
-                className={`flex-1 lg:flex-initial justify-center px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
+                className={`flex-1 lg:flex-initial justify-center h-8 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-colors ${
                   activeTab === 'entry'
                     ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <ClipboardCheck size={14} />
@@ -715,36 +652,82 @@ export default function IqsInspectionPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('stats')}
-                className={`flex-1 lg:flex-initial justify-center px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
+                className={`flex-1 lg:flex-initial justify-center h-8 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-colors ${
                   activeTab === 'stats'
                     ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <BarChart3 size={14} />
                 <span>{t.tabStats}</span>
               </button>
-              {canManageMaster && (
+              {showMasterTab && (
                 <button
                   type="button"
                   onClick={() => setActiveTab('master')}
-                  className={`flex-1 lg:flex-initial justify-center px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
+                  className={`flex-1 lg:flex-initial justify-center h-8 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 whitespace-nowrap transition-colors ${
                     activeTab === 'master'
                       ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                      : 'text-slate-600 dark:text-slate-400'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <Settings2 size={14} />
-                  <span className="hidden sm:inline">{t.tabMaster}</span>
+                  <span className="hidden sm:inline">{isProcessLine ? 'ตั้งค่าแม่แบบ' : t.tabMaster}</span>
                 </button>
               )}
             </div>
-          )}
+
+            {/* Trilingual Switcher (Always pinned right) */}
+            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0">
+              {[
+                { code: 'th', label: 'ไทย' },
+                { code: 'zh', label: '中文' },
+                { code: 'en', label: 'EN' },
+              ].map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  onClick={() => handleLangChange(item.code)}
+                  className={`h-8 px-2 rounded-md text-xs font-semibold transition-colors ${
+                    lang === item.code
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Row 2: 5-Line Tab Strip Pinned Left */}
+        <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex items-center gap-1 overflow-x-auto">
+          {ALL_LINES.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => setLineCode(l.code)}
+              className={`h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                lineCode === l.code
+                  ? 'bg-slate-900 text-white dark:bg-blue-600 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+              }`}
+            >
+              {l.label}
+            </button>
+          ))}
         </div>
       </div>
 
       {isProcessLine ? (
-        <IqsProcessWorkspace processCode={lineCode} initialTemplateId={qrTemplateId} />
+        <IqsProcessWorkspace
+          processCode={lineCode}
+          initialTemplateId={qrTemplateId}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          onStatusChange={setProcessStatus}
+        />
       ) : (
         <>
           {activeTab === 'entry' && (
@@ -904,7 +887,7 @@ export default function IqsInspectionPage() {
                   >
                     <ChevronLeft size={18} />
                   </button>
-                  <div className="flex-1 sm:flex-none h-11 px-4 rounded-lg bg-red-600 text-white flex items-center justify-center gap-2 whitespace-nowrap">
+                  <div className="flex-1 sm:flex-none h-11 px-4 rounded-lg bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center gap-2 whitespace-nowrap">
                     {activeSlot === liveSlotIdx && <span className="w-2 h-2 rounded-full bg-white animate-pulse" />}
                     <span className="font-mono font-bold text-sm">{slotLabels[activeSlot]}</span>
                     <span className="text-xs opacity-85 font-mono">({activeSlot + 1}/11)</span>
