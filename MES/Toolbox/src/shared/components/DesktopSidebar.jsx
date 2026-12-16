@@ -6,7 +6,7 @@ import {
   Printer, ScanLine, Wrench, Store, Box, Warehouse, Inbox,
   Camera, Settings, Users, User, Zap, Heart, Search, FlaskConical,
   Grid, Factory, ShieldCheck, Briefcase, X, GraduationCap, Network, MapPin, FileText, BarChart3, Video,
-  CheckCircle2, Award, CalendarDays, Layers, DollarSign, BookOpen
+  CheckCircle2, Award, CalendarDays, Layers, DollarSign, BookOpen, Cpu
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { hasCentralWarehouseAccess, hasWarehouseViewAccess } from '../utils/storeAccess';
@@ -97,6 +97,7 @@ export const MENU_DATA = [
       { name: 'User Manager', icon: Users, to: '/admin/users' },
       { name: 'System Blueprint (ผังระบบ)', icon: Network, to: '/blueprint' },
       { name: 'AI Knowledge Center (เทรน AI)', icon: BookOpen, to: '/ai-knowledge-center' },
+      { name: 'Local LLM Monitor', icon: Cpu, href: 'http://10.1.8.207:3100', external: true, newTab: true },
     ]
   }
 ];
@@ -206,6 +207,7 @@ export const ISA95_MENU_DATA = [
       { name: 'User Manager', icon: Users, to: '/admin/users' },
       { name: 'System Blueprint (ผังระบบ)', icon: Network, to: '/blueprint' },
       { name: 'AI Knowledge Center (เทรน AI)', icon: BookOpen, to: '/ai-knowledge-center' },
+      { name: 'Local LLM Monitor', icon: Cpu, href: 'http://10.1.8.207:3100', external: true, newTab: true },
     ]
   }
 ];
@@ -275,6 +277,7 @@ export default function DesktopSidebar({ isMobileOpen = false, onCloseMobile }) 
   };
 
   const isRouteActive = (targetTo) => {
+    if (!targetTo) return false;
     if (targetTo.includes('?')) {
       return `${location.pathname}${location.search}` === targetTo;
     }
@@ -417,6 +420,37 @@ export default function DesktopSidebar({ isMobileOpen = false, onCloseMobile }) 
             <div className="mt-1 space-y-0.5 px-2">
               {filteredItems.map((item, iIdx) => {
                 const Icon = item.icon;
+                if (item.external) {
+                  return (
+                    <a
+                      key={iIdx}
+                      href={item.href}
+                      target={item.newTab ? '_blank' : undefined}
+                      rel={item.newTab ? 'noopener noreferrer' : undefined}
+                      onClick={() => {
+                        if (isMobileDrawer && onCloseMobile) onCloseMobile();
+                      }}
+                      className="flex items-center px-3 py-2 text-[13px] rounded-lg transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+                    >
+                      <div className="min-w-[20px] flex items-center justify-center shrink-0">
+                        <Icon
+                          size={18}
+                          className="text-slate-400 dark:text-slate-500 transition-colors"
+                        />
+                      </div>
+                      <span
+                        className={`ml-3 truncate whitespace-nowrap ${
+                          isMobileDrawer
+                            ? 'opacity-100'
+                            : 'opacity-0 group-hover:opacity-100 transition-opacity duration-200'
+                        }`}
+                      >
+                        {item.name}
+                      </span>
+                    </a>
+                  );
+                }
+
                 const isActive = isRouteActive(item.to);
 
                 return (

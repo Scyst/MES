@@ -6,7 +6,7 @@ import {
   ShieldAlert, Wrench, HeartPulse, ChevronRight,
   Settings, Users, DollarSign, FileText, Zap, Sun, Calendar, Rocket,
   Video, Cuboid, Star, FlaskConical, GraduationCap, Search, X, Filter, Network,
-  CheckCircle2, Award, CalendarDays, Layers, BookOpen
+  CheckCircle2, Award, CalendarDays, Layers, BookOpen, Cpu
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { dailyLogApi } from '../../../shared/services/dailyLogApi';
@@ -194,7 +194,7 @@ const ISA95_DOMAINS = [
     textColor: 'text-purple-600 dark:text-purple-400',
     activeTabClass: 'bg-purple-600 text-white',
     iconColorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300',
-    routes: ['/system-settings', '/system-settings?tab=holidays', '/admin/users', '/blueprint', '/ai-knowledge-center'],
+    routes: ['/system-settings', '/system-settings?tab=holidays', '/admin/users', '/blueprint', '/ai-knowledge-center', 'http://10.1.8.207:3100'],
   },
 ];
 
@@ -431,6 +431,7 @@ export default function HomeDashboard() {
     { title: 'User Manager', desc: 'จัดการผู้ใช้งานและสิทธิ์ (PBAC Matrix)', icon: Users, colorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', to: '/admin/users', roles: ['admin', 'creator'] },
     { title: 'System Blueprint', desc: 'พิมพ์เขียวสถาปัตยกรรมและผังระบบโรงงาน', icon: Network, colorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', to: '/blueprint', roles: ['admin', 'creator', 'manager', 'supervisor', 'executive'] },
     { title: 'AI Knowledge Center', desc: 'ส่งเอกสารเทรน AI & คิวอนุมัติ RAG (HITL)', icon: BookOpen, colorClass: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', to: '/ai-knowledge-center', roles: ['admin', 'creator', 'manager', 'supervisor'] },
+    { title: 'Local LLM Monitor', desc: 'ติดตาม GPU, VRAM, Ollama และทราฟฟิก AI', icon: Cpu, colorClass: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300', to: 'http://10.1.8.207:3100', openInNewTab: true, roles: ['admin', 'creator', 'manager', 'engineer', 'supervisor'] },
   ], []);
 
   const sandboxServices = useMemo(() => [
