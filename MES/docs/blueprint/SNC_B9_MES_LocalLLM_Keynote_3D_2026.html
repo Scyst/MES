@@ -918,6 +918,50 @@ html:lang(en) .src::before{content:"Source"}
   .m3 .bb[data-s]{opacity:1!important;visibility:visible!important;transform:var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)) translate(-50%,-100%)!important}
   .bp-rag-lane[data-s]{opacity:1!important;transform:none!important}
 }
+
+/* ===== balance pass: centre content in the zone between title and footer rule ===== */
+.s{display:flex;flex-direction:column;padding-bottom:112px}
+.s>.hd{flex:none}
+.bp-body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:0;min-height:0}
+.bp-body>*{margin-top:0!important}
+.bp-body>*+*{margin-top:30px!important}
+.bp-cov{flex:1;height:auto;padding-top:6px}
+.bp-cov>div:first-child{margin:auto 0}
+.bp-cov-pills{margin-top:36px}
+/* 2 flow + loops */
+.bp-flow{gap:16px}
+.bp-fc{padding:24px 16px;gap:10px}
+.bp-fc b{font-size:22px}.bp-fc span{font-size:16.5px}.bp-fc code{font-size:13.5px;padding:5px 8px}
+.bp-fc .bp-n{font-size:16px}
+.bp-loops-hd{margin:44px 0 16px;font-size:19px}
+.bp-loops{gap:16px}.bp-lp{padding:20px 20px}.bp-lp b{font-size:19.5px}.bp-lp span{font-size:15.5px}
+/* 3 stage + cards same height */
+.bp-3dwrap{align-items:stretch;margin-top:0}
+.bp-3dcards{justify-content:space-between;gap:18px}
+.bp-3dc{flex:1;display:flex;flex-direction:column;justify-content:center;padding:20px 26px}
+.bp-3dc b{font-size:23px}.bp-3dc span{font-size:18px}
+/* 4 workflow */
+.bp-wf-sec{margin-top:0}
+.bp-wf-lbl{font-size:19px;margin-bottom:12px}
+.bp-box{padding:22px 14px}.bp-box b{font-size:20px}.bp-box span{font-size:15.5px}
+.bp-pill{padding:10px 10px;font-size:16px}.bp-pills{gap:9px}
+.bp-wf-note{font-size:15.5px;padding:9px 14px}
+.bp-wf-banner{padding:22px 28px}.bp-wf-banner b{font-size:21px}.bp-wf-banner span{font-size:16.5px}
+/* 5 input / output */
+.bp-io{margin-top:0;gap:12px}
+.bp-col{padding:26px;gap:16px}.bp-col h3{font-size:22px;padding-bottom:12px}.bp-col-center h3{font-size:27px}
+.bp-it b{font-size:20px}.bp-it span{font-size:16.5px}
+/* 7 hero numbers */
+.hkw{margin-top:0}
+/* 8 four rules */
+.bp-2x2{gap:22px;align-items:stretch}
+.bp-sc{padding:30px 32px;display:flex;flex-direction:column;justify-content:center}
+.bp-sc b{font-size:25px}.bp-sc span{font-size:19px;line-height:1.5}
+.mech{margin-top:0}
+/* 9 roadmap */
+.bp-rm{gap:30px;align-items:stretch}
+.bp-rmc{padding:30px 32px;display:flex;flex-direction:column;justify-content:space-between}
+.bp-rmi{padding:18px 20px}.bp-rmi b{font-size:21px}.bp-rmi span{font-size:16.5px}
 </style></head><body><svg width="0" height="0" style="position:absolute"><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" />
   <path d="m12 5 7 7-7 7" /></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" />
   <circle cx="12" cy="12" r="2" />
@@ -997,7 +1041,7 @@ html:lang(en) .src::before{content:"Source"}
   </div>
 </div>
 <div class="ftl"></div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>1 / 10</b></div><aside class="notes">หน้าปกทางการโทนสว่าง อธิบายหัวข้อและขอบเขต 4 เรื่องที่จะนำเสนอ</aside></section>
-<section class="s " style="--pc:#F5A524"><div class="hd"><h2>ข้อมูลไหลต่อเนื่อง <em>ตั้งแต่รับของเข้าถึงปิดงบรายวัน</em></h2></div>
+<section class="s " style="--pc:#F5A524"><div class="hd"><h2>ข้อมูลไหลต่อเนื่อง <em>ตั้งแต่รับของเข้าถึงปิดงบรายวัน</em></h2></div><div class="bp-body">
 <div class="bp-flow">
   <div class="bp-fc" data-s="1"><div class="bp-n"><i>1</i><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-clipboard-check"/></svg></span>รับ PO</div><b>รับคำสั่งซื้อลูกค้า</b><span>ดูความต้องการวัตถุดิบเทียบสต็อก</span><code>#/sales</code></div>
   <div class="bp-fc" data-s="2"><div class="bp-n"><i>2</i><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-qr-code"/></svg></span>รับเข้า</div><b>สโตร์และติดป้าย QR</b><span>ตรวจนับรับเข้าและพิมพ์ป้ายแท็ก</span><code>#/store</code></div>
@@ -1013,8 +1057,8 @@ html:lang(en) .src::before{content:"Source"}
   <div class="bp-lp"><small>ENERGY IOT (MQTT)</small><b>ค่าไฟ MDB และแก๊ส LPG</b><span>ส่งข้อมูลรายชั่วโมงเข้า #/utility คำนวณต้นทุนเข้า #/daily-pl</span></div>
   <div class="bp-lp"><small>GOVERNANCE &amp; HR</small><b>ส่งกะ พื้นที่ คู่มือ และรถรับส่ง</b><span>#/daily-log · #/area-access · วิดีโอ CCTV (B9) · #/documents · #/transport</span></div>
 </div>
-<div class="ftl"></div><div class="src">โครงสร้างการทำงานจริงใน TOOLBOX OS (17 ธ.ค. 2569)</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>2 / 10</b></div><aside class="notes">คลิก 1–6 เพื่อไล่สายงานหลัก พร้อมชี้ให้เห็น 4 วงจรคู่ขนานด้านล่าง</aside></section>
-<section class="s " style="--pc:#3B9EFF"><div class="hd"><h2>แยกหน้าที่ชัดระหว่าง <em>Server ส่วนกลาง เครื่อง B9 และ SAP</em></h2></div>
+</div><div class="ftl"></div><div class="src">โครงสร้างการทำงานจริงใน TOOLBOX OS (17 ธ.ค. 2569)</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>2 / 10</b></div><aside class="notes">คลิก 1–6 เพื่อไล่สายงานหลัก พร้อมชี้ให้เห็น 4 วงจรคู่ขนานด้านล่าง</aside></section>
+<section class="s " style="--pc:#3B9EFF"><div class="hd"><h2>แยกหน้าที่ชัดระหว่าง <em>Server ส่วนกลาง เครื่อง B9 และ SAP</em></h2></div><div class="bp-body">
 <div class="bp-3dwrap">
   <div class="bp-3dstage">
     <div class="m3 " data-rx="58" data-rz="-22" data-sw="6" style="height:480px;--k:0.68;--cy:52%;"><div class="world"><i class="plane floor" style="width:820px;height:620px;transform:translate3d(-410.0px,-310.0px,0px)"></i><i class="plane wire3" style="--c:#3B9EFF;width:235px;height:8px;margin-top:-4.0px;transform:translate3d(45px,-72px,2px) rotateZ(-1deg)"></i><i class="plane wire3" style="--c:#F5A524;width:355px;height:8px;margin-top:-4.0px;transform:translate3d(45px,-70px,2px) rotateZ(134deg)"></i><div class="box " style="--c:#1D4ED8;width:170px;height:160px;transform:translate3d(-40px,-150px,0px)" ><i class="t" style="left:0;top:0;width:170px;height:160px;transform:translateZ(170px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-database"/></svg></span></i><i class="fy" style="left:0;top:-170px;width:170px;height:170px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:-10px;width:170px;height:170px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-170px;top:0;width:170px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:0px;top:0;width:170px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box glow" style="--c:#F5A524;width:155px;height:150px;transform:translate3d(-280px,110px,0px)" ><i class="t" style="left:0;top:0;width:155px;height:150px;transform:translateZ(115px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-brain-circuit"/></svg></span></i><i class="fy" style="left:0;top:-115px;width:155px;height:115px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:35px;width:155px;height:115px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-115px;top:0;width:115px;height:150px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:40px;top:0;width:115px;height:150px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box " style="--c:#2C3E55;width:155px;height:150px;transform:translate3d(200px,-150px,0px)" ><i class="t" style="left:0;top:0;width:155px;height:150px;transform:translateZ(125px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-sheet"/></svg></span></i><i class="fy" style="left:0;top:-125px;width:155px;height:125px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:25px;width:155px;height:125px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-125px;top:0;width:125px;height:150px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:30px;top:0;width:125px;height:150px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="bb" data-s="1" style="--p:translate3d(45px,-70px,200px)"><div class="tag3 bp-tag3"><div><b>Server ส่วนกลาง</b><small>Web + SQL Server (IT ดูแล)</small></div></div></div><div class="bb" data-s="2" style="--p:translate3d(-202px,185px,145px)"><div class="tag3 bp-tag3"><div><b>เครื่อง PoC ที่ B9</b><small>เชื่อม Server กลาง (LocalLLM + วิดีโอ)</small></div></div></div><div class="bb" data-s="3" style="--p:translate3d(278px,-75px,160px)"><div class="tag3 bp-tag3"><div><b>SAP ERP</b><small>ส่งข้อมูลเข้า Server กลางทางเดียว</small></div></div></div></div></div>
@@ -1026,8 +1070,8 @@ html:lang(en) .src::before{content:"Source"}
     <div class="bp-3dc" style="--c:#475569" data-s="3"><b>3. SAP ERP — ส่งเข้า Server ส่วนกลางทางเดียว</b><span>ระบบอ่านสต็อกและต้นทุนบางส่วนมาอ้างอิง ไม่เขียนกลับ (ผู้ใช้อัปเดต SAP เอง)</span></div>
   </div>
 </div>
-<div class="ftl"></div><div class="src">สถาปัตยกรรมระบบ B9 (17 ธ.ค. 2569)</div><div class="concept">ภาพแนวคิด</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>3 / 10</b></div><aside class="notes">คลิก 1 Server ส่วนกลางเป็นศูนย์กลาง · คลิก 2 เครื่อง PoC B9 ต่อเข้า Server กลาง · คลิก 3 SAP ส่งเข้า Server กลางทางเดียว</aside></section>
-<section class="s " style="--pc:#F5A524"><div class="hd"><h2>ดูตัวเลขบนจอและ <em>ถาม Local AI ได้ตลอดเวลา</em></h2></div>
+</div><div class="ftl"></div><div class="src">สถาปัตยกรรมระบบ B9 (17 ธ.ค. 2569)</div><div class="concept">ภาพแนวคิด</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>3 / 10</b></div><aside class="notes">คลิก 1 Server ส่วนกลางเป็นศูนย์กลาง · คลิก 2 เครื่อง PoC B9 ต่อเข้า Server กลาง · คลิก 3 SAP ส่งเข้า Server กลางทางเดียว</aside></section>
+<section class="s " style="--pc:#F5A524"><div class="hd"><h2>ดูตัวเลขบนจอและ <em>ถาม Local AI ได้ตลอดเวลา</em></h2></div><div class="bp-body">
 <div class="bp-wf-sec" data-s="1">
   <div class="bp-wf-lbl"><i>1</i> ข้อมูลอัปเดตเข้า Server ส่วนกลางตลอดเวลา</div>
   <div class="bp-wf-top">
@@ -1070,8 +1114,8 @@ html:lang(en) .src::before{content:"Source"}
     <span>ทุกคำตอบบอกที่มาได้ (เครื่องไหน วันไหน กะไหน) · ผลหลังแก้ไขส่งวนกลับเข้า Server ส่วนกลางไว้เทียบรอบถัดไป · ข้อมูลประมวลผลในบริษัท</span>
   </div>
 </div>
-<div class="ftl"></div><div class="src">Workflow การใช้งานจริงหน้างานและผู้บริหาร</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>4 / 10</b></div><aside class="notes">คลิก 1 ข้อมูลเข้า Server กลาง + SAP อ่านอย่างเดียว · คลิก 2 ถาม Local AI และแตก 3 คำตอบ · คลิก 3 สรุปข้อจำกัด AI</aside></section>
-<section class="s " style="--pc:#F5A524"><div class="hd"><h2>AI อ่านข้อมูล <em>3 แหล่ง</em> และตอบช่วยงาน <em>4 ด้าน</em></h2></div>
+</div><div class="ftl"></div><div class="src">Workflow การใช้งานจริงหน้างานและผู้บริหาร</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>4 / 10</b></div><aside class="notes">คลิก 1 ข้อมูลเข้า Server กลาง + SAP อ่านอย่างเดียว · คลิก 2 ถาม Local AI และแตก 3 คำตอบ · คลิก 3 สรุปข้อจำกัด AI</aside></section>
+<section class="s " style="--pc:#F5A524"><div class="hd"><h2>AI อ่านข้อมูล <em>3 แหล่ง</em> และตอบช่วยงาน <em>4 ด้าน</em></h2></div><div class="bp-body">
 <div class="bp-io">
   <div class="bp-col">
     <h3>1. ข้อมูลนำเข้า (Input)</h3>
@@ -1094,8 +1138,8 @@ html:lang(en) .src::before{content:"Source"}
     <div class="bp-it"><b>แนะนำจัดสมดุลกำลังคน <em class="bp-tag">กำลังพัฒนา</em></b><span>เกลี่ยคน 6 สายผลิต โดยรอหัวหน้ากดอนุมัติ</span></div>
   </div>
 </div>
-<div class="ftl"></div><div class="src">Toolbox/public/api/ai/morningBriefTools.php · knowledgeCenterApi.php</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>5 / 10</b></div><aside class="notes">ย้ำว่า AI Line Balancing อยู่ระหว่างการพัฒนา และเครื่อง B9 ใช้โมเดลเล็ก 4B ชั่วคราว</aside></section>
-<section class="s " style="--pc:#17C3A5"><div class="hd"><h2>วิธีสอน AI ตอนนี้คือ <em>นำเอกสารเข้าคลัง RAG</em> ผ่าน 3 ด่านตรวจ</h2></div>
+</div><div class="ftl"></div><div class="src">Toolbox/public/api/ai/morningBriefTools.php · knowledgeCenterApi.php</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>5 / 10</b></div><aside class="notes">ย้ำว่า AI Line Balancing อยู่ระหว่างการพัฒนา และเครื่อง B9 ใช้โมเดลเล็ก 4B ชั่วคราว</aside></section>
+<section class="s " style="--pc:#17C3A5"><div class="hd"><h2>วิธีสอน AI ตอนนี้คือ <em>นำเอกสารเข้าคลัง RAG</em> ผ่าน 3 ด่านตรวจ</h2></div><div class="bp-body">
 <div class="bp-rag">
   <div class="bp-rag-track">
     <div class="bp-rag-gate" style="left:28%"><b>ด่าน 1 · อัปโหลด</b></div>
@@ -1146,15 +1190,15 @@ html:lang(en) .src::before{content:"Source"}
     </div>
   </div>
 </div>
-<div class="ftl"></div><div class="src">Toolbox/public/api/ai/knowledgeCenterApi.php (168 เอกสาร · 2,252 ย่อหน้า)</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>6 / 10</b></div><aside class="notes">คลิก 1–4 เพื่อดูเอกสารแต่ละแบบผ่าน 3 ด่านตรวจ · ย้ำว่าตอนนี้สอน AI ด้วย RAG เท่านั้น ยังไม่ได้ Fine-Tune โมเดล</aside></section>
-<section class="s " style="--pc:#17C3A5"><div class="hd"><h2>เครื่อง PoC ที่ B9 <em>จำกัดความฉลาด</em> ระหว่างรอ Server ส่วนกลาง IT</h2></div>
+</div><div class="ftl"></div><div class="src">Toolbox/public/api/ai/knowledgeCenterApi.php (168 เอกสาร · 2,252 ย่อหน้า)</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>6 / 10</b></div><aside class="notes">คลิก 1–4 เพื่อดูเอกสารแต่ละแบบผ่าน 3 ด่านตรวจ · ย้ำว่าตอนนี้สอน AI ด้วย RAG เท่านั้น ยังไม่ได้ Fine-Tune โมเดล</aside></section>
+<section class="s " style="--pc:#17C3A5"><div class="hd"><h2>เครื่อง PoC ที่ B9 <em>จำกัดความฉลาด</em> ระหว่างรอ Server ส่วนกลาง IT</h2></div><div class="bp-body">
 <div class="hkw">
   <div class="hkb"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-hourglass"/></svg></span><small>ปัจจุบัน · เครื่อง PoC ที่ B9</small><b>8 GB VRAM</b><span>รันได้เฉพาะโมเดลเล็ก (4B) ทำให้วิเคราะห์คำถามซับซ้อนหลายขั้นตอนได้จำกัด</span></div>
   <div class="hka"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-arrow-right"/></svg></span></div>
   <div class="hkc"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-database"/></svg></span><small>เป้าหมาย · Server ส่วนกลาง IT</small><b>98<i>GB VRAM</i></b><span>ย้ายขึ้นโมเดลใหญ่ (32B–72B) + pgvector ได้ทันทีโดยไม่ต้องแก้โครงสร้างระบบ</span></div>
 </div>
-<div class="ftl"></div><div class="src">AI_COPILOT_NEXT_PHASE_ROADMAP.md (12 ธ.ค. 2569)</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>7 / 10</b></div><aside class="notes">ชี้ให้ผู้บริหารเห็นตรงไปตรงมาว่าทำไมบางคำถามซับซ้อน AI ยังตอบไม่ลึก และจะดีขึ้นทันทีเมื่อได้เครื่องส่วนกลาง IT</aside></section>
-<section class="s " style="--pc:#7C6BFF"><div class="hd"><h2>ขอบเขตและความปลอดภัย <em>4 ข้อ</em> ที่ระบบบังคับใช้</h2></div>
+</div><div class="ftl"></div><div class="src">AI_COPILOT_NEXT_PHASE_ROADMAP.md (12 ธ.ค. 2569)</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>7 / 10</b></div><aside class="notes">ชี้ให้ผู้บริหารเห็นตรงไปตรงมาว่าทำไมบางคำถามซับซ้อน AI ยังตอบไม่ลึก และจะดีขึ้นทันทีเมื่อได้เครื่องส่วนกลาง IT</aside></section>
+<section class="s " style="--pc:#7C6BFF"><div class="hd"><h2>ขอบเขตและความปลอดภัย <em>4 ข้อ</em> ที่ระบบบังคับใช้</h2></div><div class="bp-body">
 <div class="bp-2x2">
   <div class="bp-sc"><b>1. ข้อมูลไม่ออกนอกบริษัท</b><span>LocalLLM ประมวลผลในเครื่อง B9 และปิดการส่งข้อมูลออก Cloud ภายนอกถาวร</span></div>
   <div class="bp-sc"><b>2. อ่านอย่างเดียว ไม่สั่งเครื่องจักร และไม่แก้ SAP</b><span>AI แก้สต็อก ลบข้อมูล สั่งเครื่องจักร หรือเขียนลง SAP ไม่ได้ (ผู้ใช้อัปเดต SAP เอง)</span></div>
@@ -1162,8 +1206,8 @@ html:lang(en) .src::before{content:"Source"}
   <div class="bp-sc"><b>4. แยกสิทธิ์และตรวจย้อนหลังได้ทุกคำถาม</b><span>ตรวจสอบสิทธิ์ตามตำแหน่งงานก่อนใช้งาน พร้อมบันทึก Audit Log ทุกครั้ง</span></div>
 </div>
 <div class="mech" style="margin-top:26px"><b>สรุป</b> AI เป็นเครื่องมือช่วยค้นและสรุปข้อมูลเท่านั้น การแก้ไขสต็อก SAP และการสั่งงานหน้าไลน์ยังเป็นสิทธิ์ของคน 100%</div>
-<div class="ftl"></div><div class="src">morningBriefAi.php (AI_ALLOW_CLOUD_API = false) · knowledgeCenterApi.php</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>8 / 10</b></div><aside class="notes">ย้ำเรื่อง Read-Only และไม่เขียนกลับลง SAP</aside></section>
-<section class="s " style="--pc:#7C6BFF"><div class="hd"><h2>งานที่กำลังพัฒนา และ <em>แผนระยะถัดไป</em> ตามมาตรฐานสากล</h2></div>
+</div><div class="ftl"></div><div class="src">morningBriefAi.php (AI_ALLOW_CLOUD_API = false) · knowledgeCenterApi.php</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>8 / 10</b></div><aside class="notes">ย้ำเรื่อง Read-Only และไม่เขียนกลับลง SAP</aside></section>
+<section class="s " style="--pc:#7C6BFF"><div class="hd"><h2>งานที่กำลังพัฒนา และ <em>แผนระยะถัดไป</em> ตามมาตรฐานสากล</h2></div><div class="bp-body">
 <div class="bp-rm">
   <div class="bp-rmc">
     <h3>อยู่ระหว่างการพัฒนา (In Development)</h3>
@@ -1182,8 +1226,8 @@ html:lang(en) .src::before{content:"Source"}
   <span>กรอบมาตรฐานอ้างอิง: <b>ISA-95 · IATF 16949 · ISO 27001 · OWASP LLM</b></span>
   <span>สถานะปัจจุบัน: <b>30+ โมดูล SPA ใช้งานจริงบน Server ส่วนกลาง</b></span>
 </div>
-<div class="ftl"></div><div class="src">worldClassRoadmapData.js · AI_COPILOT_NEXT_PHASE_ROADMAP.md</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>9 / 10</b></div><aside class="notes">สรุปงานที่ค้างอยู่และแผนระยะถัดไปตามมาตรฐาน ISA-95 / IATF 16949 / ISO 27001</aside></section>
-<section class="s static" style="--pc:#F5A524"><div class="hd"><h2>ภาพรวมโครงสร้างทั้งหมดของ <em>ระบบโรงงาน B9 (SNC Ecosystem)</em></h2></div>
+</div><div class="ftl"></div><div class="src">worldClassRoadmapData.js · AI_COPILOT_NEXT_PHASE_ROADMAP.md</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>9 / 10</b></div><aside class="notes">สรุปงานที่ค้างอยู่และแผนระยะถัดไปตามมาตรฐาน ISA-95 / IATF 16949 / ISO 27001</aside></section>
+<section class="s static" style="--pc:#F5A524"><div class="hd"><h2>ภาพรวมโครงสร้างทั้งหมดของ <em>ระบบโรงงาน B9 (SNC Ecosystem)</em></h2></div><div class="bp-body">
 <div class="bp-map">
 <svg viewBox="0 0 1420 605" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -1349,7 +1393,7 @@ html:lang(en) .src::before{content:"Source"}
   <path d="M1378,419 H1400" fill="none" stroke="#0F172A" stroke-width="2"/>
 </svg>
 </div>
-<div class="ftl"></div><div class="src">SNC B9 Full-System Connected Architecture · *โมดูลที่อยู่ระหว่างการพัฒนา</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>10 / 10</b></div><aside class="notes">หน้าปิดแสดงแผนผังโครงสร้างระบบทั้งหมดของ SNC B9 ที่เชื่อมโยงถึงกันทั้ง 5 ชั้นและ 30+ โมดูล</aside></section></div></div><div id="bar"><i></i></div><div id="notes"></div><script>(function(){
+</div><div class="ftl"></div><div class="src">SNC B9 Full-System Connected Architecture · *โมดูลที่อยู่ระหว่างการพัฒนา</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>10 / 10</b></div><aside class="notes">หน้าปิดแสดงแผนผังโครงสร้างระบบทั้งหมดของ SNC B9 ที่เชื่อมโยงถึงกันทั้ง 5 ชั้นและ 30+ โมดูล</aside></section></div></div><div id="bar"><i></i></div><div id="notes"></div><script>(function(){
 const stage=document.getElementById('stage'),S=[...document.querySelectorAll('.s')],bar=document.querySelector('#bar i'),nb=document.getElementById('notes');
 const ALL=/[?&]all/.test(location.search);
 /* The Claude preview shows the deck in a sandboxed about:srcdoc iframe: history, storage and
