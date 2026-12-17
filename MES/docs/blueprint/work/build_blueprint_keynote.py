@@ -1,4 +1,4 @@
-"""Build the SNC B9 MES & LocalLLM 3D Animated Keynote Deck using np-talk-slides."""
+"""Build the SNC B9 MES & LocalLLM 10-Slide Formal Light Keynote Deck & System Map."""
 import os
 import sys
 
@@ -8,7 +8,7 @@ sys.path.insert(0, SKILL_SCRIPTS)
 from talkkit import Talk, box, floor, label3d, model, plane  # noqa: E402
 
 t = Talk(
-    title="ระบบโรงงาน B9 และ Local AI ในบริษัท",
+    title="ระบบโรงงาน B9 (MES / TOOLBOX OS) และ Local AI ในบริษัท",
     event="SNC Former (B9) · System Blueprint",
     date="17 ธ.ค. 2569",
     speaker="ทีมพัฒนาระบบ B9",
@@ -18,51 +18,85 @@ t = Talk(
 
 t.css(r"""
 /* Custom compact classes (strict bp- prefix to avoid collisions with talk.css) */
-.bp-flow{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:26px}
-.bp-fc{background:var(--soft);border-radius:18px;padding:18px 14px;border-top:4px solid var(--pc);display:flex;flex-direction:column;gap:8px;min-width:0}
-.bp-fc .bp-n{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--ink)}
-.bp-fc .bp-n i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#111214;color:#fff;display:grid;place-items:center;font-size:13px;flex-shrink:0}
-.bp-fc .bp-n .ico{width:20px;height:20px;flex-shrink:0;color:color-mix(in srgb,var(--pc) 75%,#000)}
-.bp-fc b{font-size:20px;line-height:1.3;color:var(--ink)}
-.bp-fc span{font-size:15.5px;line-height:1.45;color:var(--muted)}
-.bp-fc code{font:600 13px/1.35 ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);padding:5px 8px;border-radius:8px;color:#111214;margin-top:auto;word-break:break-word}
+/* Slide 1: Formal Light Executive Cover */
+.bp-cov{display:flex;flex-direction:column;justify-content:space-between;height:660px;padding-top:18px}
+.bp-cov-top{display:flex;align-items:center;gap:12px}
+.bp-cov-badge{background:#111214;color:#F5A524;font-size:15px;font-weight:700;padding:6px 14px;border-radius:999px;letter-spacing:.02em}
+.bp-cov-org{font-size:18px;font-weight:600;color:var(--muted)}
+.bp-cov-hero{margin:12px 0 8px}
+.bp-cov-hero h1{margin:0;font-size:66px;line-height:1.22;font-weight:700;color:var(--ink);letter-spacing:-.5px}
+.bp-cov-hero h1 em{font-style:normal;color:color-mix(in srgb,var(--pc) 75%,#000)}
+.bp-cov-sub{margin:18px 0 0;font-size:25px;line-height:1.45;color:var(--muted);max-width:1180px}
+.bp-cov-pills{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px}
+.bp-cov-p{background:var(--soft);border-radius:16px;padding:18px 20px;border-left:5px solid var(--pc)}
+.bp-cov-p b{display:block;font-size:21px;color:var(--ink)}
+.bp-cov-p span{display:block;font-size:15.5px;color:var(--muted);margin-top:4px;line-height:1.4}
+.bp-cov-meta{display:flex;justify-content:space-between;align-items:center;padding-top:18px;border-top:1.5px solid var(--line);font-size:17px;color:var(--muted)}
+.bp-cov-meta b{color:var(--ink)}
 
-/* Slide 3: 3D Stage & Billboard fix so label3d stays upright above boxes */
-.bp-3dwrap{display:grid;grid-template-columns:760px 1fr;gap:32px;align-items:center;margin-top:16px}
+/* Slide 2: End-to-End 6-Stage Flow + 4 Parallel Loops */
+.bp-flow{display:grid;grid-template-columns:repeat(6,1fr);gap:13px;margin-top:20px}
+.bp-fc{background:var(--soft);border-radius:16px;padding:16px 13px;border-top:4px solid var(--pc);display:flex;flex-direction:column;gap:7px;min-width:0}
+.bp-fc .bp-n{display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:700;color:var(--ink)}
+.bp-fc .bp-n i{font-style:normal;width:25px;height:25px;border-radius:50%;background:#111214;color:#fff;display:grid;place-items:center;font-size:12.5px;flex-shrink:0}
+.bp-fc .bp-n .ico{width:19px;height:19px;flex-shrink:0;color:color-mix(in srgb,var(--pc) 75%,#000)}
+.bp-fc b{font-size:19px;line-height:1.3;color:var(--ink)}
+.bp-fc span{font-size:14.5px;line-height:1.4;color:var(--muted)}
+.bp-fc code{font:600 12.5px/1.35 ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);padding:4px 7px;border-radius:8px;color:#111214;margin-top:auto;word-break:break-word}
+.bp-loops-hd{margin:20px 0 10px;font-size:16px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:10px}
+.bp-loops-hd span{font-size:13.5px;font-weight:600;color:var(--muted)}
+.bp-loops{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+.bp-lp{background:#F8F8FA;border:1.5px solid var(--line);border-radius:14px;padding:13px 15px}
+.bp-lp.hi{background:#111214;color:#fff;border-color:#111214}
+.bp-lp small{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#E6E7EC;color:#111214;margin-bottom:5px}
+.bp-lp.hi small{background:var(--pc);color:#111214}
+.bp-lp b{display:block;font-size:16.5px;line-height:1.3}
+.bp-lp span{display:block;font-size:13.5px;line-height:1.4;opacity:.82;margin-top:4px}
+
+/* Slide 3: 3D Stage & Billboard fix */
+.bp-3dwrap{display:grid;grid-template-columns:760px 1fr;gap:32px;align-items:center;margin-top:26px}
 .bp-3dstage{position:relative;overflow:hidden;border-radius:18px}
 .bp-3dstage .m3{overflow:hidden}
-.bp-3dcards{display:flex;flex-direction:column;gap:14px}
-.bp-3dc{background:var(--soft);border-radius:18px;padding:16px 20px;border-left:6px solid var(--c,var(--pc))}
-.bp-3dc b{display:block;font-size:20px;line-height:1.3;color:var(--ink)}
-.bp-3dc span{display:block;font-size:16px;line-height:1.45;color:var(--muted);margin-top:4px}
+.bp-3dcards{display:flex;flex-direction:column;gap:16px}
+.bp-3dc{background:var(--soft);border-radius:18px;padding:18px 22px;border-left:6px solid var(--c,var(--pc))}
+.bp-3dc b{display:block;font-size:20.5px;line-height:1.3;color:var(--ink)}
+.bp-3dc span{display:block;font-size:16px;line-height:1.45;color:var(--muted);margin-top:5px}
 .m3 .bb[data-s]{opacity:0;visibility:hidden;transform:var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)) translate(-50%,-100%);transition:opacity .5s ease,visibility 0s}
 .m3 .bb[data-s].in,.static .m3 .bb[data-s]{opacity:1;visibility:visible;transform:var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)) translate(-50%,-100%)}
 .bp-tag3{font-size:17px;padding:7px 13px;border-radius:12px;margin-bottom:6px;line-height:1.25}
 .bp-tag3 small{font-size:13.5px}
 
-/* Slide 4: Workflow (strictly bp- prefixed classes) */
-.bp-wf{display:grid;grid-template-columns:1fr 24px 1.15fr 24px 1.1fr 24px 1.25fr 24px .9fr;align-items:center;gap:4px;margin-top:34px}
-.bp-box{background:var(--soft);border:1.5px solid var(--line);border-radius:16px;padding:18px 14px;text-align:center;min-width:0}
+/* Slide 4: 2-Tier Executive Workflow */
+.bp-wf-sec{margin-top:16px}
+.bp-wf-lbl{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;gap:9px}
+.bp-wf-lbl i{font-style:normal;width:24px;height:24px;border-radius:50%;border:2px solid #D97706;color:#D97706;display:grid;place-items:center;font-size:13px;font-weight:800}
+.bp-wf-top{display:grid;grid-template-columns:1fr 26px 1.1fr 26px 1fr 26px 1fr 26px .9fr;align-items:center;gap:4px}
+.bp-wf-bot{display:grid;grid-template-columns:1fr 26px 1.05fr 26px 1.15fr 26px 1.2fr 26px .95fr;align-items:center;gap:4px}
+.bp-box{background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:13px 12px;text-align:center;min-width:0}
 .bp-box-dark{background:#111214;color:#fff;border-color:#111214}
+.bp-box-slate{background:#2C3E55;color:#fff;border-color:#2C3E55}
 .bp-box-amber{background:var(--pc);color:#111214;border-color:var(--pc)}
-.bp-box b{display:block;font-size:18.5px;line-height:1.35}
-.bp-box span{display:block;font-size:14.5px;line-height:1.4;opacity:.88;margin-top:6px}
-.bp-arr{text-align:center;font-size:22px;color:var(--muted);font-weight:700}
-.bp-pills{display:flex;flex-direction:column;gap:10px}
-.bp-pill{background:#D8EAE7;color:#111214;border-radius:12px;padding:11px 12px;font-size:15.5px;font-weight:700;text-align:center}
+.bp-box b{display:block;font-size:17.5px;line-height:1.3}
+.bp-box span{display:block;font-size:13.5px;line-height:1.35;opacity:.88;margin-top:4px}
+.bp-arr{text-align:center;font-size:21px;color:var(--muted);font-weight:700}
+.bp-pills{display:flex;flex-direction:column;gap:7px}
+.bp-pill{background:#D8EAE7;color:#111214;border-radius:10px;padding:8px 10px;font-size:14.5px;font-weight:700;text-align:center}
 .bp-pill-warm{background:#FCE4C8}
-.bp-sap{margin-top:28px;background:#F4F4F6;border:1.5px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;align-items:center;gap:14px;font-size:16.5px;color:var(--ink)}
-.bp-sap b{background:#111214;color:#fff;font-size:14px;padding:4px 10px;border-radius:8px;flex-shrink:0}
+.bp-wf-note{margin:10px 0 14px;background:#F4F4F6;border:1px solid var(--line);border-radius:10px;padding:7px 14px;font-size:14px;color:var(--muted);text-align:center;font-weight:600}
+.bp-wf-banner{margin-top:16px;background:var(--pc);border-radius:14px;padding:14px 20px;display:flex;align-items:center;gap:14px;color:#111214}
+.bp-wf-banner i{font-style:normal;width:30px;height:30px;border-radius:50%;border:2.5px solid #111214;display:grid;place-items:center;font-weight:800;font-size:15px;flex-shrink:0}
+.bp-wf-banner b{display:block;font-size:17.5px}
+.bp-wf-banner span{display:block;font-size:14.5px;font-weight:600;margin-top:2px}
 
-/* Slide 5: Input -> LocalLLM -> Output (strictly bp- prefixed classes) */
+/* Slide 5: Input -> LocalLLM -> Output */
 .bp-io{display:grid;grid-template-columns:1.15fr 28px .9fr 28px 1.15fr;gap:8px;align-items:stretch;margin-top:22px}
 .bp-col{background:var(--soft);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .bp-col-center{background:#111214;color:#fff;justify-content:center;text-align:center}
 .bp-col h3{margin:0 0 4px;font-size:19px;padding-bottom:8px;border-bottom:2px solid var(--pc)}
 .bp-col-center h3{border-color:rgba(255,255,255,.2);color:var(--pc);font-size:23px;line-height:1.35}
-.bp-it{background:#fff;border-radius:12px;padding:10px 13px}
+.bp-it{background:#fff;border-radius:12px;padding:12px 14px}
 .bp-it b{display:block;font-size:16.5px;color:var(--ink);line-height:1.3}
-.bp-it span{display:block;font-size:14.5px;color:var(--muted);line-height:1.4;margin-top:3px}
+.bp-it span{display:block;font-size:14.5px;color:var(--muted);line-height:1.4;margin-top:4px}
 .bp-it .bp-tag{display:inline-block;background:#111214;color:#F5A524!important;font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-left:6px;vertical-align:middle}
 
 /* Slide 6: Animated 3-Gate RAG Pipeline */
@@ -91,20 +125,26 @@ t.css(r"""
 .bp-rag-card code{display:block;font:600 13.5px/1.4 ui-monospace,Consolas,monospace;background:#fff;border-radius:8px;padding:5px 9px;color:#111214}
 .bp-rag-card span{font-size:15.5px;line-height:1.4;color:var(--muted)}
 
-/* Slide 8 & 9 */
-.bp-2x2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}
-.bp-sc{background:var(--soft);border-radius:18px;padding:22px 24px;border-left:6px solid var(--pc)}
-.bp-sc b{display:block;font-size:21px;color:var(--ink);margin-bottom:6px}
-.bp-sc span{display:block;font-size:17px;line-height:1.5;color:var(--muted)}
+/* Slide 8 & 9: Balanced full-height grids */
+.bp-2x2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px}
+.bp-sc{background:var(--soft);border-radius:18px;padding:28px 28px;border-left:6px solid var(--pc)}
+.bp-sc b{display:block;font-size:22px;color:var(--ink);margin-bottom:8px}
+.bp-sc span{display:block;font-size:17.5px;line-height:1.55;color:var(--muted)}
 
 .bp-rm{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:20px}
-.bp-rmc{background:var(--soft);border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:11px;min-width:0}
-.bp-rmc h3{margin:0;font-size:20px;padding-bottom:8px;border-bottom:2px solid var(--pc);white-space:nowrap}
-.bp-rmi{background:#fff;border-radius:12px;padding:11px 14px}
-.bp-rmi b{display:block;font-size:17px;color:var(--ink)}
-.bp-rmi span{display:block;font-size:15px;color:var(--muted);line-height:1.4;margin-top:3px}
+.bp-rmc{background:var(--soft);border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.bp-rmc h3{margin:0;font-size:20px;padding-bottom:10px;border-bottom:2px solid var(--pc);white-space:nowrap}
+.bp-rmi{background:#fff;border-radius:14px;padding:15px 18px}
+.bp-rmi b{display:block;font-size:17.5px;color:var(--ink)}
+.bp-rmi span{display:block;font-size:15px;color:var(--muted);line-height:1.45;margin-top:4px}
+.bp-std-bar{margin-top:16px;background:#111214;color:#fff;border-radius:14px;padding:13px 22px;display:flex;justify-content:space-between;align-items:center;font-size:15.5px}
+.bp-std-bar b{color:var(--pc)}
 
-/* Print / PDF exact 1:1 preservation for 3D billboards & trailing break */
+/* Slide 10: Full-System Connected SVG Map */
+.bp-map{margin-top:12px}
+.bp-map svg{display:block;width:100%;height:auto;font-family:inherit}
+
+/* Print / PDF exact 1:1 preservation */
 @media print{
   .s:last-of-type{break-after:auto!important;page-break-after:auto!important}
   .m3 .bb[data-s]{opacity:1!important;visibility:visible!important;transform:var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)) translate(-50%,-100%)!important}
@@ -112,7 +152,36 @@ t.css(r"""
 }
 """)
 
-# 1. End-to-End Flow (6 core stages, click-to-reveal)
+# 1. Formal Light-Theme Cover
+t.slide(
+    """
+<div class="bp-cov">
+  <div>
+    <div class="bp-cov-top">
+      <span class="bp-cov-badge">EXECUTIVE SYSTEM BLUEPRINT</span>
+      <span class="bp-cov-org">บริษัท เอส เอ็น ซี ฟอร์เมอร์ จำกัด (มหาชน) · โรงงาน B9</span>
+    </div>
+    <div class="bp-cov-hero">
+      <h1>ภาพรวมระบบโรงงาน B9<br><em>และ Local AI ในบริษัท</em></h1>
+      <p class="bp-cov-sub">สรุปเส้นทางการทำงานตั้งแต่รับของเข้าถึงปิดงบ โครงสร้างเซิร์ฟเวอร์ ขอบเขต SAP<br>วิธีสอน AI ในปัจจุบัน ข้อจำกัดเครื่อง PoC และแผนพัฒนาในอนาคต</p>
+    </div>
+    <div class="bp-cov-pills">
+      <div class="bp-cov-p"><b>1. เส้นทางงาน 10 ขั้น</b><span>รับ PO → สโตร์ → ผลิต → QC → ส่งออก → ปิดงบ</span></div>
+      <div class="bp-cov-p"><b>2. สถาปัตยกรรม Server</b><span>แยกชัด Server กลาง (IT) · เครื่อง B9 · SAP Read-Only</span></div>
+      <div class="bp-cov-p"><b>3. Local AI (PoC)</b><span>หลักการทำงาน Input/Output · สอนผ่าน RAG 168 ไฟล์</span></div>
+      <div class="bp-cov-p"><b>4. แผนพัฒนาต่อ</b><span>งานที่กำลังพัฒนา และเป้าหมาย ISA-95 / IATF 16949</span></div>
+    </div>
+  </div>
+  <div class="bp-cov-meta">
+    <span>นำเสนอโดย: <b>ทีมพัฒนาระบบ B9 (TOOLBOX OS &amp; LocalLLM)</b></span>
+    <span>อัปเดตข้อมูล: <b>17 ธันวาคม 2569</b></span>
+  </div>
+</div>""",
+    cls="static",
+    notes="หน้าปกทางการโทนสว่าง อธิบายหัวข้อและขอบเขต 4 เรื่องที่จะนำเสนอ",
+)
+
+# 2. End-to-End Flow (6 core stages + 4 parallel loops)
 t.slide(
     t.head("ข้อมูลไหลต่อเนื่อง <em>ตั้งแต่รับของเข้าถึงปิดงบรายวัน</em>")
     + """
@@ -123,13 +192,20 @@ t.slide(
   <div class="bp-fc" data-s="4"><div class="bp-n"><i>4</i>{{ic:factory}}ผลิต</div><b>ยิงยอดผลิตและ OEE</b><span>ตัดสต็อก BOM อัตโนมัติ พิมพ์ป้าย FG</span><code>#/production<br>#/oee</code></div>
   <div class="bp-fc" data-s="5"><div class="bp-n"><i>5</i>{{ic:scan-eye}}QC 100%</div><b>ตรวจมาตรฐานและกล้อง AI</b><span>ตรวจ IQS กล้องอุปกรณ์เสริม และ NCR</span><code>#/iqs · #/qms</code></div>
   <div class="bp-fc" data-s="6"><div class="bp-n"><i>6</i>{{ic:banknote}}ส่งออก/งบ</div><b>ตรวจตู้และปิด Daily P&amp;L</b><span>ตรวจตู้ C-TPAT ออก Invoice ปิดงบ</span><code>#/loading-report<br>#/daily-pl</code></div>
+</div>
+<div class="bp-loops-hd">ระบบคู่ขนานที่ทำงานต่อเนื่อง <span>(เชื่อมเข้าฐานข้อมูลกลางตลอด 24 ชม.)</span></div>
+<div class="bp-loops">
+  <div class="bp-lp hi"><small>LOCAL AI (เครื่อง PoC B9)</small><b>ถาม-ตอบและแจ้งเตือน</b><span>อ่านข้อมูลกลาง + คู่มือ RAG · AI Line Balancing กำลังพัฒนา</span></div>
+  <div class="bp-lp"><small>MAINTENANCE (PE)</small><b>แจ้งซ่อมและคลังอะไหล่</b><span>#/pe/request → มือถือช่าง #/pe/tech → ส่ง Downtime เข้า #/oee</span></div>
+  <div class="bp-lp"><small>ENERGY IOT (MQTT)</small><b>ค่าไฟ MDB และแก๊ส LPG</b><span>ส่งข้อมูลรายชั่วโมงเข้า #/utility คำนวณต้นทุนเข้า #/daily-pl</span></div>
+  <div class="bp-lp"><small>GOVERNANCE &amp; HR</small><b>ส่งกะ พื้นที่ คู่มือ และรถรับส่ง</b><span>#/daily-log · #/area-access · วิดีโอ CCTV (B9) · #/documents · #/transport</span></div>
 </div>""",
     src="โครงสร้างการทำงานจริงใน TOOLBOX OS (17 ธ.ค. 2569)",
     steps=True,
-    notes="คลิก 1–6 เพื่อไล่ทีละขั้นตั้งแต่รับ PO จนถึงปิดงบ Daily P&L",
+    notes="คลิก 1–6 เพื่อไล่สายงานหลัก พร้อมชี้ให้เห็น 4 วงจรคู่ขนานด้านล่าง",
 )
 
-# 2. Server Split + SAP Read-Only in Interactive CSS-3D Hub-and-Spoke Triangle Model
+# 3. Server Split + SAP Read-Only in Interactive CSS-3D Hub-and-Spoke Triangle Model
 infra_3d = model(
     floor(820, 620)
     + plane(45, -72, 2, 235, 8, -1, cls="wire3", style="--c:#3B9EFF;")
@@ -168,29 +244,55 @@ t.slide(
     notes="คลิก 1 Server ส่วนกลางเป็นศูนย์กลาง · คลิก 2 เครื่อง PoC B9 ต่อเข้า Server กลาง · คลิก 3 SAP ส่งเข้า Server กลางทางเดียว",
 )
 
-# 4. Executive Workflow (Ask AI from Dashboard)
+# 4. Executive Workflow (2-Tier matching the executive reference image)
 t.slide(
     t.head("ดูตัวเลขบนจอและ <em>ถาม Local AI ได้ตลอดเวลา</em>")
     + """
-<div class="bp-wf">
-  <div class="bp-box" data-s="1"><b>หน้างาน / สโตร์ / มิเตอร์ไฟ</b><span>ส่งยอดผลิต สต็อก ซ่อม พลังงาน</span></div>
-  <div class="bp-arr" data-s="1">→</div>
-  <div class="bp-box bp-box-dark" data-s="1"><b>Server ส่วนกลาง (IT ดูแล)</b><span>รวมตัวเลขทั้งหมดเข้า SQL Server</span></div>
-  <div class="bp-arr" data-s="2">→</div>
-  <div class="bp-box bp-box-dark" data-s="2"><b>Local AI เครื่อง PoC B9</b><span>อ่านข้อมูลกลาง + คลังคู่มือ SOP</span></div>
-  <div class="bp-arr" data-s="3">→</div>
-  <div class="bp-pills" data-s="3">
-    <div class="bp-pill">ถามยอด → ตอบทันทีพร้อมที่มา</div>
-    <div class="bp-pill bp-pill-warm">ถามทำไม → ชี้สาเหตุ</div>
-    <div class="bp-pill">ถามวิธีทำ → ค้นคู่มือ SOP/WI</div>
+<div class="bp-wf-sec" data-s="1">
+  <div class="bp-wf-lbl"><i>1</i> ข้อมูลอัปเดตเข้า Server ส่วนกลางตลอดเวลา</div>
+  <div class="bp-wf-top">
+    <div class="bp-box"><b>หน้างาน / สโตร์ / มิเตอร์ไฟ</b><span>ส่งยอดผลิต สต็อก ซ่อม พลังงาน</span></div>
+    <div class="bp-arr">→</div>
+    <div class="bp-box bp-box-dark"><b>Server ส่วนกลาง (IT ดูแล)</b><span>เก็บยอดงานดี งานเสีย สต็อก ซ่อม</span></div>
+    <div class="bp-arr">→</div>
+    <div class="bp-box"><b>Dashboard</b><span>ยอดผลิต OEE สต็อก ต้นทุน P&amp;L</span></div>
+    <div class="bp-arr">→</div>
+    <div class="bp-box"><b>หัวหน้าไลน์ / ผู้บริหาร</b><span>ดูจากหน้าจอได้ทันที</span></div>
+    <div class="bp-arr">←</div>
+    <div class="bp-box bp-box-slate"><b>SAP ERP</b><span>อ่านได้อย่างเดียว</span></div>
   </div>
-  <div class="bp-arr" data-s="4">→</div>
-  <div class="bp-box bp-box-amber" data-s="4"><b>สั่งแก้ได้ทันที</b><span>ไม่ต้องรอสรุปรายงาน</span></div>
+  <div class="bp-wf-note">← ดึงข้อมูลบางส่วนจาก SAP (สต็อก · ต้นทุนมาตรฐาน) เข้า Server ส่วนกลางอย่างเดียว · ไม่เขียนกลับลง SAP (ผู้ใช้อัปเดต SAP เอง)</div>
 </div>
-<div class="bp-sap" data-s="1"><b>SAP (Read-Only)</b><span>ดึงข้อมูลบางส่วนจาก SAP เข้า Server ส่วนกลางอย่างเดียว ไม่เขียนกลับลง SAP • AI อ่านอย่างเดียว ไม่สั่งเครื่องจักร</span></div>""",
+
+<div class="bp-wf-sec" data-s="2">
+  <div class="bp-wf-lbl"><i>2</i> อยากรู้ตัวเลขหรือวิธีแก้ → ถาม Local AI จากหน้าจอหรือมือถือ</div>
+  <div class="bp-wf-bot">
+    <div class="bp-box"><b>หัวหน้าไลน์ / ผู้บริหาร</b><span>สงสัยตัวเลขหรือปัญหาหน้างาน</span></div>
+    <div class="bp-arr">→</div>
+    <div class="bp-box"><b>ถาม AI ผ่านคอม / มือถือ</b><span>“ยอดผลิตวันนี้เท่าไหร่ / แก้ยังไง”</span></div>
+    <div class="bp-arr">→</div>
+    <div class="bp-box bp-box-dark"><b>Local AI เครื่อง PoC B9</b><span>อ่านข้อมูล Server กลาง + คู่มือ</span></div>
+    <div class="bp-arr">→</div>
+    <div class="bp-pills">
+      <div class="bp-pill">ถามยอด → ตอบทันทีพร้อมที่มา</div>
+      <div class="bp-pill bp-pill-warm">ถามทำไม → ชี้สาเหตุ</div>
+      <div class="bp-pill">ถามวิธีทำ → ค้นคู่มือ SOP/WI</div>
+    </div>
+    <div class="bp-arr">→</div>
+    <div class="bp-box bp-box-amber"><b>สั่งแก้ได้ทันที</b><span>ไม่ต้องรอสรุปรายงาน</span></div>
+  </div>
+</div>
+
+<div class="bp-wf-banner" data-s="3">
+  <i>3</i>
+  <div>
+    <b>AI อ่านข้อมูลอย่างเดียว ไม่สั่งเครื่องจักร และไม่แก้ไขข้อมูลใน SAP</b>
+    <span>ทุกคำตอบบอกที่มาได้ (เครื่องไหน วันไหน กะไหน) · ผลหลังแก้ไขส่งวนกลับเข้า Server ส่วนกลางไว้เทียบรอบถัดไป · ข้อมูลประมวลผลในบริษัท</span>
+  </div>
+</div>""",
     src="Workflow การใช้งานจริงหน้างานและผู้บริหาร",
     steps=True,
-    notes="คลิก 1 ข้อมูลเข้า Server กลาง + SAP อ่านอย่างเดียว · คลิก 2 Local AI ดึงข้อมูล · คลิก 3 แตก 3 คำตอบ · คลิก 4 สั่งแก้ทันที",
+    notes="คลิก 1 ข้อมูลเข้า Server กลาง + SAP อ่านอย่างเดียว · คลิก 2 ถาม Local AI และแตก 3 คำตอบ · คลิก 3 สรุปข้อจำกัด AI",
 )
 
 # 5. Input -> LocalLLM -> Output
@@ -223,7 +325,7 @@ t.slide(
     notes="ย้ำว่า AI Line Balancing อยู่ระหว่างการพัฒนา และเครื่อง B9 ใช้โมเดลเล็ก 4B ชั่วคราว",
 )
 
-# 6. Animated 3-Gate RAG Pipeline (custom clean animation working in both step mode & ?all)
+# 6. Animated 3-Gate RAG Pipeline
 t.slide(
     t.head("วิธีสอน AI ตอนนี้คือ <em>นำเอกสารเข้าคลัง RAG</em> ผ่าน 3 ด่านตรวจ")
     + """
@@ -297,7 +399,7 @@ t.slide(
     notes="ชี้ให้ผู้บริหารเห็นตรงไปตรงมาว่าทำไมบางคำถามซับซ้อน AI ยังตอบไม่ลึก และจะดีขึ้นทันทีเมื่อได้เครื่องส่วนกลาง IT",
 )
 
-# 8. Security & Governance (4 Rules + 1 mech bar)
+# 8. Security & Governance (Balanced full height)
 t.slide(
     t.head("ขอบเขตและความปลอดภัย <em>4 ข้อ</em> ที่ระบบบังคับใช้")
     + """
@@ -307,13 +409,13 @@ t.slide(
   <div class="bp-sc"><b>3. สแกนความลับและคนอนุมัติก่อนเข้าคลัง</b><span>ตรวจจับข้อมูลอ่อนไหว DLP อัตโนมัติ และต้องให้ Admin กดอนุมัติทุกเอกสาร</span></div>
   <div class="bp-sc"><b>4. แยกสิทธิ์และตรวจย้อนหลังได้ทุกคำถาม</b><span>ตรวจสอบสิทธิ์ตามตำแหน่งงานก่อนใช้งาน พร้อมบันทึก Audit Log ทุกครั้ง</span></div>
 </div>
-<div class="mech"><b>สรุป</b> AI เป็นเครื่องมือช่วยค้นและสรุปข้อมูลเท่านั้น การแก้ไขสต็อก SAP และการสั่งงานหน้าไลน์ยังเป็นสิทธิ์ของคน 100%</div>""",
+<div class="mech" style="margin-top:26px"><b>สรุป</b> AI เป็นเครื่องมือช่วยค้นและสรุปข้อมูลเท่านั้น การแก้ไขสต็อก SAP และการสั่งงานหน้าไลน์ยังเป็นสิทธิ์ของคน 100%</div>""",
     src="morningBriefAi.php (AI_ALLOW_CLOUD_API = false) · knowledgeCenterApi.php",
     accent="#7C6BFF",
-    notes="ประโยคสรุปอยู่ในแถบด้านล่างแล้ว อธิบายย้ำเรื่อง Read-Only และไม่เขียนกลับลง SAP",
+    notes="ย้ำเรื่อง Read-Only และไม่เขียนกลับลง SAP",
 )
 
-# 9. In Development & Future Roadmap (ISA-95 / IATF 16949)
+# 9. In Development & Future Roadmap (Balanced full height + standard bar)
 t.slide(
     t.head("งานที่กำลังพัฒนา และ <em>แผนระยะถัดไป</em> ตามมาตรฐานสากล")
     + """
@@ -330,10 +432,188 @@ t.slide(
     <div class="bp-rmi"><b>2. กระทบยอดสต็อก MES กับ SAP (MB52) รายวัน</b><span>แจ้งเตือนส่วนต่างสต็อกอัตโนมัติ (ผู้ใช้อัปเดต SAP ตามสิทธิ์เดิม)</span></div>
     <div class="bp-rmi"><b>3. ต้นทุนจริงราย Cost Center &amp; จัดคิวผลิต APS</b><span>รวมค่าไฟ MQTT แรงงาน และอะไหล่ PE พร้อมปิดหน้าเว็บ PHP เดิม</span></div>
   </div>
+</div>
+<div class="bp-std-bar">
+  <span>กรอบมาตรฐานอ้างอิง: <b>ISA-95 · IATF 16949 · ISO 27001 · OWASP LLM</b></span>
+  <span>สถานะปัจจุบัน: <b>30+ โมดูล SPA ใช้งานจริงบน Server ส่วนกลาง</b></span>
 </div>""",
     src="worldClassRoadmapData.js · AI_COPILOT_NEXT_PHASE_ROADMAP.md",
     accent="#7C6BFF",
     notes="สรุปงานที่ค้างอยู่และแผนระยะถัดไปตามมาตรฐาน ISA-95 / IATF 16949 / ISO 27001",
+)
+
+# 10. Grand Full-System Connected Architecture Map (Closing Slide - Visual Blueprint)
+t.slide(
+    t.head("ภาพรวมโครงสร้างทั้งหมดของ <em>ระบบโรงงาน B9 (SNC Ecosystem)</em>")
+    + """
+<div class="bp-map">
+<svg viewBox="0 0 1420 605" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ma" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#475569"/>
+    </marker>
+    <marker id="mb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#1D4ED8"/>
+    </marker>
+    <marker id="mo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <!-- COLUMN 1: HARDWARE & EXTERNAL (L1 & L2) -->
+  <rect x="8" y="8" width="266" height="278" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="22" y="30" font-size="13" font-weight="700" fill="#B45309">L1 · SHOPFLOOR &amp; IOT (โรงงาน B9)</text>
+
+  <rect x="20" y="42" width="242" height="48" rx="10" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="141" y="64" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">MQTT Electric (MDB) &amp; LPG</text>
+  <text x="141" y="81" text-anchor="middle" font-size="11.5" fill="#64748B">Node-RED / Python Telemetry</text>
+
+  <rect x="20" y="100" width="242" height="48" rx="10" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="141" y="122" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Barcode / QR / ZPL Printers</text>
+  <text x="141" y="139" text-anchor="middle" font-size="11.5" fill="#64748B">RM Tags · Blind Count · KDS</text>
+
+  <rect x="20" y="158" width="242" height="48" rx="10" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="141" y="180" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">ESP32 Forklift Wi-Fi Indoor</text>
+  <text x="141" y="197" text-anchor="middle" font-size="11.5" fill="#64748B">40×30 Grid Tracking</text>
+
+  <rect x="20" y="216" width="242" height="56" rx="10" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="141" y="239" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">AI Vision &amp; CCTV NVR</text>
+  <text x="141" y="257" text-anchor="middle" font-size="11.5" fill="#64748B">ไฟล์วิดีโอจัดเก็บในเครื่อง B9</text>
+
+  <rect x="8" y="302" width="266" height="292" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="22" y="324" font-size="13" font-weight="700" fill="#5B21B6">L2 · EXTERNAL SYSTEMS</text>
+
+  <rect x="20" y="340" width="242" height="72" rx="10" fill="#1E293B"/>
+  <text x="141" y="366" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF">SAP ERP (Read-Only)</text>
+  <text x="141" y="385" text-anchor="middle" font-size="11.5" fill="#CBD5E1">ZMM_GET_STOCK · ZCO_STD_COST</text>
+  <text x="141" y="401" text-anchor="middle" font-size="11" fill="#FDE68A">อ่านอย่างเดียว · ไม่เขียนกลับ</text>
+
+  <rect x="20" y="426" width="242" height="68" rx="10" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.5"/>
+  <text x="141" y="454" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">HR Time Attendance</text>
+  <text x="141" y="474" text-anchor="middle" font-size="11.5" fill="#64748B">MANPOWER_EMPLOYEES · Logs</text>
+
+  <rect x="20" y="508" width="242" height="68" rx="10" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.5"/>
+  <text x="141" y="536" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">External Partner Portal</text>
+  <text x="141" y="556" text-anchor="middle" font-size="11.5" fill="#64748B">#/partner-portal (Invoice / PL)</text>
+
+  <!-- COLUMN 2: CENTRAL SERVER (IT) + LOCAL LLM (B9) -->
+  <rect x="336" y="42" width="292" height="304" rx="16" fill="#0F172A" stroke="#1D4ED8" stroke-width="2.5"/>
+  <text x="482" y="68" text-anchor="middle" font-size="14" font-weight="700" fill="#60A5FA">SERVER ส่วนกลาง (IT ส่วนกลางดูแล)</text>
+
+  <rect x="354" y="84" width="256" height="122" rx="11" fill="#1E293B" stroke="#334155"/>
+  <text x="482" y="110" text-anchor="middle" font-size="14.5" font-weight="700" fill="#34D399">SQL Server 2016 (IIOT_TOOLBOX)</text>
+  <text x="482" y="132" text-anchor="middle" font-size="12" fill="#E2E8F0">50+ Core Tables · 15 Stored Procedures</text>
+  <text x="482" y="152" text-anchor="middle" font-size="11.5" fill="#94A3B8">ITEMS · BOM · ONHAND · JOB_ORDERS</text>
+  <text x="482" y="170" text-anchor="middle" font-size="11.5" fill="#94A3B8">QMS · PE · UTILITY · DAILY_PL · GRADES</text>
+  <text x="482" y="190" text-anchor="middle" font-size="11.5" fill="#94A3B8">sap_staging_* · SYSTEM_LOGS</text>
+
+  <rect x="354" y="220" width="256" height="108" rx="11" fill="#1E3A8A" stroke="#3B82F6"/>
+  <text x="482" y="247" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF">TOOLBOX OS Web &amp; API Gateway</text>
+  <text x="482" y="268" text-anchor="middle" font-size="12" fill="#DBEAFE">React 19 SPA + PHP 8 PDO APIs</text>
+  <text x="482" y="288" text-anchor="middle" font-size="11.5" fill="#BFDBFE">SSO · CSRF · RBAC/PBAC Matrix</text>
+  <text x="482" y="307" text-anchor="middle" font-size="11.5" fill="#BFDBFE">Cross-Tab BroadcastChannel</text>
+
+  <rect x="336" y="406" width="292" height="156" rx="16" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2.5"/>
+  <text x="482" y="434" text-anchor="middle" font-size="14" font-weight="700" fill="#B45309">เครื่อง PoC ที่โรงงาน B9</text>
+  <text x="482" y="458" text-anchor="middle" font-size="15.5" font-weight="700" fill="#0F172A">LocalLLM (Ollama 4B · 8 GB VRAM)</text>
+  <text x="482" y="481" text-anchor="middle" font-size="12" fill="#475569">qwen3.5:4b + bge-m3:567m (On-Premise)</text>
+  <text x="482" y="502" text-anchor="middle" font-size="12" fill="#475569">RAG 168 ไฟล์ (2,252 Chunks) · 12 Read-Only Tools</text>
+  <text x="482" y="523" text-anchor="middle" font-size="11.5" font-weight="700" fill="#B45309">Read-Only · ปิด Cloud · ไม่เชื่อม SAP ตรง</text>
+  <text x="482" y="544" text-anchor="middle" font-size="11.5" fill="#64748B">รออัปเกรดขึ้น Server IT (98 GB VRAM)</text>
+
+  <!-- CONNECTIONS L1/L2 -> CENTRAL SERVER & B9 PoC -->
+  <path d="M262,66 H300 V145 H334" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#ma)"/>
+  <path d="M262,124 H300 V145" fill="none" stroke="#475569" stroke-width="2"/>
+  <path d="M262,182 H300 V145" fill="none" stroke="#475569" stroke-width="2"/>
+  <path d="M262,244 H308 V484 H334" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#mo)"/>
+  <path d="M262,376 H316 V185 H334" fill="none" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#mb)"/>
+  <path d="M262,460 H316 V185" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+  <path d="M262,542 H324 V274 H334" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#ma)"/>
+  <!-- Hub-and-Spoke link: Central Server <-> B9 PoC ONLY -->
+  <path d="M482,348 V404" fill="none" stroke="#D97706" stroke-width="3" marker-end="url(#mo)"/>
+
+  <!-- CENTRAL DISTRIBUTION BUS TO 5 MODULE CLUSTERS -->
+  <path d="M628,220 H668" fill="none" stroke="#1D4ED8" stroke-width="3"/>
+  <path d="M668,62 V538" fill="none" stroke="#1D4ED8" stroke-width="3"/>
+  <path d="M628,484 H684 V280 H696" fill="none" stroke="#D97706" stroke-width="2.2" stroke-dasharray="5 4"/>
+
+  <!-- CLUSTER 1: INBOUND & STORE -->
+  <path d="M668,62 H698" fill="none" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#mb)"/>
+  <rect x="702" y="10" width="676" height="104" rx="14" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8"/>
+  <text x="720" y="34" font-size="13.5" font-weight="700" fill="#B45309">1. INBOUND, WAREHOUSE &amp; LOGISTICS (รับเข้า · คลัง · ขนส่ง)</text>
+  <g font-size="12" font-weight="600" fill="#0F172A">
+    <rect x="720" y="48" width="88" height="48" rx="8" fill="#FFF" stroke="#FCD34D"/><text x="764" y="77" text-anchor="middle">Sales PO</text>
+    <rect x="816" y="48" width="102" height="48" rx="8" fill="#FFF" stroke="#FCD34D"/><text x="867" y="77" text-anchor="middle">Inbound Hub*</text>
+    <rect x="926" y="48" width="108" height="48" rx="8" fill="#FFF" stroke="#FCD34D"/><text x="980" y="77" text-anchor="middle">Store 8 Tabs</text>
+    <rect x="1042" y="48" width="96" height="48" rx="8" fill="#FFF" stroke="#FCD34D"/><text x="1090" y="77" text-anchor="middle">Requisition</text>
+    <rect x="1146" y="48" width="82" height="48" rx="8" fill="#FFF" stroke="#FCD34D"/><text x="1187" y="77" text-anchor="middle">Forklift</text>
+    <rect x="1236" y="48" width="68" height="48" rx="8" fill="#FFF" stroke="#FCD34D"/><text x="1270" y="77" text-anchor="middle">FleetLog</text>
+    <rect x="1312" y="48" width="54" height="48" rx="8" fill="#FFF" stroke="#FCD34D"/><text x="1339" y="77" text-anchor="middle">Bus</text>
+  </g>
+
+  <!-- CLUSTER 2: PLANNING & PRODUCTION -->
+  <path d="M668,181 H698" fill="none" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#mb)"/>
+  <rect x="702" y="129" width="676" height="104" rx="14" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.8"/>
+  <text x="720" y="153" font-size="13.5" font-weight="700" fill="#1D4ED8">2. PLANNING &amp; PRODUCTION EXECUTION (วางแผน · กำลังพล · ผลิต)</text>
+  <g font-size="12" font-weight="600" fill="#0F172A">
+    <rect x="720" y="167" width="106" height="48" rx="8" fill="#FFF" stroke="#93C5FD"/><text x="773" y="196" text-anchor="middle">Daily Planning</text>
+    <rect x="836" y="167" width="118" height="48" rx="8" fill="#FFF" stroke="#93C5FD"/><text x="895" y="196" text-anchor="middle">Manpower (+AI*)</text>
+    <rect x="964" y="167" width="124" height="48" rx="8" fill="#FFF" stroke="#93C5FD"/><text x="1026" y="196" text-anchor="middle">Production KDS</text>
+    <rect x="1098" y="167" width="104" height="48" rx="8" fill="#FFF" stroke="#93C5FD"/><text x="1150" y="196" text-anchor="middle">Scan Barcode</text>
+    <rect x="1212" y="167" width="94" height="48" rx="8" fill="#FFF" stroke="#93C5FD"/><text x="1259" y="196" text-anchor="middle">PaintChem</text>
+    <rect x="1316" y="167" width="50" height="48" rx="8" fill="#FFF" stroke="#93C5FD"/><text x="1341" y="196" text-anchor="middle">OEE</text>
+  </g>
+
+  <!-- CLUSTER 3: QUALITY & PE -->
+  <path d="M668,300 H698" fill="none" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#mb)"/>
+  <rect x="702" y="248" width="676" height="104" rx="14" fill="#FFF1F2" stroke="#F43F5E" stroke-width="1.8"/>
+  <text x="720" y="272" font-size="13.5" font-weight="700" fill="#BE123C">3. QUALITY, VISION &amp; MAINTENANCE (คุณภาพ · ซ่อมบำรุง · ความปลอดภัย)</text>
+  <g font-size="12" font-weight="600" fill="#0F172A">
+    <rect x="720" y="286" width="94" height="48" rx="8" fill="#FFF" stroke="#FDA4AF"/><text x="767" y="315" text-anchor="middle">IQS 100%</text>
+    <rect x="824" y="286" width="114" height="48" rx="8" fill="#FFF" stroke="#FDA4AF"/><text x="881" y="315" text-anchor="middle">iQMS NCR/CAR</text>
+    <rect x="948" y="286" width="116" height="48" rx="8" fill="#FFF" stroke="#FDA4AF"/><text x="1006" y="315" text-anchor="middle">Accessories AI</text>
+    <rect x="1074" y="286" width="122" height="48" rx="8" fill="#FFF" stroke="#FDA4AF"/><text x="1135" y="315" text-anchor="middle">PE Maintenance</text>
+    <rect x="1206" y="286" width="88" height="48" rx="8" fill="#FFF" stroke="#FDA4AF"/><text x="1250" y="315" text-anchor="middle">Area Access</text>
+    <rect x="1304" y="286" width="62" height="48" rx="8" fill="#FFF" stroke="#FDA4AF"/><text x="1335" y="315" text-anchor="middle">CCTV</text>
+  </g>
+
+  <!-- CLUSTER 4: SHIPPING, FINANCE & EXEC -->
+  <path d="M668,419 H698" fill="none" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#mb)"/>
+  <rect x="702" y="367" width="676" height="104" rx="14" fill="#ECFDF5" stroke="#10B981" stroke-width="1.8"/>
+  <text x="720" y="391" font-size="13.5" font-weight="700" fill="#047857">4. SHIPPING, FINANCE &amp; EXECUTIVE (ส่งออก · บัญชี · พลังงาน · ผู้บริหาร)</text>
+  <g font-size="12" font-weight="600" fill="#0F172A">
+    <rect x="720" y="405" width="124" height="48" rx="8" fill="#FFF" stroke="#6EE7B7"/><text x="782" y="434" text-anchor="middle">Loading C-TPAT</text>
+    <rect x="854" y="405" width="116" height="48" rx="8" fill="#FFF" stroke="#6EE7B7"/><text x="912" y="434" text-anchor="middle">Auto Invoice</text>
+    <rect x="980" y="405" width="114" height="48" rx="8" fill="#FFF" stroke="#6EE7B7"/><text x="1037" y="434" text-anchor="middle">Daily P&amp;L</text>
+    <rect x="1104" y="405" width="140" height="48" rx="8" fill="#FFF" stroke="#6EE7B7"/><text x="1174" y="434" text-anchor="middle">Management APS</text>
+    <rect x="1254" y="405" width="112" height="48" rx="8" fill="#FFF" stroke="#6EE7B7"/><text x="1310" y="434" text-anchor="middle">Utility TOU</text>
+  </g>
+
+  <!-- CLUSTER 5: AI, KNOWLEDGE, PEOPLE & ADMIN -->
+  <path d="M668,538 H698" fill="none" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#mb)"/>
+  <rect x="702" y="486" width="676" height="108" rx="14" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.8"/>
+  <text x="720" y="510" font-size="13.5" font-weight="700" fill="#4338CA">5. AI KNOWLEDGE, PEOPLE 4D &amp; GOVERNANCE (AI · บุคลากร · ผู้ดูแลระบบ)</text>
+  <g font-size="11.5" font-weight="600" fill="#0F172A">
+    <rect x="720" y="524" width="76" height="50" rx="8" fill="#111214"/><text x="758" y="553" text-anchor="middle" fill="#FDE68A">Global AI</text>
+    <rect x="802" y="524" width="88" height="50" rx="8" fill="#111214"/><text x="846" y="553" text-anchor="middle" fill="#FDE68A">AI RAG</text>
+    <rect x="896" y="524" width="76" height="50" rx="8" fill="#FFF" stroke="#A5B4FC"/><text x="934" y="553" text-anchor="middle">4D Grade</text>
+    <rect x="978" y="524" width="66" height="50" rx="8" fill="#FFF" stroke="#A5B4FC"/><text x="1011" y="553" text-anchor="middle">Audit 5S</text>
+    <rect x="1050" y="524" width="74" height="50" rx="8" fill="#FFF" stroke="#A5B4FC"/><text x="1087" y="553" text-anchor="middle">Daily Log</text>
+    <rect x="1130" y="524" width="72" height="50" rx="8" fill="#FFF" stroke="#A5B4FC"/><text x="1166" y="553" text-anchor="middle">Learning</text>
+    <rect x="1208" y="524" width="66" height="50" rx="8" fill="#FFF" stroke="#A5B4FC"/><text x="1241" y="553" text-anchor="middle">Planner</text>
+    <rect x="1280" y="524" width="86" height="50" rx="8" fill="#FFF" stroke="#A5B4FC"/><text x="1323" y="553" text-anchor="middle">Admin/Doc</text>
+  </g>
+
+  <!-- RIGHT VALUE-CHAIN FLOW SPINE CONNECTING CLUSTERS 1 -> 2 -> 3 -> 4 -> 5 -->
+  <path d="M1378,62 H1400 V538 H1382" fill="none" stroke="#0F172A" stroke-width="2" stroke-dasharray="4 3"/>
+  <path d="M1378,181 H1400" fill="none" stroke="#0F172A" stroke-width="2"/>
+  <path d="M1378,300 H1400" fill="none" stroke="#0F172A" stroke-width="2"/>
+  <path d="M1378,419 H1400" fill="none" stroke="#0F172A" stroke-width="2"/>
+</svg>
+</div>""",
+    src="SNC B9 Full-System Connected Architecture · *โมดูลที่อยู่ระหว่างการพัฒนา",
+    cls="static",
+    notes="หน้าปิดแสดงแผนผังโครงสร้างระบบทั้งหมดของ SNC B9 ที่เชื่อมโยงถึงกันทั้ง 5 ชั้นและ 30+ โมดูล",
 )
 
 if __name__ == "__main__":
