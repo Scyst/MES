@@ -1296,7 +1296,65 @@ export default function IqsProcessWorkspace({
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-800 dark:text-slate-100">
               ประวัติใบตรวจสอบ ({processCode}) — แตะแถวเพื่อเปิดแก้ไข
             </div>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-700">
+              {statsHistory.length === 0 ? (
+                <div className="px-4 py-8 text-center text-slate-400 space-y-3">
+                  <div>ไม่พบประวัติในช่วงที่เลือก</div>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => onTabChange?.('entry')}
+                      className="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <Plus size={15} /> ลงข้อมูลใบตรวจ
+                    </button>
+                  </div>
+                </div>
+              ) : statsHistory.map((h) => (
+                <button
+                  key={h.sheet_id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedTemplateId(Number(h.template_id));
+                    setProdDate(String(h.prod_date).slice(0, 10));
+                    setShift(h.shift || 'DAY');
+                    setPageNo(Number(h.page_no) || 1);
+                    onTabChange?.('entry');
+                  }}
+                  className="w-full text-left p-3.5 space-y-1.5 hover:bg-blue-50/60 dark:hover:bg-slate-700/40"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">{String(h.prod_date).slice(0, 10)}</span>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs font-mono">
+                        {h.shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน'} #{h.page_no}
+                      </span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-bold shrink-0 ${
+                      h.overall_result === 'OK' ? 'bg-emerald-100 text-emerald-700' : h.overall_result === 'NG' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500'
+                    }`}>
+                      {h.overall_result || 'EMPTY'}
+                    </span>
+                  </div>
+                  <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                    {h.model_no} · {h.part_name}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="min-w-0 truncate">
+                      {h.po_no && <span className="font-mono text-blue-600 dark:text-blue-400 mr-1.5">PO {h.po_no}</span>}
+                      <span>{h.machine_name || '-'}</span>
+                      {(h.qc_name || h.operator_name) && <span> · {h.qc_name || h.operator_name}</span>}
+                    </div>
+                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 shrink-0">{h.checked_slots || 0}/13</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {/* Desktop Table (Unchanged) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-500 dark:text-slate-400">
                   <tr>
@@ -1383,7 +1441,64 @@ export default function IqsProcessWorkspace({
             )}
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Card List */}
+          <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-700">
+            {templates.length === 0 ? (
+              <div className="px-4 py-8 text-center text-slate-400">
+                ยังไม่มีเทมเพลตในไลน์ {processCode}
+              </div>
+            ) : templates.map((tpl) => (
+              <div key={tpl.template_id} className="p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">{tpl.model_no}</span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-700 dark:text-slate-200">
+                    <span className={`w-2 h-2 rounded-full ${getSlotStatusDotClass(tpl.status_today)}`} />
+                    {tpl.checked_slots_today || 0}/13
+                  </span>
+                </div>
+                <div className="space-y-0.5">
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">{tpl.part_name}</div>
+                  <div className="text-xs font-mono text-slate-500">{tpl.part_code}</div>
+                  {(tpl.part_nos || tpl.dwg_no) && (
+                    <div className="text-xs font-mono text-slate-600 dark:text-slate-300">
+                      {tpl.part_nos ? `Part: ${tpl.part_nos}` : ''}{tpl.part_nos && tpl.dwg_no ? ' · ' : ''}{tpl.dwg_no ? `DWG: ${tpl.dwg_no}` : ''}
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTemplateId(Number(tpl.template_id));
+                      onTabChange?.('entry');
+                    }}
+                    className="flex-1 h-9 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-medium"
+                  >
+                    เปิดตรวจ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQrTargetTemplate(tpl)}
+                    className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium inline-flex items-center gap-1"
+                  >
+                    <QrCode size={13} /> QR
+                  </button>
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => openEditTemplateModal(tpl.template_id)}
+                      className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium inline-flex items-center gap-1"
+                    >
+                      <Edit3 size={13} /> แก้ไข
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table (Unchanged) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-xs text-slate-500">

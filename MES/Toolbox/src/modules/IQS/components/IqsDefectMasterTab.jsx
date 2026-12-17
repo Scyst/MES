@@ -187,7 +187,47 @@ export default function IqsDefectMasterTab({ lineCode, lang = 'th', defectCodes 
       )}
 
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Card List (Full width, prevents column cramping) */}
+        <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-700">
+          {filtered.map((item) => (
+            <div key={item.defect_id} className="p-3.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold text-slate-900 dark:text-white shrink-0">
+                    {item.defect_code}
+                  </span>
+                  <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium shrink-0 ${item.is_active ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'}`}>
+                    {item.is_active ? t.masterActive : t.masterInactive}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openEdit(item)}
+                  className="h-8 px-2.5 rounded-md border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700 inline-flex items-center gap-1 shrink-0"
+                >
+                  <Pencil size={12} />
+                  <span>{t.masterEdit}</span>
+                </button>
+              </div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+                {item.name_th}
+              </div>
+              {item.name_zh && (
+                <div className="text-xs text-slate-600 dark:text-slate-300">
+                  {item.name_zh}
+                </div>
+              )}
+              {item.name_en && (
+                <div className="text-xs text-slate-500 dark:text-slate-400">
+                  {item.name_en}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table (Unchanged) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-500 dark:text-slate-400">
               <tr>
