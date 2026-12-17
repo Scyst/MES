@@ -785,242 +785,91 @@ html:lang(en) .src::before{content:"Source"}
 
 
 
-@keyframes kafade{to{opacity:1}}
-@keyframes kagone{to{opacity:0}}
-@keyframes kapop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-@keyframes katype{to{clip-path:inset(0 0 0 0)}}
-@keyframes kablk{0%,100%{opacity:1}50%{opacity:.25}}
-@keyframes kaspin{to{transform:rotate(360deg)}}
-@keyframes kashim{0%{background-position:200% 0}100%{background-position:-200% 0}}
-/* a traveller: 3 waypoints as % of its layer; kaL loops, kaO ends invisible, kaS stops and stays */
-@keyframes kamv{0%{left:var(--x0);top:var(--y0);opacity:0}8%{opacity:1}45%{left:var(--x1);top:var(--y1)}88%{opacity:1}100%{left:var(--x2);top:var(--y2);opacity:0}}
-@keyframes kamvs{0%{left:var(--x0);top:var(--y0);opacity:0}10%{opacity:1}50%{left:var(--x1);top:var(--y1)}100%{left:var(--x2);top:var(--y2);opacity:1}}
-.kaly{position:absolute;inset:0;pointer-events:none}
-.katv{position:absolute;left:var(--x0);top:var(--y0);transform:translate(-50%,-50%);white-space:nowrap;font:700 14px/1.2 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;background:var(--pc);color:#111;border-radius:999px;padding:6px 12px;opacity:0;z-index:4;box-shadow:0 2px 0 #111214}
-.katv.kaw{background:#fff;border:2px solid #111214;box-shadow:none}
-.katv.kak{background:#111214;color:#fff;box-shadow:none}
-.s.on .kaly.in .katv.kaL{animation:kamv var(--d,3s) var(--t,0s) ease-in-out infinite}
-.kaly.in:has(~ .kaly.in .katv) .katv{animation:none!important;opacity:0!important}
-.s.on .kaly.in .katv.kaO{animation:kamv var(--d,1.6s) var(--t,.2s) ease-in-out forwards}
-.s.on .kaly.in .katv.kaS{animation:kamvs var(--d,1.4s) var(--t,.2s) ease-out forwards}
-.kaaf{opacity:0}
-.s.on .kaly.in .kaaf,.s.on .in>.kaaf,.s.on .in .kaaf{animation:kafade .4s var(--t,1.6s) forwards}
-.kapp{opacity:0}
-.s.on .in .kapp{animation:kapop .45s var(--t,.4s) cubic-bezier(.2,.8,.3,1.3) forwards}
-.kaln{fill:none;stroke:#111214;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
-.kadsh{fill:none;stroke:#9C9DA4;stroke-width:2.5;stroke-dasharray:7 7}
-
-/* ---------- round_trip ---------- */
-.kaj{display:flex;flex-direction:column;gap:14px}
-.kajp{position:relative;container-type:inline-size}
-.kajp>svg{display:block;width:100%;height:auto}
-.kajp text{font-family:inherit}
-.kajurl{position:absolute;left:4.9%;top:22%;transform:translateY(-50%);font:600 .76cqw/1 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;color:#111214;clip-path:inset(0 100% 0 0)}
-.s.on .kaly.in .kajurl{animation:katype 1.4s .3s steps(28) forwards}
-.kajpg{position:absolute;left:4.6%;top:31%;width:13.3%;height:46%;display:flex;flex-direction:column;gap:7%}
-.kajpg>i{display:block;border-radius:6px;background:#F1F2F4;border:2px solid #9C9DA4;height:16%;opacity:0}
-.kajpg>i.kabtn{background:#111214;border-color:#111214;height:20%}
-.kajpg>i.kahd2{border:0;background:transparent;height:12%;font-size:.95cqw;font-weight:700;line-height:1;font-style:normal;color:#111214}
-.s.on .kaly.in .kajpg>i{animation:kafade .35s calc(.25s + var(--i)*.25s) forwards}
-.kaled{animation:none}
-.s.on .kaled{animation:kablk 1.6s calc(var(--i)*.4s) infinite}
-.kajc{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
-.kajc>div{background:var(--soft);border-radius:18px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
-.kajc header{display:flex;gap:10px;align-items:center}
-.kajc header i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#111214;color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center;flex:none}
-.kajc header b{font-size:20px;line-height:1.25}
-.kajc code{display:block;font:600 14px/1.45 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;background:#fff;border-radius:8px;padding:5px 8px;color:#111214;white-space:nowrap}
-.kajc span{font-size:16px;line-height:1.4;color:#3A3B42}
-.kajc em{font-style:normal;font-size:14px;font-weight:700;background:var(--pc);color:#111!important;border-radius:999px;padding:3px 10px;align-self:flex-start}
-
-/* ---------- layer_build ---------- */
-.kabm{display:grid;grid-template-columns:540px 1fr;gap:34px;align-items:center}
-.kabv{position:relative;height:330px}
-.kabv>div{position:absolute;left:50%;top:50%;box-sizing:border-box}
-.kabv .kamg{width:530px;height:250px;margin:-125px 0 0 -265px;background:#FFE9C7;border:2px dashed #B7791F;border-radius:14px;z-index:1}
-.kabv .kabd{width:456px;height:176px;margin:-88px 0 0 -228px;background:#111214;border-radius:12px;z-index:2}
-.kabv .kapd{width:440px;height:160px;margin:-80px 0 0 -220px;background:#CDEBD8;border-radius:8px;z-index:3}
-.kabv .kact{width:320px;height:60px;margin:-30px 0 0 -160px;background:#fff;border:2px dashed #2F9E44;border-radius:6px;z-index:4;display:grid;place-items:center;font-size:22px;font-weight:700}
-.kabv small{position:absolute;left:12px;top:6px;font-size:15px;font-weight:700;color:#7A4B00}
-.kabv .kabd small{color:#111214;top:-24px;left:auto;right:2px}
-.kabv .kapd small{color:#1B5E20;left:12px;top:6px}
-.kabv .kact small{color:#2F9E44;left:auto;right:4px;top:-22px}
-.kabr{display:flex;flex-direction:column;gap:9px}
-.kabr>pre{margin:0;background:#111214;color:#E8E8EC;border-radius:14px;padding:10px 16px;font:600 16px/1.45 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;white-space:pre}
-.kabr>pre u{text-decoration:none;color:var(--pc)}
-.kabr .karow{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;background:var(--soft);border-radius:14px;padding:8px 16px;box-shadow:inset 6px 0 0 var(--c)}
-.kabr .karow b{font-size:20px}.kabr .karow span{font-size:17px;color:#3A3B42;line-height:1.4}
-.kabr .kacalc{background:#111214;color:#fff;border-radius:16px;padding:12px 18px;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
-.kabr .kacalc div{font-size:16px;line-height:1.4;color:#C9CAD1}
-.kabr .kacalc b{display:block;font-size:21px;color:#fff}.kabr .kacalc b u{text-decoration:none;color:var(--pc)}
-.kabr .kacalc p{grid-column:1/-1;margin:2px 0 0;font-size:16px;color:#C9CAD1;border-top:1px solid #3A3B42;padding-top:6px}
-.kabr .kacalc p b{display:inline;font-size:16px;color:#fff}
-
-/* ---------- tree_propagation ---------- */
-.kaeb{display:grid;grid-template-columns:560px 1fr;gap:30px;align-items:center}
-.kaeb>svg{width:100%;height:auto;display:block}
-.kaeb text{font-family:inherit}
-.kaeb .kanode rect{fill:#fff;stroke:#111214;stroke-width:2.5}
-.kaeb .kanode text{font:600 17px ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;fill:#111214}
-.kaeb .kaon rect{fill:var(--pc)}
-.kaeb .kadot{fill:#E03131;opacity:0}
-.s.on .kaeb .in .kadot{animation:kaup 2.4s var(--t,0s) ease-in-out infinite}
-@keyframes kaup{0%{opacity:0;transform:translateY(0)}10%{opacity:1}85%{opacity:1;transform:translateY(var(--dy))}100%{opacity:0;transform:translateY(var(--dy))}}
-.kaeb .karip{fill:none;stroke:#E03131;stroke-width:3;transform-box:fill-box;transform-origin:center;opacity:0}
-.s.on .kaeb .in .karip{animation:karip 1.6s infinite}
-@keyframes karip{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
-.kaebr{display:flex;flex-direction:column;gap:10px}
-.kaebr>div{background:var(--soft);border-radius:16px;padding:10px 16px;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}
-.kaebr i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#111214;color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center;margin-top:2px}
-.kaebr b{display:block;font-size:20px;line-height:1.35}.kaebr span{display:block;font-size:17px;color:#3A3B42;line-height:1.45}
-.kaebr code{font:600 .9em ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;background:#E9E9EC;border-radius:6px;padding:1px 6px}
-.kaebr .kadark{background:#111214;color:#fff}.kaebr .kadark span{color:#C9CAD1}.kaebr .kadark i{background:var(--pc);color:#111}
-.kaebr .kadark code{background:#2A2B30;color:#fff}
-
-/* ---------- gate_filter ---------- */
-.kav{display:flex;flex-direction:column;gap:14px}
-.kavp{position:relative;height:250px;background:var(--soft);border-radius:20px}
-.kavg{position:absolute;top:34px;bottom:12px;width:10px;margin-left:-5px;background:#111214;border-radius:6px}
-.kavg>b{position:absolute;top:-28px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:15px;background:#111214;color:#fff;border-radius:999px;padding:3px 12px}
-.kavsrc{position:absolute;font-size:14px;font-weight:700;color:#5F6068;display:flex;align-items:center;gap:6px}
-.kavsrc .ico{width:22px;height:22px}
-.kavdb{position:absolute;right:16px;top:14%;width:88px;text-align:center;font-size:14px;font-weight:700}
-.kavdb .ico{width:44px;height:44px;color:color-mix(in srgb,var(--pc) 75%,#000)}
-.kavm{position:absolute;transform:translateY(-50%);font-size:15px;font-weight:700;border-radius:10px;padding:5px 10px;white-space:nowrap;background:#FFE3E3;color:#B42318;border:1.5px solid #F1A5A5;opacity:0}
-.kavm.kaok{background:#E6F4EA;color:#1B5E20;border-color:#9BD3AE}
-.kavc{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.kavc>div{background:var(--soft);border-radius:18px;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
-.kavc header{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.kavc header b{font-size:20px}.kavc header em{font-style:normal;font-size:14px;font-weight:700;background:#111214;color:#fff!important;border-radius:999px;padding:3px 10px;white-space:nowrap}
-.kavc code{display:block;font:600 14.5px/1.45 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;background:#fff;border-radius:8px;padding:6px 9px;white-space:pre-wrap}
-.kavc span{font-size:16px;line-height:1.4;color:#3A3B42}.kavc span b{color:#111214}
-
-/* ---------- execution_order ---------- */
-.kael{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:stretch}
-.kael .kalft{display:flex;flex-direction:column;gap:12px}
-.kael pre{margin:0;background:#111214;color:#E8E8EC;border-radius:18px;padding:14px 18px;font:500 15px/1.55 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;white-space:pre}
-.kael pre u{text-decoration:none;color:var(--pc);font-weight:700}
-.kaco{background:#fff;border:2.5px solid #111214;border-radius:16px;padding:8px 14px;font:600 15.5px/1.5 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;min-height:160px}
-.kaco>small{display:block;font-size:13px;font-weight:700;line-height:1.4;color:#6B6C74;margin-bottom:2px}
-.kaco>div>span{opacity:0}
-.s.on .kaco>div.in>span{animation:kafade .35s var(--t,1.5s) forwards}
-.kaed{position:relative;min-height:390px}
-.kabx{position:absolute;border-radius:16px;background:var(--soft);padding:8px 12px;box-sizing:border-box}
-.kabx>b{display:block;font-size:18px;line-height:1.3}.kabx>span{display:block;font-size:14.5px;color:#5F6068;line-height:1.35}
-.kabx.kasb{border:2.5px solid #111214;background:#fff}
-.kaed .katv{font-size:13.5px;padding:5px 10px}
-.kaed .kast{position:absolute;left:16%;top:84%;transform:translate(-50%,-50%);font:700 14px/1 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;background:#111214;color:#fff;border-radius:8px;padding:7px 12px;opacity:0}
-.s.on .kaly.in .kast{animation:kastk 2.2s .1s forwards}
-@keyframes kastk{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
-.kaed .kalp{position:absolute;left:34.2%;top:44%;width:30px;height:30px;color:#6B6C74}
-.s.on .kaed .kalp{animation:kaspin 3s linear infinite}
-.kael .kaeq{grid-column:1/-1;background:#111214;color:#fff;border-radius:16px;padding:10px 18px;font-size:17px;line-height:1.45}
-.kael .kaeq b{color:var(--pc)}
-
-/* ---------- lanes_compare ---------- */
-.kart{display:flex;flex-direction:column;gap:10px}
-.kartr{display:grid;grid-template-columns:190px 1fr 250px;gap:18px;align-items:center}
-.kartr.kahd{margin-bottom:-4px}
-.kartr.kahd .kaax{position:relative;height:22px;font-size:14px;color:#6B6C74;font-weight:600}
-.kartr.kahd .kaax span{position:absolute;transform:translateX(-50%)}
-.kartr.kahd .kaax span:first-child{transform:none}.kartr.kahd .kaax span:last-child{transform:translateX(-100%)}
-.kartr>.kalb b{display:block;font-size:21px;line-height:1.3}.kartr>.kalb span{display:block;font-size:15px;color:#5F6068;line-height:1.35}
-.kartk{position:relative;height:82px;background:var(--soft);border-radius:14px}
-.kartk .kasv,.kartk .kacl{position:absolute;left:10px;font-size:12px;font-weight:700;color:#6B6C74}
-.kartk .kasv{top:5px}.kartk .kacl{bottom:5px}
-.kartk .kaev{position:absolute;left:23.3%;top:-6px;bottom:-6px;border-left:2.5px dashed #E03131;z-index:1}
-.kartk .kaar{position:absolute;width:3px;background:#111214;top:22px;bottom:22px;margin-left:-1.5px;opacity:0}
-.kartk .kaar::after{content:"";position:absolute;left:-5px;width:0;height:0;border:6.5px solid transparent}
-.kartk .kaar.kau::after{top:-9px;border-bottom:9px solid #111214;border-top:0}
-.kartk .kaar.kad::after{bottom:-9px;border-top:9px solid #111214;border-bottom:0}
-.kartk .kaar.kahot{background:#E03131}.kartk .kaar.kahot.kad::after{border-top-color:#E03131}.kartk .kaar.kahot.kau::after{border-bottom-color:#E03131}
-.kartk .kaar.kagr{background:#2F9E44}.kartk .kaar.kagr.kau::after{border-bottom-color:#2F9E44}
-.kartk .katg{position:absolute;top:50%;transform:translate(6px,-50%);font-size:13px;font-weight:700;white-space:nowrap;background:#fff;border-radius:8px;padding:2px 7px;opacity:0;z-index:2}
-.kartk .katg.kahot{color:#B42318}.kartk .katg.kagr{color:#1B5E20}.kartk .katg.kamu{color:#8E8F97}
-.kartk .kapip{position:absolute;left:0;right:0;top:50%;height:10px;margin-top:-5px;background:color-mix(in srgb,var(--pc) 35%,#fff);border:2px solid color-mix(in srgb,var(--pc) 70%,#000);border-radius:999px;transform-origin:left;transform:scaleX(0)}
-.s.on .kartr.in .kartk .kaar,.s.on .kartr.in .kartk .katg{animation:kafade .3s calc(.2s + var(--i)*.35s) forwards}
-.s.on .kartr.in .kartk .kapip{animation:kapipe 1s .1s ease-out forwards}
-@keyframes kapipe{to{transform:none}}
-.kartk .kaphd{position:absolute;top:0;bottom:0;width:2px;background:var(--pc);left:0;opacity:0;z-index:3}
-.s.on .kartr.in .kartk .kaphd{animation:kaph 6s linear infinite}
-@keyframes kaph{0%{left:0;opacity:0}3%{opacity:1}97%{opacity:1}100%{left:100%;opacity:0}}
-.kartr>.kars{background:var(--soft);border-radius:14px;padding:8px 14px;font-size:15px;color:#3A3B42;line-height:1.4}
-.kartr>.kars b{display:block;font-size:20px;color:#111214}
-.kartr>.kars b.kahot{color:#B42318}.kartr>.kars b.kagr{color:#1B5E20}
-.karto{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:4px}
-.karto>div{background:#111214;color:#C9CAD1;border-radius:14px;padding:9px 16px;font-size:16px;line-height:1.4}
-.karto>div b{color:#fff;display:block;font-size:18px}
-
-/* ---------- extras for principle_examples mini screens (empty state, list rows) ---------- */
-.kask{display:block;height:20px;border-radius:6px;margin:0 0 7px;background:linear-gradient(90deg,#ECEDF0 25%,#F7F7F9 50%,#ECEDF0 75%);background-size:200% 100%}
-.s.on .in .kask{animation:kashim 1.4s linear infinite}
-.kaspn{display:block;width:26px;height:26px;margin:10px auto 0;border-radius:50%;border:3.5px solid #E3E5EA;border-top-color:#111214}
-.s.on .in .kaspn{animation:kaspin .9s linear infinite}
-.kaemp{text-align:center;padding-top:10px}
-.kaemp i{display:block;font-style:normal;font-size:28px;line-height:1.2}
-.kaemp b{display:block;font-size:14px;margin:4px 0 2px}
-.kaemp small{display:block;font-size:12px;color:#6B6C74;margin-bottom:8px}
-.karw{display:flex;justify-content:space-between;border-radius:8px;padding:4px 8px;margin-bottom:5px;background:#F1F2F4;font-size:13px}
-.karw.kaal{background:#FFE3E3;color:#B42318;font-weight:700}
-
-.kant{margin-top:20px;border-radius:16px;padding:11px 20px;font-size:19px;line-height:1.45;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:baseline}
-.kant>b{font-size:16px;white-space:nowrap;border-radius:999px;padding:3px 12px}
-.kant.kamiss{background:#FFF1F1;color:#5C1A16}.kant.kamiss>b{background:#E03131;color:#fff}
-.kant.kanum{background:#F1F2F4;color:#3A3B42}.kant.kanum>b{background:#111214;color:#fff}
-.kant.kado{background:#EAF6EC;color:#1B4D23}.kant.kado>b{background:#2F9E44;color:#fff}
-.eac code.kacb{display:block;font:600 15.5px/1.5 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;background:#111214;color:#E8E8EC;border-radius:10px;padding:8px 12px;margin:6px 0 8px;white-space:pre}
-.kant code{font:600 .9em ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;background:rgba(255,255,255,.75);border-radius:6px;padding:1px 6px}
-
-
-/* Custom compact classes (prefix bp) */
+/* Custom compact classes (strict bp- prefix to avoid collisions with talk.css) */
 .bp-flow{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:26px}
-.bp-fc{background:var(--soft);border-radius:18px;padding:18px 14px;border-top:4px solid var(--pc);display:flex;flex-direction:column;gap:8px}
-.bp-fc .bp-n{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--ink)}
-.bp-fc .bp-n i{font-style:normal;width:28px;height:28px;border-radius:50%;background:#111214;color:#fff;display:grid;place-items:center;font-size:14px}
-.bp-fc b{font-size:21px;line-height:1.3;color:var(--ink)}
-.bp-fc span{font-size:16px;line-height:1.45;color:var(--muted)}
-.bp-fc code{font:600 13.5px/1.3 ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);padding:4px 8px;border-radius:8px;color:#111214;margin-top:auto}
+.bp-fc{background:var(--soft);border-radius:18px;padding:18px 14px;border-top:4px solid var(--pc);display:flex;flex-direction:column;gap:8px;min-width:0}
+.bp-fc .bp-n{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--ink)}
+.bp-fc .bp-n i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#111214;color:#fff;display:grid;place-items:center;font-size:13px;flex-shrink:0}
+.bp-fc .bp-n .ico{width:20px;height:20px;flex-shrink:0;color:color-mix(in srgb,var(--pc) 75%,#000)}
+.bp-fc b{font-size:20px;line-height:1.3;color:var(--ink)}
+.bp-fc span{font-size:15.5px;line-height:1.45;color:var(--muted)}
+.bp-fc code{font:600 13px/1.35 ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);padding:5px 8px;border-radius:8px;color:#111214;margin-top:auto;word-break:break-word}
 
-.bp-3dwrap{display:grid;grid-template-columns:760px 1fr;gap:32px;align-items:center;margin-top:10px}
+/* Slide 3: 3D Stage & Billboard fix so label3d stays upright above boxes */
+.bp-3dwrap{display:grid;grid-template-columns:760px 1fr;gap:32px;align-items:center;margin-top:16px}
+.bp-3dstage{position:relative}
 .bp-3dcards{display:flex;flex-direction:column;gap:14px}
 .bp-3dc{background:var(--soft);border-radius:18px;padding:16px 20px;border-left:6px solid var(--c,var(--pc))}
-.bp-3dc b{display:block;font-size:21px;line-height:1.3;color:var(--ink)}
-.bp-3dc span{display:block;font-size:16.5px;line-height:1.45;color:var(--muted);margin-top:4px}
+.bp-3dc b{display:block;font-size:20px;line-height:1.3;color:var(--ink)}
+.bp-3dc span{display:block;font-size:16px;line-height:1.45;color:var(--muted);margin-top:4px}
+.m3 .bb[data-s]{opacity:0;visibility:hidden;transform:var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)) translate(-50%,-100%);transition:opacity .5s ease,visibility 0s}
+.m3 .bb[data-s].in,.static .m3 .bb[data-s]{opacity:1;visibility:visible;transform:var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)) translate(-50%,-100%)}
+.bp-tag3{font-size:17px;padding:7px 13px;border-radius:12px;margin-bottom:6px;line-height:1.25}
+.bp-tag3 small{font-size:13.5px}
 
-.bp-wf{display:grid;grid-template-columns:1fr 28px 1.15fr 28px 1.1fr 28px 1.2fr 28px .95fr;align-items:center;gap:6px;margin-top:24px}
-.bp-box{background:var(--soft);border:1.5px solid var(--line);border-radius:16px;padding:18px 14px;text-align:center}
-.bp-box.dk{background:#111214;color:#fff;border-color:#111214}
-.bp-box.am{background:var(--pc);color:#111214;border-color:var(--pc)}
-.bp-box b{display:block;font-size:19px;line-height:1.3}
-.bp-box span{display:block;font-size:15px;line-height:1.4;opacity:.85;margin-top:5px}
-.bp-arr{text-align:center;font-size:24px;color:var(--muted);font-weight:700}
+/* Slide 4: Workflow (strictly bp- prefixed classes) */
+.bp-wf{display:grid;grid-template-columns:1fr 24px 1.15fr 24px 1.1fr 24px 1.25fr 24px .9fr;align-items:center;gap:4px;margin-top:34px}
+.bp-box{background:var(--soft);border:1.5px solid var(--line);border-radius:16px;padding:18px 14px;text-align:center;min-width:0}
+.bp-box-dark{background:#111214;color:#fff;border-color:#111214}
+.bp-box-amber{background:var(--pc);color:#111214;border-color:var(--pc)}
+.bp-box b{display:block;font-size:18.5px;line-height:1.35}
+.bp-box span{display:block;font-size:14.5px;line-height:1.4;opacity:.88;margin-top:6px}
+.bp-arr{text-align:center;font-size:22px;color:var(--muted);font-weight:700}
 .bp-pills{display:flex;flex-direction:column;gap:10px}
-.bp-pill{background:#D8EAE7;color:#111214;border-radius:12px;padding:11px 12px;font-size:16px;font-weight:700;text-align:center}
-.bp-pill.p2{background:#FCE4C8}
-.bp-sap{margin-top:22px;background:#F4F4F6;border:1.5px solid var(--line);border-radius:14px;padding:12px 18px;display:flex;align-items:center;gap:14px;font-size:17px;color:var(--ink)}
-.bp-sap b{background:#111214;color:#fff;font-size:14px;padding:4px 10px;border-radius:8px}
+.bp-pill{background:#D8EAE7;color:#111214;border-radius:12px;padding:11px 12px;font-size:15.5px;font-weight:700;text-align:center}
+.bp-pill-warm{background:#FCE4C8}
+.bp-sap{margin-top:28px;background:#F4F4F6;border:1.5px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;align-items:center;gap:14px;font-size:16.5px;color:var(--ink)}
+.bp-sap b{background:#111214;color:#fff;font-size:14px;padding:4px 10px;border-radius:8px;flex-shrink:0}
 
-.bp-io{display:grid;grid-template-columns:1.1fr 28px .95fr 28px 1.1fr;gap:10px;align-items:stretch;margin-top:18px}
-.bp-col{background:var(--soft);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
-.bp-col.mid{background:#111214;color:#fff;justify-content:center;text-align:center}
+/* Slide 5: Input -> LocalLLM -> Output (strictly bp- prefixed classes) */
+.bp-io{display:grid;grid-template-columns:1.15fr 28px .9fr 28px 1.15fr;gap:8px;align-items:stretch;margin-top:22px}
+.bp-col{background:var(--soft);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.bp-col-center{background:#111214;color:#fff;justify-content:center;text-align:center}
 .bp-col h3{margin:0 0 4px;font-size:19px;padding-bottom:8px;border-bottom:2px solid var(--pc)}
-.bp-col.mid h3{border-color:rgba(255,255,255,.2);color:var(--pc);font-size:23px}
-.bp-it{background:#fff;border-radius:12px;padding:10px 12px}
-.bp-it b{display:block;font-size:17px;color:var(--ink)}
-.bp-it span{display:block;font-size:15px;color:var(--muted);line-height:1.4;margin-top:3px}
-.bp-tag{display:inline-block;background:#111214;color:#F5A524;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-left:6px}
+.bp-col-center h3{border-color:rgba(255,255,255,.2);color:var(--pc);font-size:23px;line-height:1.35}
+.bp-it{background:#fff;border-radius:12px;padding:10px 13px}
+.bp-it b{display:block;font-size:16.5px;color:var(--ink);line-height:1.3}
+.bp-it span{display:block;font-size:14.5px;color:var(--muted);line-height:1.4;margin-top:3px}
+.bp-it .bp-tag{display:inline-block;background:#111214;color:#F5A524!important;font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-left:6px;vertical-align:middle}
 
-.bp-2x2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+/* Slide 6: Animated 3-Gate RAG Pipeline */
+.bp-rag{display:flex;flex-direction:column;gap:18px;margin-top:24px}
+.bp-rag-track{position:relative;height:310px;background:var(--soft);border-radius:22px;padding:58px 24px 18px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.bp-rag-gate{position:absolute;top:44px;bottom:14px;width:6px;background:#111214;border-radius:4px;z-index:1}
+.bp-rag-gate b{position:absolute;top:-32px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;background:#111214;color:#fff;padding:3px 12px;border-radius:999px}
+.bp-rag-sink{position:absolute;right:20px;top:50%;transform:translateY(-50%);width:155px;background:#fff;border:2px solid color-mix(in srgb,var(--pc) 75%,#000);border-radius:16px;padding:14px 10px;text-align:center;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.bp-rag-sink .ico{width:34px;height:34px;margin:0 auto 6px;color:color-mix(in srgb,var(--pc) 75%,#000)}
+.bp-rag-sink b{display:block;font-size:16px;color:var(--ink);white-space:nowrap}
+.bp-rag-sink span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+.bp-rag-lane{position:relative;height:50px;display:flex;align-items:center;z-index:3}
+.bp-rag-lane[data-s]{opacity:0;transform:translateX(-90px);transition:opacity .5s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.bp-rag-lane[data-s].in,.static .bp-rag-lane[data-s]{opacity:1;transform:none}
+.bp-rag-line{position:absolute;left:0;top:50%;height:3px;background:#CBD5E1;transform:translateY(-50%);border-radius:2px}
+.bp-rag-line.ok{background:color-mix(in srgb,var(--pc) 75%,#000)}
+.bp-rag-doc{position:relative;background:#fff;border:1.5px solid #CBD5E1;border-radius:10px;padding:6px 12px;font-size:14.5px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;z-index:2}
+.bp-rag-doc .ico{width:16px;height:16px;flex-shrink:0}
+.bp-rag-res{position:absolute;transform:translateX(-50%);font-size:14px;font-weight:700;padding:5px 11px;border-radius:10px;white-space:nowrap;background:#FFE3E3;color:#B42318;border:1.5px solid #F1A5A5;z-index:4}
+.bp-rag-res.ok{background:#E6F4EA;color:#1B5E20;border-color:#9BD3AE}
+.bp-rag-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.bp-rag-card{background:var(--soft);border-radius:18px;padding:14px 18px;display:flex;flex-direction:column;gap:6px}
+.bp-rag-card header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bp-rag-card header b{font-size:18.5px;color:var(--ink)}
+.bp-rag-card header em{font-style:normal;font-size:13px;font-weight:700;background:#111214;color:#fff!important;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.bp-rag-card code{display:block;font:600 13.5px/1.4 ui-monospace,Consolas,monospace;background:#fff;border-radius:8px;padding:5px 9px;color:#111214}
+.bp-rag-card span{font-size:15.5px;line-height:1.4;color:var(--muted)}
+
+/* Slide 8 & 9 */
+.bp-2x2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}
 .bp-sc{background:var(--soft);border-radius:18px;padding:22px 24px;border-left:6px solid var(--pc)}
-.bp-sc b{display:block;font-size:22px;color:var(--ink);margin-bottom:6px}
-.bp-sc span{display:block;font-size:17.5px;line-height:1.5;color:var(--muted)}
+.bp-sc b{display:block;font-size:21px;color:var(--ink);margin-bottom:6px}
+.bp-sc span{display:block;font-size:17px;line-height:1.5;color:var(--muted)}
 
-.bp-rm{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
-.bp-rmc{background:var(--soft);border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:11px}
-.bp-rmc h3{margin:0;font-size:21px;padding-bottom:8px;border-bottom:2px solid var(--pc);white-space:nowrap}
+.bp-rm{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:20px}
+.bp-rmc{background:var(--soft);border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:11px;min-width:0}
+.bp-rmc h3{margin:0;font-size:20px;padding-bottom:8px;border-bottom:2px solid var(--pc);white-space:nowrap}
 .bp-rmi{background:#fff;border-radius:12px;padding:11px 14px}
-.bp-rmi b{display:block;font-size:17.5px;color:var(--ink)}
-.bp-rmi span{display:block;font-size:15.5px;color:var(--muted);line-height:1.4;margin-top:3px}
+.bp-rmi b{display:block;font-size:17px;color:var(--ink)}
+.bp-rmi span{display:block;font-size:15px;color:var(--muted);line-height:1.4;margin-top:3px}
 </style></head><body><svg width="0" height="0" style="position:absolute"><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" />
   <path d="m12 5 7 7-7 7" /></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" />
   <circle cx="12" cy="12" r="2" />
@@ -1036,7 +885,8 @@ html:lang(en) .src::before{content:"Source"}
   <circle cx="16" cy="13" r=".5" />
   <circle cx="18" cy="3" r=".5" />
   <circle cx="20" cy="21" r=".5" />
-  <circle cx="20" cy="8" r=".5" /></symbol><symbol id="i-clipboard-check" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+  <circle cx="20" cy="8" r=".5" /></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" />
+  <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-clipboard-check" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
   <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
   <path d="m9 14 2 2 4-4" /></symbol><symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3" />
   <path d="M3 5V19A9 3 0 0 0 21 19V5" />
@@ -1078,8 +928,7 @@ html:lang(en) .src::before{content:"Source"}
   <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
   <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4" />
   <path d="M2 7h20" />
-  <path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7" /></symbol><symbol id="i-tablet" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
-  <line x1="12" x2="12.01" y1="18" y2="18" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
   <circle cx="9" cy="7" r="4" />
   <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
   <path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol></svg><div id="vp"><div id="stage"><section class="s dark" style="--pc:#F5A524"><div class="cover-bg"></div><div class="gridbg"></div>
@@ -1088,15 +937,18 @@ html:lang(en) .src::before{content:"Source"}
 <div class="bp-flow">
   <div class="bp-fc" data-s="1"><div class="bp-n"><i>1</i><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-clipboard-check"/></svg></span>รับ PO</div><b>รับคำสั่งซื้อลูกค้า</b><span>ดูความต้องการวัตถุดิบเทียบสต็อก</span><code>#/sales</code></div>
   <div class="bp-fc" data-s="2"><div class="bp-n"><i>2</i><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-qr-code"/></svg></span>รับเข้า</div><b>สโตร์และติดป้าย QR</b><span>ตรวจนับรับเข้าและพิมพ์ป้ายแท็ก</span><code>#/store</code></div>
-  <div class="bp-fc" data-s="3"><div class="bp-n"><i>3</i><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-users"/></svg></span>วางแผน/เบิก</div><b>จัดคนและจ่าย FIFO</b><span>จัดคนลงไลน์และเบิกจ่ายหน้าไลน์</span><code>#/planning · #/requisition</code></div>
-  <div class="bp-fc" data-s="4"><div class="bp-n"><i>4</i><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-factory"/></svg></span>ผลิต</div><b>ยิงยอดผลิตและ OEE</b><span>ตัดสต็อก BOM อัตโนมัติ พิมพ์ป้าย FG</span><code>#/production · #/oee</code></div>
+  <div class="bp-fc" data-s="3"><div class="bp-n"><i>3</i><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-users"/></svg></span>วางแผน/เบิก</div><b>จัดคนและจ่าย FIFO</b><span>จัดคนลงไลน์และเบิกจ่ายหน้าไลน์</span><code>#/planning<br>#/requisition</code></div>
+  <div class="bp-fc" data-s="4"><div class="bp-n"><i>4</i><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-factory"/></svg></span>ผลิต</div><b>ยิงยอดผลิตและ OEE</b><span>ตัดสต็อก BOM อัตโนมัติ พิมพ์ป้าย FG</span><code>#/production<br>#/oee</code></div>
   <div class="bp-fc" data-s="5"><div class="bp-n"><i>5</i><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-scan-eye"/></svg></span>QC 100%</div><b>ตรวจมาตรฐานและกล้อง AI</b><span>ตรวจ IQS กล้องอุปกรณ์เสริม และ NCR</span><code>#/iqs · #/qms</code></div>
-  <div class="bp-fc" data-s="6"><div class="bp-n"><i>6</i><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-banknote"/></svg></span>ส่งออก/งบ</div><b>ตรวจตู้และปิด Daily P&amp;L</b><span>ตรวจตู้ C-TPAT ออก Invoice ปิดงบ</span><code>#/loading-report · #/daily-pl</code></div>
+  <div class="bp-fc" data-s="6"><div class="bp-n"><i>6</i><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-banknote"/></svg></span>ส่งออก/งบ</div><b>ตรวจตู้และปิด Daily P&amp;L</b><span>ตรวจตู้ C-TPAT ออก Invoice ปิดงบ</span><code>#/loading-report<br>#/daily-pl</code></div>
 </div>
 <div class="ftl"></div><div class="src">โครงสร้างการทำงานจริงใน TOOLBOX OS (17 ธ.ค. 2569)</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>2 / 10</b></div><aside class="notes">คลิก 1–6 เพื่อไล่ทีละขั้นตั้งแต่รับ PO จนถึงปิดงบ Daily P&amp;L</aside></section>
 <section class="s " style="--pc:#3B9EFF"><div class="hd"><h2>แยกหน้าที่ชัดระหว่าง <em>Server ส่วนกลาง เครื่อง B9 และ SAP</em></h2></div>
 <div class="bp-3dwrap">
-  <div><div class="m3 " data-rx="58" data-rz="-20" data-sw="6" style="height:470px;--k:0.72;--cy:56%;"><div class="world"><i class="plane floor" style="width:860px;height:620px;transform:translate3d(-430.0px,-310.0px,0px)"></i><i class="plane wire3" style="--c:#3B9EFF;width:520px;height:10px;margin-top:-5.0px;transform:translate3d(-260px,0px,2px) rotateZ(0deg)"></i><i class="plane wire3" style="--c:#F5A524;width:240px;height:8px;margin-top:-4.0px;transform:translate3d(-60px,10px,2px) rotateZ(52deg)"></i><div class="box " style="--c:#1D4ED8;width:170px;height:160px;transform:translate3d(-330px,-80px,0px)" ><i class="t" style="left:0;top:0;width:170px;height:160px;transform:translateZ(165px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-database"/></svg></span></i><i class="fy" style="left:0;top:-165px;width:170px;height:165px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:-5px;width:170px;height:165px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-165px;top:0;width:165px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:5px;top:0;width:165px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box glow" style="--c:#F5A524;width:160px;height:160px;transform:translate3d(-80px,-80px,0px)" ><i class="t" style="left:0;top:0;width:160px;height:160px;transform:translateZ(115px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-brain-circuit"/></svg></span></i><i class="fy" style="left:0;top:-115px;width:160px;height:115px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:45px;width:160px;height:115px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-115px;top:0;width:115px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:45px;top:0;width:115px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box " style="--c:#2C3E55;width:160px;height:160px;transform:translate3d(180px,-80px,0px)" ><i class="t" style="left:0;top:0;width:160px;height:160px;transform:translateZ(130px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-sheet"/></svg></span></i><i class="fy" style="left:0;top:-130px;width:160px;height:130px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:30px;width:160px;height:130px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-130px;top:0;width:130px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:30px;top:0;width:130px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="bb" data-s="1" style="--p:translate3d(-245px,0px,200px)"><div class="tag3">Server ส่วนกลาง (IT ดูแล)<br><small>Web + SQL Server</small></div></div><div class="bb" data-s="2" style="--p:translate3d(0px,0px,155px)"><div class="tag3">เครื่อง PoC ที่ B9<br><small>LocalLLM + ไฟล์วิดีโอ</small></div></div><div class="bb" data-s="3" style="--p:translate3d(260px,0px,170px)"><div class="tag3">SAP ERP (Read-Only)<br><small>อ่านอย่างเดียว ไม่เขียนกลับ</small></div></div><div class="hint3"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-rotate-3d"/></svg></span> ลากเพื่อหมุนดูตำแหน่งเซิร์ฟเวอร์</div></div></div></div>
+  <div class="bp-3dstage">
+    <div class="m3 " data-rx="58" data-rz="-20" data-sw="6" style="height:460px;--k:0.72;--cy:58%;"><div class="world"><i class="plane floor" style="width:860px;height:620px;transform:translate3d(-430.0px,-310.0px,0px)"></i><i class="plane wire3" style="--c:#3B9EFF;width:520px;height:10px;margin-top:-5.0px;transform:translate3d(-260px,0px,2px) rotateZ(0deg)"></i><i class="plane wire3" style="--c:#F5A524;width:240px;height:8px;margin-top:-4.0px;transform:translate3d(-60px,10px,2px) rotateZ(52deg)"></i><div class="box " style="--c:#1D4ED8;width:170px;height:160px;transform:translate3d(-330px,-80px,0px)" ><i class="t" style="left:0;top:0;width:170px;height:160px;transform:translateZ(165px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-database"/></svg></span></i><i class="fy" style="left:0;top:-165px;width:170px;height:165px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:-5px;width:170px;height:165px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-165px;top:0;width:165px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:5px;top:0;width:165px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box glow" style="--c:#F5A524;width:160px;height:160px;transform:translate3d(-80px,-80px,0px)" ><i class="t" style="left:0;top:0;width:160px;height:160px;transform:translateZ(115px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-brain-circuit"/></svg></span></i><i class="fy" style="left:0;top:-115px;width:160px;height:115px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:45px;width:160px;height:115px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-115px;top:0;width:115px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:45px;top:0;width:115px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box " style="--c:#2C3E55;width:160px;height:160px;transform:translate3d(180px,-80px,0px)" ><i class="t" style="left:0;top:0;width:160px;height:160px;transform:translateZ(130px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-sheet"/></svg></span></i><i class="fy" style="left:0;top:-130px;width:160px;height:130px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:30px;width:160px;height:130px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-130px;top:0;width:130px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:30px;top:0;width:130px;height:160px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="bb" data-s="1" style="--p:translate3d(-245px,-10px,210px)"><div class="tag3 bp-tag3"><div><b>Server ส่วนกลาง</b><small>Web + SQL Server (IT ดูแล)</small></div></div></div><div class="bb" data-s="2" style="--p:translate3d(0px,40px,155px)"><div class="tag3 bp-tag3"><div><b>เครื่อง PoC ที่ B9</b><small>LocalLLM + ไฟล์วิดีโอ</small></div></div></div><div class="bb" data-s="3" style="--p:translate3d(260px,-10px,175px)"><div class="tag3 bp-tag3"><div><b>SAP ERP</b><small>อ่านอย่างเดียว ไม่เขียนกลับ</small></div></div></div></div></div>
+    <div class="hint3"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-rotate-3d"/></svg></span> ลากเพื่อหมุนดูตำแหน่งเซิร์ฟเวอร์</div>
+  </div>
   <div class="bp-3dcards">
     <div class="bp-3dc" style="--c:#3B9EFF" data-s="1"><b>1. Server ส่วนกลาง (IT ส่วนกลางดูแล)</b><span>รันหน้าเว็บ TOOLBOX OS และฐานข้อมูลกลาง SQL Server</span></div>
     <div class="bp-3dc" style="--c:#F5A524" data-s="2"><b>2. เครื่องคอมพิวเตอร์ PoC ที่ B9</b><span>รัน LocalLLM ชั่วคราวระหว่างรอ Server IT และเก็บไฟล์วิดีโอ CCTV</span></div>
@@ -1108,17 +960,17 @@ html:lang(en) .src::before{content:"Source"}
 <div class="bp-wf">
   <div class="bp-box" data-s="1"><b>หน้างาน / สโตร์ / มิเตอร์ไฟ</b><span>ส่งยอดผลิต สต็อก ซ่อม พลังงาน</span></div>
   <div class="bp-arr" data-s="1">→</div>
-  <div class="bp-box dk" data-s="1"><b>Server ส่วนกลาง (IT ดูแล)</b><span>รวมตัวเลขทั้งหมดเข้า SQL Server</span></div>
+  <div class="bp-box bp-box-dark" data-s="1"><b>Server ส่วนกลาง (IT ดูแล)</b><span>รวมตัวเลขทั้งหมดเข้า SQL Server</span></div>
   <div class="bp-arr" data-s="2">→</div>
-  <div class="bp-box dk" data-s="2"><b>Local AI เครื่อง PoC B9</b><span>อ่านข้อมูลกลาง + คลังคู่มือ SOP</span></div>
+  <div class="bp-box bp-box-dark" data-s="2"><b>Local AI เครื่อง PoC B9</b><span>อ่านข้อมูลกลาง + คลังคู่มือ SOP</span></div>
   <div class="bp-arr" data-s="3">→</div>
   <div class="bp-pills" data-s="3">
     <div class="bp-pill">ถามยอด → ตอบทันทีพร้อมที่มา</div>
-    <div class="bp-pill p2">ถามทำไม → ชี้สาเหตุ</div>
+    <div class="bp-pill bp-pill-warm">ถามทำไม → ชี้สาเหตุ</div>
     <div class="bp-pill">ถามวิธีทำ → ค้นคู่มือ SOP/WI</div>
   </div>
   <div class="bp-arr" data-s="4">→</div>
-  <div class="bp-box am" data-s="4"><b>สั่งแก้ได้ทันที</b><span>ไม่ต้องรอสรุปรายงาน</span></div>
+  <div class="bp-box bp-box-amber" data-s="4"><b>สั่งแก้ได้ทันที</b><span>ไม่ต้องรอสรุปรายงาน</span></div>
 </div>
 <div class="bp-sap" data-s="1"><b>SAP (Read-Only)</b><span>ดึงข้อมูลบางส่วนจาก SAP เข้า Server ส่วนกลางอย่างเดียว ไม่เขียนกลับลง SAP • AI อ่านอย่างเดียว ไม่สั่งเครื่องจักร</span></div>
 <div class="ftl"></div><div class="src">Workflow การใช้งานจริงหน้างานและผู้บริหาร</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>4 / 10</b></div><aside class="notes">คลิก 1 ข้อมูลเข้า Server กลาง + SAP อ่านอย่างเดียว · คลิก 2 Local AI ดึงข้อมูล · คลิก 3 แตก 3 คำตอบ · คลิก 4 สั่งแก้ทันที</aside></section>
@@ -1131,10 +983,10 @@ html:lang(en) .src::before{content:"Source"}
     <div class="bp-it"><b>คำถามและรูปถ่ายหน้างาน</b><span>ถามภาษาไทย-อังกฤษผ่านแชตบนหน้าจอ</span></div>
   </div>
   <div class="bp-arr" style="align-self:center">→</div>
-  <div class="bp-col mid">
+  <div class="bp-col bp-col-center">
     <h3>LocalLLM<br>เครื่อง PoC ที่ B9</h3>
-    <p style="font-size:16px;color:#D4D4DC;margin:6px 0">โมเดลเล็ก 4B (8 GB VRAM)<br>ระหว่างรอ Server ส่วนกลาง IT</p>
-    <p style="font-size:15px;color:#F5A524;margin:6px 0 0">สอนด้วย RAG เท่านั้น (ยังไม่ Fine-Tune)</p>
+    <p style="font-size:16px;color:#D4D4DC;margin:6px 0;line-height:1.45">โมเดลเล็ก 4B (8 GB VRAM)<br>ระหว่างรอ Server ส่วนกลาง IT</p>
+    <p style="font-size:15px;color:#F5A524;margin:8px 0 0;line-height:1.45">สอนด้วย RAG เท่านั้น<br>(ยังไม่ Fine-Tune โมเดล)</p>
   </div>
   <div class="bp-arr" style="align-self:center">→</div>
   <div class="bp-col">
@@ -1142,12 +994,62 @@ html:lang(en) .src::before{content:"Source"}
     <div class="bp-it"><b>ตอบตัวเลข KPI พร้อมที่มา</b><span>ระบุวันที่ ไลน์ และตารางอ้างอิง</span></div>
     <div class="bp-it"><b>ชี้สาเหตุและแจ้งเตือนยามเช้า</b><span>สรุปจุดเสี่ยงและงานค้างตั้งแต่เช้า</span></div>
     <div class="bp-it"><b>ค้นขั้นตอนตามมาตรฐาน SOP/WI</b><span>ค่าเคมีบ่อสี เกณฑ์ตรวจ ISO และวิธีแก้</span></div>
-    <div class="bp-it"><b>แนะนำจัดสมดุลกำลังคน <span class="bp-tag">กำลังพัฒนา</span></b><span>เกลี่ยคน 6 สายผลิต โดยรอหัวหน้ากดอนุมัติ</span></div>
+    <div class="bp-it"><b>แนะนำจัดสมดุลกำลังคน <em class="bp-tag">กำลังพัฒนา</em></b><span>เกลี่ยคน 6 สายผลิต โดยรอหัวหน้ากดอนุมัติ</span></div>
   </div>
 </div>
 <div class="ftl"></div><div class="src">Toolbox/public/api/ai/morningBriefTools.php · knowledgeCenterApi.php</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>5 / 10</b></div><aside class="notes">ย้ำว่า AI Line Balancing อยู่ระหว่างการพัฒนา และเครื่อง B9 ใช้โมเดลเล็ก 4B ชั่วคราว</aside></section>
-<section class="s " style="--pc:#17C3A5"><div class="hd"><h2>วิธีสอน AI ตอนนี้คือ <em>นำเอกสารเข้าคลัง RAG</em> ผ่าน 3 ด่านตรวจ</h2></div><div class="kav" data-scene="gate-filter"><div class="kavp"><div class="kavsrc" style="left:14px;top:12px"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-tablet"/></svg></span> แผนกอัปโหลดคู่มือ</div><div class="kavsrc" style="left:54%;bottom:8px"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-file-text"/></svg></span> สแกนความลับ DLP</div><div class="kavdb"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-database"/></svg></span><br>คลัง RAG 168 ไฟล์</div><div class="kavg" style="left:27%"><b>ด่าน 1</b></div><div class="kavg" style="left:51%"><b>ด่าน 2</b></div><div class="kavg" style="left:75%"><b>ด่าน 3</b></div><div class="kaly " data-s="1"><span class="katv kaS " style="--x0:9%;--y0:26%;--x1:14.5%;--y1:26.0%;--x2:20%;--y2:26%;--d:1.45s;--t:0.2s">ไฟล์มีเลขบัตร ปชช.</span><span class="kavm kaaf " style="left:28.5%;top:26%;--t:1.75s">✕ แจ้งเตือน DLP</span></div><div class="kaly " data-s="2"><span class="katv kaS " style="--x0:10%;--y0:46%;--x1:24.75%;--y1:46.0%;--x2:39.5%;--y2:46%;--d:1.7s;--t:0.2s">ไฟล์มีรหัสผ่าน/ราคา</span><span class="kavm kaaf " style="left:52.5%;top:46%;--t:2.00s">✕ คัดกรองออก</span></div><div class="kaly " data-s="3"><span class="katv kaS " style="--x0:59%;--y0:104%;--x1:60%;--y1:66%;--x2:65.5%;--y2:66%;--d:1.6s;--t:0.2s">อัปโหลดข้ามขั้นตอน</span><span class="kavm kaaf " style="left:76.5%;top:66%;--t:1.90s">✕ ต้องผ่าน Admin</span></div><div class="kaly " data-s="4"><span class="katv kaS " style="--x0:10%;--y0:86%;--x1:46.5%;--y1:86.0%;--x2:83%;--y2:86%;--d:2.2s;--t:0.2s">SOP/WI ที่อนุมัติแล้ว</span><span class="kavm kaaf kaok" style="left:93%;top:86%;--t:2.50s">✓ เข้าคลัง RAG (168 ไฟล์)</span></div></div><div class="kavc"><div><header><b>ด่าน 1 · อัปโหลดเอกสาร</b><em>PENDING</em></header><code>#/ai-knowledge-center</code><span>ส่งไฟล์ PDF/Word/Excel เข้าคิวพัก ยังไม่เปิดให้ AI ค้นเห็น</span></div><div><header><b>ด่าน 2 · สแกนความลับ</b><em>DLP Scan</em></header><code>runDlpPreScan()</code><span>ตรวจจับบัตรประชาชน รหัสผ่าน ใบเสนอราคา และข้อมูลเงินเดือน</span></div><div><header><b>ด่าน 3 · คนกดอนุมัติ</b><em>Admin HITL</em></header><code>approve_and_index</code><span>Admin ตรวจทานแล้วกดอนุมัติก่อนแปลงเข้าคลังค้นหา RAG</span></div></div></div>
-<div class="ftl"></div><div class="src">Toolbox/public/api/ai/knowledgeCenterApi.php (168 เอกสาร · 2,252 ย่อหน้า)</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>6 / 10</b></div><aside class="notes">คลิก 1–4 เพื่อดูเอกสารแต่ละแบบผ่านด่านตรวจ · อธิบายว่าตอนนี้สอน AI ด้วย RAG เท่านั้น ยังไม่ได้ Fine-Tune ตัวโมเดล</aside></section>
+<section class="s " style="--pc:#17C3A5"><div class="hd"><h2>วิธีสอน AI ตอนนี้คือ <em>นำเอกสารเข้าคลัง RAG</em> ผ่าน 3 ด่านตรวจ</h2></div>
+<div class="bp-rag">
+  <div class="bp-rag-track">
+    <div class="bp-rag-gate" style="left:28%"><b>ด่าน 1 · อัปโหลด</b></div>
+    <div class="bp-rag-gate" style="left:50%"><b>ด่าน 2 · สแกน DLP</b></div>
+    <div class="bp-rag-gate" style="left:72%"><b>ด่าน 3 · Admin อนุมัติ</b></div>
+    <div class="bp-rag-sink"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-database"/></svg></span><b>คลัง RAG</b><span>168 ไฟล์ · 2,252 ย่อหน้า</span></div>
+
+    <div class="bp-rag-lane" data-s="1">
+      <div class="bp-rag-line" style="width:28%"></div>
+      <div class="bp-rag-doc"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-file-text"/></svg></span> ไฟล์ผิดสกุล / ใหญ่เกิน 15 MB</div>
+      <div class="bp-rag-res" style="left:28%">✕ หยุดที่ด่าน 1 · ไม่รับเข้าคิว</div>
+    </div>
+
+    <div class="bp-rag-lane" data-s="2">
+      <div class="bp-rag-line" style="width:50%"></div>
+      <div class="bp-rag-doc"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-file-text"/></svg></span> เอกสารมีเลขบัตร ปชช. / รหัสผ่าน / ราคา</div>
+      <div class="bp-rag-res" style="left:50%">✕ แจ้งเตือน DLP · กักไว้ตรวจ</div>
+    </div>
+
+    <div class="bp-rag-lane" data-s="3">
+      <div class="bp-rag-line" style="width:72%"></div>
+      <div class="bp-rag-doc"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-file-text"/></svg></span> คู่มือที่ Admin ยังไม่กดอนุมัติ</div>
+      <div class="bp-rag-res" style="left:72%">✕ ค้างรออนุมัติ · AI ยังค้นไม่เห็น</div>
+    </div>
+
+    <div class="bp-rag-lane" data-s="4">
+      <div class="bp-rag-line ok" style="width:84%"></div>
+      <div class="bp-rag-doc" style="border-color:#2F9E44"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-circle-check"/></svg></span> SOP / WI / ISO ที่ผ่านอนุมัติ</div>
+      <div class="bp-rag-res ok" style="left:72%">✓ แปลงเข้า Vector Index พร้อมใช้งาน</div>
+    </div>
+  </div>
+
+  <div class="bp-rag-cards">
+    <div class="bp-rag-card">
+      <header><b>ด่าน 1 · อัปโหลดเอกสาร</b><em>PENDING</em></header>
+      <code>#/ai-knowledge-center</code>
+      <span>ส่งไฟล์ PDF/Word/Excel เข้าคิวพัก ยังไม่เปิดให้ AI ค้นเห็น</span>
+    </div>
+    <div class="bp-rag-card">
+      <header><b>ด่าน 2 · สแกนความลับ</b><em>DLP Scan</em></header>
+      <code>runDlpPreScan()</code>
+      <span>ตรวจจับบัตรประชาชน รหัสผ่าน ใบเสนอราคา และข้อมูลเงินเดือน</span>
+    </div>
+    <div class="bp-rag-card">
+      <header><b>ด่าน 3 · คนกดอนุมัติ</b><em>Admin HITL</em></header>
+      <code>approve_and_index</code>
+      <span>Admin ตรวจทานแล้วกดอนุมัติก่อนแปลงเข้าคลังค้นหา RAG</span>
+    </div>
+  </div>
+</div>
+<div class="ftl"></div><div class="src">Toolbox/public/api/ai/knowledgeCenterApi.php (168 เอกสาร · 2,252 ย่อหน้า)</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>6 / 10</b></div><aside class="notes">คลิก 1–4 เพื่อดูเอกสารแต่ละแบบผ่าน 3 ด่านตรวจ · ย้ำว่าตอนนี้สอน AI ด้วย RAG เท่านั้น ยังไม่ได้ Fine-Tune โมเดล</aside></section>
 <section class="s " style="--pc:#17C3A5"><div class="hd"><h2>เครื่อง PoC ที่ B9 <em>จำกัดความฉลาด</em> ระหว่างรอ Server ส่วนกลาง IT</h2></div>
 <div class="hkw">
   <div class="hkb"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-hourglass"/></svg></span><small>ปัจจุบัน · เครื่อง PoC ที่ B9</small><b>8 GB VRAM</b><span>รันได้เฉพาะโมเดลเล็ก (4B) ทำให้วิเคราะห์คำถามซับซ้อนหลายขั้นตอนได้จำกัด</span></div>
@@ -1181,7 +1083,7 @@ html:lang(en) .src::before{content:"Source"}
 </div>
 <div class="ftl"></div><div class="src">worldClassRoadmapData.js · AI_COPILOT_NEXT_PHASE_ROADMAP.md</div><div class="ft"><span>SNC Former (B9) · System Blueprint · 17 ธ.ค. 2569</span><span>ทีมพัฒนาระบบ B9</span><b>9 / 10</b></div><aside class="notes">สรุปงานที่ค้างอยู่และแผนระยะถัดไปตามมาตรฐาน ISA-95 / IATF 16949 / ISO 27001</aside></section>
 <section class="s dark" style="--pc:#F5A524"><div class="cover-bg"></div><div class="gridbg"></div>
-<div class="cv end"><div class="kick a" style="--d:.1s">SNC Former (B9) · ก้าวถัดไป</div><h1 class="a" style="--d:.25s">พร้อมใช้งานจริง<br><em>และต่อยอดขึ้น Server ส่วนกลาง IT</em></h1><div class="who a" style="--d:.5s"><b>ทีมพัฒนาระบบ B9</b><span>TOOLBOX OS & LocalLLM (PoC)</span></div></div><div class="cv-3d"><div class="m3 " data-rx="60" data-rz="-28" data-sw="12" style="height:900px;--k:0.78;--cy:52%;"><div class="world"><i class="plane floor" style="width:900px;height:900px;transform:translate3d(-450.0px,-450.0px,0px)"></i><i class="plane wire3" style="--c:#F5A524;width:372px;height:8px;margin-top:-4.0px;transform:translate3d(0px,0px,2px) rotateZ(-143.75deg)"></i><i class="plane wire3" style="--c:#F5A524;width:372px;height:8px;margin-top:-4.0px;transform:translate3d(0px,0px,2px) rotateZ(-36.25deg)"></i><i class="plane wire3" style="--c:#F5A524;width:372px;height:8px;margin-top:-4.0px;transform:translate3d(0px,0px,2px) rotateZ(143.75deg)"></i><i class="plane wire3" style="--c:#F5A524;width:372px;height:8px;margin-top:-4.0px;transform:translate3d(0px,0px,2px) rotateZ(36.25deg)"></i><div class="box " style="--c:#2A2A2F;width:130px;height:130px;transform:translate3d(-365px,-285px,0px)" ><i class="t" style="left:0;top:0;width:130px;height:130px;transform:translateZ(95px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-store"/></svg></span></i><i class="fy" style="left:0;top:-95px;width:130px;height:95px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:35px;width:130px;height:95px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-95px;top:0;width:95px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:35px;top:0;width:95px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box " style="--c:#2A2A2F;width:130px;height:130px;transform:translate3d(235px,-285px,0px)" ><i class="t" style="left:0;top:0;width:130px;height:130px;transform:translateZ(125px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-factory"/></svg></span></i><i class="fy" style="left:0;top:-125px;width:130px;height:125px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:5px;width:130px;height:125px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-125px;top:0;width:125px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:5px;top:0;width:125px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box " style="--c:#2A2A2F;width:130px;height:130px;transform:translate3d(-365px,155px,0px)" ><i class="t" style="left:0;top:0;width:130px;height:130px;transform:translateZ(110px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-scan-eye"/></svg></span></i><i class="fy" style="left:0;top:-110px;width:130px;height:110px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:20px;width:130px;height:110px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-110px;top:0;width:110px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:20px;top:0;width:110px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box " style="--c:#2A2A2F;width:130px;height:130px;transform:translate3d(235px,155px,0px)" ><i class="t" style="left:0;top:0;width:130px;height:130px;transform:translateZ(85px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-receipt"/></svg></span></i><i class="fy" style="left:0;top:-85px;width:130px;height:85px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:45px;width:130px;height:85px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-85px;top:0;width:85px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:45px;top:0;width:85px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="g3 bob"><div class="box glow" style="--c:#F5A524;width:220px;height:220px;transform:translate3d(-110px,-110px,0px)" ><i class="t" style="left:0;top:0;width:220px;height:220px;transform:translateZ(220px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-brain-circuit"/></svg></span></i><i class="fy" style="left:0;top:-220px;width:220px;height:220px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:0px;width:220px;height:220px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-220px;top:0;width:220px;height:220px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:0px;top:0;width:220px;height:220px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div></div></div></div></div><aside class="notes">ขอบคุณผู้บริหาร · หากต้องการเปิดดูแบบพิมพ์ PDF ให้ต่อท้าย URL ด้วย ?all แล้วกด Ctrl+P</aside></section></div></div><div id="bar"><i></i></div><div id="notes"></div><script>(function(){
+<div class="cv end"><div class="kick a" style="--d:.1s">SNC Former (B9) · ก้าวถัดไป</div><h1 class="a" style="--d:.25s">พร้อมใช้งานจริง<br><em>รอขึ้น Server กลาง IT</em></h1><div class="who a" style="--d:.5s"><b>ทีมพัฒนาระบบ B9</b><span>TOOLBOX OS & LocalLLM (PoC)</span></div></div><div class="cv-3d"><div class="m3 " data-rx="60" data-rz="-28" data-sw="12" style="height:900px;--k:0.78;--cy:52%;"><div class="world"><i class="plane floor" style="width:900px;height:900px;transform:translate3d(-450.0px,-450.0px,0px)"></i><i class="plane wire3" style="--c:#F5A524;width:372px;height:8px;margin-top:-4.0px;transform:translate3d(0px,0px,2px) rotateZ(-143.75deg)"></i><i class="plane wire3" style="--c:#F5A524;width:372px;height:8px;margin-top:-4.0px;transform:translate3d(0px,0px,2px) rotateZ(-36.25deg)"></i><i class="plane wire3" style="--c:#F5A524;width:372px;height:8px;margin-top:-4.0px;transform:translate3d(0px,0px,2px) rotateZ(143.75deg)"></i><i class="plane wire3" style="--c:#F5A524;width:372px;height:8px;margin-top:-4.0px;transform:translate3d(0px,0px,2px) rotateZ(36.25deg)"></i><div class="box " style="--c:#2A2A2F;width:130px;height:130px;transform:translate3d(-365px,-285px,0px)" ><i class="t" style="left:0;top:0;width:130px;height:130px;transform:translateZ(95px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-store"/></svg></span></i><i class="fy" style="left:0;top:-95px;width:130px;height:95px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:35px;width:130px;height:95px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-95px;top:0;width:95px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:35px;top:0;width:95px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box " style="--c:#2A2A2F;width:130px;height:130px;transform:translate3d(235px,-285px,0px)" ><i class="t" style="left:0;top:0;width:130px;height:130px;transform:translateZ(125px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-factory"/></svg></span></i><i class="fy" style="left:0;top:-125px;width:130px;height:125px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:5px;width:130px;height:125px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-125px;top:0;width:125px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:5px;top:0;width:125px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box " style="--c:#2A2A2F;width:130px;height:130px;transform:translate3d(-365px,155px,0px)" ><i class="t" style="left:0;top:0;width:130px;height:130px;transform:translateZ(110px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-scan-eye"/></svg></span></i><i class="fy" style="left:0;top:-110px;width:130px;height:110px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:20px;width:130px;height:110px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-110px;top:0;width:110px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:20px;top:0;width:110px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="box " style="--c:#2A2A2F;width:130px;height:130px;transform:translate3d(235px,155px,0px)" ><i class="t" style="left:0;top:0;width:130px;height:130px;transform:translateZ(85px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-receipt"/></svg></span></i><i class="fy" style="left:0;top:-85px;width:130px;height:85px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:45px;width:130px;height:85px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-85px;top:0;width:85px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:45px;top:0;width:85px;height:130px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div><div class="g3 bob"><div class="box glow" style="--c:#F5A524;width:220px;height:220px;transform:translate3d(-110px,-110px,0px)" ><i class="t" style="left:0;top:0;width:220px;height:220px;transform:translateZ(220px)"><span class="ico "><svg viewBox="0 0 24 24"><use href="#i-brain-circuit"/></svg></span></i><i class="fy" style="left:0;top:-220px;width:220px;height:220px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fy" style="left:0;top:0px;width:220px;height:220px;transform-origin:50% 100%;transform:rotateX(-90deg)"></i><i class="fx" style="left:-220px;top:0;width:220px;height:220px;transform-origin:100% 50%;transform:rotateY(90deg)"></i><i class="fx" style="left:0px;top:0;width:220px;height:220px;transform-origin:100% 50%;transform:rotateY(90deg)"></i></div></div></div></div></div><aside class="notes">ขอบคุณผู้บริหาร · หากต้องการเปิดดูแบบพิมพ์ PDF ให้ต่อท้าย URL ด้วย ?all แล้วกด Ctrl+P</aside></section></div></div><div id="bar"><i></i></div><div id="notes"></div><script>(function(){
 const stage=document.getElementById('stage'),S=[...document.querySelectorAll('.s')],bar=document.querySelector('#bar i'),nb=document.getElementById('notes');
 const ALL=/[?&]all/.test(location.search);
 /* The Claude preview shows the deck in a sandboxed about:srcdoc iframe: history, storage and

@@ -6,7 +6,6 @@ SKILL_SCRIPTS = r"e:\MES\MES\MES\.agents\skills\np-talk-slides\scripts"
 sys.path.insert(0, SKILL_SCRIPTS)
 
 from talkkit import Talk, box, floor, label3d, model, plane  # noqa: E402
-from scenes_flow import CSS as FLOW_CSS, gate_filter  # noqa: E402
 
 t = Talk(
     title="ระบบโรงงาน B9 และ Local AI ในบริษัท",
@@ -17,57 +16,92 @@ t = Talk(
     accent="#F5A524",
 )
 
-t.css(FLOW_CSS)
 t.css(r"""
-/* Custom compact classes (prefix bp) */
+/* Custom compact classes (strict bp- prefix to avoid collisions with talk.css) */
 .bp-flow{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:26px}
-.bp-fc{background:var(--soft);border-radius:18px;padding:18px 14px;border-top:4px solid var(--pc);display:flex;flex-direction:column;gap:8px}
-.bp-fc .bp-n{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--ink)}
-.bp-fc .bp-n i{font-style:normal;width:28px;height:28px;border-radius:50%;background:#111214;color:#fff;display:grid;place-items:center;font-size:14px}
-.bp-fc b{font-size:21px;line-height:1.3;color:var(--ink)}
-.bp-fc span{font-size:16px;line-height:1.45;color:var(--muted)}
-.bp-fc code{font:600 13.5px/1.3 ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);padding:4px 8px;border-radius:8px;color:#111214;margin-top:auto}
+.bp-fc{background:var(--soft);border-radius:18px;padding:18px 14px;border-top:4px solid var(--pc);display:flex;flex-direction:column;gap:8px;min-width:0}
+.bp-fc .bp-n{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--ink)}
+.bp-fc .bp-n i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#111214;color:#fff;display:grid;place-items:center;font-size:13px;flex-shrink:0}
+.bp-fc .bp-n .ico{width:20px;height:20px;flex-shrink:0;color:color-mix(in srgb,var(--pc) 75%,#000)}
+.bp-fc b{font-size:20px;line-height:1.3;color:var(--ink)}
+.bp-fc span{font-size:15.5px;line-height:1.45;color:var(--muted)}
+.bp-fc code{font:600 13px/1.35 ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);padding:5px 8px;border-radius:8px;color:#111214;margin-top:auto;word-break:break-word}
 
-.bp-3dwrap{display:grid;grid-template-columns:760px 1fr;gap:32px;align-items:center;margin-top:10px}
+/* Slide 3: 3D Stage & Billboard fix so label3d stays upright above boxes */
+.bp-3dwrap{display:grid;grid-template-columns:760px 1fr;gap:32px;align-items:center;margin-top:16px}
+.bp-3dstage{position:relative}
 .bp-3dcards{display:flex;flex-direction:column;gap:14px}
 .bp-3dc{background:var(--soft);border-radius:18px;padding:16px 20px;border-left:6px solid var(--c,var(--pc))}
-.bp-3dc b{display:block;font-size:21px;line-height:1.3;color:var(--ink)}
-.bp-3dc span{display:block;font-size:16.5px;line-height:1.45;color:var(--muted);margin-top:4px}
+.bp-3dc b{display:block;font-size:20px;line-height:1.3;color:var(--ink)}
+.bp-3dc span{display:block;font-size:16px;line-height:1.45;color:var(--muted);margin-top:4px}
+.m3 .bb[data-s]{opacity:0;visibility:hidden;transform:var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)) translate(-50%,-100%);transition:opacity .5s ease,visibility 0s}
+.m3 .bb[data-s].in,.static .m3 .bb[data-s]{opacity:1;visibility:visible;transform:var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)) translate(-50%,-100%)}
+.bp-tag3{font-size:17px;padding:7px 13px;border-radius:12px;margin-bottom:6px;line-height:1.25}
+.bp-tag3 small{font-size:13.5px}
 
-.bp-wf{display:grid;grid-template-columns:1fr 28px 1.15fr 28px 1.1fr 28px 1.2fr 28px .95fr;align-items:center;gap:6px;margin-top:24px}
-.bp-box{background:var(--soft);border:1.5px solid var(--line);border-radius:16px;padding:18px 14px;text-align:center}
-.bp-box.dk{background:#111214;color:#fff;border-color:#111214}
-.bp-box.am{background:var(--pc);color:#111214;border-color:var(--pc)}
-.bp-box b{display:block;font-size:19px;line-height:1.3}
-.bp-box span{display:block;font-size:15px;line-height:1.4;opacity:.85;margin-top:5px}
-.bp-arr{text-align:center;font-size:24px;color:var(--muted);font-weight:700}
+/* Slide 4: Workflow (strictly bp- prefixed classes) */
+.bp-wf{display:grid;grid-template-columns:1fr 24px 1.15fr 24px 1.1fr 24px 1.25fr 24px .9fr;align-items:center;gap:4px;margin-top:34px}
+.bp-box{background:var(--soft);border:1.5px solid var(--line);border-radius:16px;padding:18px 14px;text-align:center;min-width:0}
+.bp-box-dark{background:#111214;color:#fff;border-color:#111214}
+.bp-box-amber{background:var(--pc);color:#111214;border-color:var(--pc)}
+.bp-box b{display:block;font-size:18.5px;line-height:1.35}
+.bp-box span{display:block;font-size:14.5px;line-height:1.4;opacity:.88;margin-top:6px}
+.bp-arr{text-align:center;font-size:22px;color:var(--muted);font-weight:700}
 .bp-pills{display:flex;flex-direction:column;gap:10px}
-.bp-pill{background:#D8EAE7;color:#111214;border-radius:12px;padding:11px 12px;font-size:16px;font-weight:700;text-align:center}
-.bp-pill.p2{background:#FCE4C8}
-.bp-sap{margin-top:22px;background:#F4F4F6;border:1.5px solid var(--line);border-radius:14px;padding:12px 18px;display:flex;align-items:center;gap:14px;font-size:17px;color:var(--ink)}
-.bp-sap b{background:#111214;color:#fff;font-size:14px;padding:4px 10px;border-radius:8px}
+.bp-pill{background:#D8EAE7;color:#111214;border-radius:12px;padding:11px 12px;font-size:15.5px;font-weight:700;text-align:center}
+.bp-pill-warm{background:#FCE4C8}
+.bp-sap{margin-top:28px;background:#F4F4F6;border:1.5px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;align-items:center;gap:14px;font-size:16.5px;color:var(--ink)}
+.bp-sap b{background:#111214;color:#fff;font-size:14px;padding:4px 10px;border-radius:8px;flex-shrink:0}
 
-.bp-io{display:grid;grid-template-columns:1.1fr 28px .95fr 28px 1.1fr;gap:10px;align-items:stretch;margin-top:18px}
-.bp-col{background:var(--soft);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
-.bp-col.mid{background:#111214;color:#fff;justify-content:center;text-align:center}
+/* Slide 5: Input -> LocalLLM -> Output (strictly bp- prefixed classes) */
+.bp-io{display:grid;grid-template-columns:1.15fr 28px .9fr 28px 1.15fr;gap:8px;align-items:stretch;margin-top:22px}
+.bp-col{background:var(--soft);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.bp-col-center{background:#111214;color:#fff;justify-content:center;text-align:center}
 .bp-col h3{margin:0 0 4px;font-size:19px;padding-bottom:8px;border-bottom:2px solid var(--pc)}
-.bp-col.mid h3{border-color:rgba(255,255,255,.2);color:var(--pc);font-size:23px}
-.bp-it{background:#fff;border-radius:12px;padding:10px 12px}
-.bp-it b{display:block;font-size:17px;color:var(--ink)}
-.bp-it span{display:block;font-size:15px;color:var(--muted);line-height:1.4;margin-top:3px}
-.bp-tag{display:inline-block;background:#111214;color:#F5A524;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-left:6px}
+.bp-col-center h3{border-color:rgba(255,255,255,.2);color:var(--pc);font-size:23px;line-height:1.35}
+.bp-it{background:#fff;border-radius:12px;padding:10px 13px}
+.bp-it b{display:block;font-size:16.5px;color:var(--ink);line-height:1.3}
+.bp-it span{display:block;font-size:14.5px;color:var(--muted);line-height:1.4;margin-top:3px}
+.bp-it .bp-tag{display:inline-block;background:#111214;color:#F5A524!important;font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-left:6px;vertical-align:middle}
 
-.bp-2x2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+/* Slide 6: Animated 3-Gate RAG Pipeline */
+.bp-rag{display:flex;flex-direction:column;gap:18px;margin-top:24px}
+.bp-rag-track{position:relative;height:310px;background:var(--soft);border-radius:22px;padding:58px 24px 18px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.bp-rag-gate{position:absolute;top:44px;bottom:14px;width:6px;background:#111214;border-radius:4px;z-index:1}
+.bp-rag-gate b{position:absolute;top:-32px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;background:#111214;color:#fff;padding:3px 12px;border-radius:999px}
+.bp-rag-sink{position:absolute;right:20px;top:50%;transform:translateY(-50%);width:155px;background:#fff;border:2px solid color-mix(in srgb,var(--pc) 75%,#000);border-radius:16px;padding:14px 10px;text-align:center;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.bp-rag-sink .ico{width:34px;height:34px;margin:0 auto 6px;color:color-mix(in srgb,var(--pc) 75%,#000)}
+.bp-rag-sink b{display:block;font-size:16px;color:var(--ink);white-space:nowrap}
+.bp-rag-sink span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+.bp-rag-lane{position:relative;height:50px;display:flex;align-items:center;z-index:3}
+.bp-rag-lane[data-s]{opacity:0;transform:translateX(-90px);transition:opacity .5s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.bp-rag-lane[data-s].in,.static .bp-rag-lane[data-s]{opacity:1;transform:none}
+.bp-rag-line{position:absolute;left:0;top:50%;height:3px;background:#CBD5E1;transform:translateY(-50%);border-radius:2px}
+.bp-rag-line.ok{background:color-mix(in srgb,var(--pc) 75%,#000)}
+.bp-rag-doc{position:relative;background:#fff;border:1.5px solid #CBD5E1;border-radius:10px;padding:6px 12px;font-size:14.5px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;z-index:2}
+.bp-rag-doc .ico{width:16px;height:16px;flex-shrink:0}
+.bp-rag-res{position:absolute;transform:translateX(-50%);font-size:14px;font-weight:700;padding:5px 11px;border-radius:10px;white-space:nowrap;background:#FFE3E3;color:#B42318;border:1.5px solid #F1A5A5;z-index:4}
+.bp-rag-res.ok{background:#E6F4EA;color:#1B5E20;border-color:#9BD3AE}
+.bp-rag-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.bp-rag-card{background:var(--soft);border-radius:18px;padding:14px 18px;display:flex;flex-direction:column;gap:6px}
+.bp-rag-card header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bp-rag-card header b{font-size:18.5px;color:var(--ink)}
+.bp-rag-card header em{font-style:normal;font-size:13px;font-weight:700;background:#111214;color:#fff!important;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.bp-rag-card code{display:block;font:600 13.5px/1.4 ui-monospace,Consolas,monospace;background:#fff;border-radius:8px;padding:5px 9px;color:#111214}
+.bp-rag-card span{font-size:15.5px;line-height:1.4;color:var(--muted)}
+
+/* Slide 8 & 9 */
+.bp-2x2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}
 .bp-sc{background:var(--soft);border-radius:18px;padding:22px 24px;border-left:6px solid var(--pc)}
-.bp-sc b{display:block;font-size:22px;color:var(--ink);margin-bottom:6px}
-.bp-sc span{display:block;font-size:17.5px;line-height:1.5;color:var(--muted)}
+.bp-sc b{display:block;font-size:21px;color:var(--ink);margin-bottom:6px}
+.bp-sc span{display:block;font-size:17px;line-height:1.5;color:var(--muted)}
 
-.bp-rm{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
-.bp-rmc{background:var(--soft);border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:11px}
-.bp-rmc h3{margin:0;font-size:21px;padding-bottom:8px;border-bottom:2px solid var(--pc);white-space:nowrap}
+.bp-rm{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:20px}
+.bp-rmc{background:var(--soft);border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:11px;min-width:0}
+.bp-rmc h3{margin:0;font-size:20px;padding-bottom:8px;border-bottom:2px solid var(--pc);white-space:nowrap}
 .bp-rmi{background:#fff;border-radius:12px;padding:11px 14px}
-.bp-rmi b{display:block;font-size:17.5px;color:var(--ink)}
-.bp-rmi span{display:block;font-size:15.5px;color:var(--muted);line-height:1.4;margin-top:3px}
+.bp-rmi b{display:block;font-size:17px;color:var(--ink)}
+.bp-rmi span{display:block;font-size:15px;color:var(--muted);line-height:1.4;margin-top:3px}
 """)
 
 # 1. Cover with interactive CSS-3D architecture block
@@ -106,10 +140,10 @@ t.slide(
 <div class="bp-flow">
   <div class="bp-fc" data-s="1"><div class="bp-n"><i>1</i>{{ic:clipboard-check}}รับ PO</div><b>รับคำสั่งซื้อลูกค้า</b><span>ดูความต้องการวัตถุดิบเทียบสต็อก</span><code>#/sales</code></div>
   <div class="bp-fc" data-s="2"><div class="bp-n"><i>2</i>{{ic:qr-code}}รับเข้า</div><b>สโตร์และติดป้าย QR</b><span>ตรวจนับรับเข้าและพิมพ์ป้ายแท็ก</span><code>#/store</code></div>
-  <div class="bp-fc" data-s="3"><div class="bp-n"><i>3</i>{{ic:users}}วางแผน/เบิก</div><b>จัดคนและจ่าย FIFO</b><span>จัดคนลงไลน์และเบิกจ่ายหน้าไลน์</span><code>#/planning · #/requisition</code></div>
-  <div class="bp-fc" data-s="4"><div class="bp-n"><i>4</i>{{ic:factory}}ผลิต</div><b>ยิงยอดผลิตและ OEE</b><span>ตัดสต็อก BOM อัตโนมัติ พิมพ์ป้าย FG</span><code>#/production · #/oee</code></div>
+  <div class="bp-fc" data-s="3"><div class="bp-n"><i>3</i>{{ic:users}}วางแผน/เบิก</div><b>จัดคนและจ่าย FIFO</b><span>จัดคนลงไลน์และเบิกจ่ายหน้าไลน์</span><code>#/planning<br>#/requisition</code></div>
+  <div class="bp-fc" data-s="4"><div class="bp-n"><i>4</i>{{ic:factory}}ผลิต</div><b>ยิงยอดผลิตและ OEE</b><span>ตัดสต็อก BOM อัตโนมัติ พิมพ์ป้าย FG</span><code>#/production<br>#/oee</code></div>
   <div class="bp-fc" data-s="5"><div class="bp-n"><i>5</i>{{ic:scan-eye}}QC 100%</div><b>ตรวจมาตรฐานและกล้อง AI</b><span>ตรวจ IQS กล้องอุปกรณ์เสริม และ NCR</span><code>#/iqs · #/qms</code></div>
-  <div class="bp-fc" data-s="6"><div class="bp-n"><i>6</i>{{ic:banknote}}ส่งออก/งบ</div><b>ตรวจตู้และปิด Daily P&amp;L</b><span>ตรวจตู้ C-TPAT ออก Invoice ปิดงบ</span><code>#/loading-report · #/daily-pl</code></div>
+  <div class="bp-fc" data-s="6"><div class="bp-n"><i>6</i>{{ic:banknote}}ส่งออก/งบ</div><b>ตรวจตู้และปิด Daily P&amp;L</b><span>ตรวจตู้ C-TPAT ออก Invoice ปิดงบ</span><code>#/loading-report<br>#/daily-pl</code></div>
 </div>""",
     src="โครงสร้างการทำงานจริงใน TOOLBOX OS (17 ธ.ค. 2569)",
     steps=True,
@@ -124,22 +158,24 @@ infra_3d = model(
     + box(-330, -80, 170, 160, 165, color="#1D4ED8", icon="database")
     + box(-80, -80, 160, 160, 115, color="#F5A524", icon="brain-circuit", cls="glow")
     + box(180, -80, 160, 160, 130, color="#2C3E55", icon="sheet")
-    + label3d(-245, 0, 200, '<div class="tag3">Server ส่วนกลาง (IT ดูแล)<br><small>Web + SQL Server</small></div>', step=1)
-    + label3d(0, 0, 155, '<div class="tag3">เครื่อง PoC ที่ B9<br><small>LocalLLM + ไฟล์วิดีโอ</small></div>', step=2)
-    + label3d(260, 0, 170, '<div class="tag3">SAP ERP (Read-Only)<br><small>อ่านอย่างเดียว ไม่เขียนกลับ</small></div>', step=3)
-    + '<div class="hint3">{{ic:rotate-3d}} ลากเพื่อหมุนดูตำแหน่งเซิร์ฟเวอร์</div>',
-    height=470,
+    + label3d(-245, -10, 210, '<div class="tag3 bp-tag3"><div><b>Server ส่วนกลาง</b><small>Web + SQL Server (IT ดูแล)</small></div></div>', step=1)
+    + label3d(0, 40, 155, '<div class="tag3 bp-tag3"><div><b>เครื่อง PoC ที่ B9</b><small>LocalLLM + ไฟล์วิดีโอ</small></div></div>', step=2)
+    + label3d(260, -10, 175, '<div class="tag3 bp-tag3"><div><b>SAP ERP</b><small>อ่านอย่างเดียว ไม่เขียนกลับ</small></div></div>', step=3),
+    height=460,
     rx=58,
     rz=-20,
     sway=6,
     k=0.72,
-    cy="56%",
+    cy="58%",
 )
 t.slide(
     t.head("แยกหน้าที่ชัดระหว่าง <em>Server ส่วนกลาง เครื่อง B9 และ SAP</em>")
     + f"""
 <div class="bp-3dwrap">
-  <div>{infra_3d}</div>
+  <div class="bp-3dstage">
+    {infra_3d}
+    <div class="hint3">{{{{ic:rotate-3d}}}} ลากเพื่อหมุนดูตำแหน่งเซิร์ฟเวอร์</div>
+  </div>
   <div class="bp-3dcards">
     <div class="bp-3dc" style="--c:#3B9EFF" data-s="1"><b>1. Server ส่วนกลาง (IT ส่วนกลางดูแล)</b><span>รันหน้าเว็บ TOOLBOX OS และฐานข้อมูลกลาง SQL Server</span></div>
     <div class="bp-3dc" style="--c:#F5A524" data-s="2"><b>2. เครื่องคอมพิวเตอร์ PoC ที่ B9</b><span>รัน LocalLLM ชั่วคราวระหว่างรอ Server IT และเก็บไฟล์วิดีโอ CCTV</span></div>
@@ -160,17 +196,17 @@ t.slide(
 <div class="bp-wf">
   <div class="bp-box" data-s="1"><b>หน้างาน / สโตร์ / มิเตอร์ไฟ</b><span>ส่งยอดผลิต สต็อก ซ่อม พลังงาน</span></div>
   <div class="bp-arr" data-s="1">→</div>
-  <div class="bp-box dk" data-s="1"><b>Server ส่วนกลาง (IT ดูแล)</b><span>รวมตัวเลขทั้งหมดเข้า SQL Server</span></div>
+  <div class="bp-box bp-box-dark" data-s="1"><b>Server ส่วนกลาง (IT ดูแล)</b><span>รวมตัวเลขทั้งหมดเข้า SQL Server</span></div>
   <div class="bp-arr" data-s="2">→</div>
-  <div class="bp-box dk" data-s="2"><b>Local AI เครื่อง PoC B9</b><span>อ่านข้อมูลกลาง + คลังคู่มือ SOP</span></div>
+  <div class="bp-box bp-box-dark" data-s="2"><b>Local AI เครื่อง PoC B9</b><span>อ่านข้อมูลกลาง + คลังคู่มือ SOP</span></div>
   <div class="bp-arr" data-s="3">→</div>
   <div class="bp-pills" data-s="3">
     <div class="bp-pill">ถามยอด → ตอบทันทีพร้อมที่มา</div>
-    <div class="bp-pill p2">ถามทำไม → ชี้สาเหตุ</div>
+    <div class="bp-pill bp-pill-warm">ถามทำไม → ชี้สาเหตุ</div>
     <div class="bp-pill">ถามวิธีทำ → ค้นคู่มือ SOP/WI</div>
   </div>
   <div class="bp-arr" data-s="4">→</div>
-  <div class="bp-box am" data-s="4"><b>สั่งแก้ได้ทันที</b><span>ไม่ต้องรอสรุปรายงาน</span></div>
+  <div class="bp-box bp-box-amber" data-s="4"><b>สั่งแก้ได้ทันที</b><span>ไม่ต้องรอสรุปรายงาน</span></div>
 </div>
 <div class="bp-sap" data-s="1"><b>SAP (Read-Only)</b><span>ดึงข้อมูลบางส่วนจาก SAP เข้า Server ส่วนกลางอย่างเดียว ไม่เขียนกลับลง SAP • AI อ่านอย่างเดียว ไม่สั่งเครื่องจักร</span></div>""",
     src="Workflow การใช้งานจริงหน้างานและผู้บริหาร",
@@ -190,10 +226,10 @@ t.slide(
     <div class="bp-it"><b>คำถามและรูปถ่ายหน้างาน</b><span>ถามภาษาไทย-อังกฤษผ่านแชตบนหน้าจอ</span></div>
   </div>
   <div class="bp-arr" style="align-self:center">→</div>
-  <div class="bp-col mid">
+  <div class="bp-col bp-col-center">
     <h3>LocalLLM<br>เครื่อง PoC ที่ B9</h3>
-    <p style="font-size:16px;color:#D4D4DC;margin:6px 0">โมเดลเล็ก 4B (8 GB VRAM)<br>ระหว่างรอ Server ส่วนกลาง IT</p>
-    <p style="font-size:15px;color:#F5A524;margin:6px 0 0">สอนด้วย RAG เท่านั้น (ยังไม่ Fine-Tune)</p>
+    <p style="font-size:16px;color:#D4D4DC;margin:6px 0;line-height:1.45">โมเดลเล็ก 4B (8 GB VRAM)<br>ระหว่างรอ Server ส่วนกลาง IT</p>
+    <p style="font-size:15px;color:#F5A524;margin:8px 0 0;line-height:1.45">สอนด้วย RAG เท่านั้น<br>(ยังไม่ Fine-Tune โมเดล)</p>
   </div>
   <div class="bp-arr" style="align-self:center">→</div>
   <div class="bp-col">
@@ -201,38 +237,71 @@ t.slide(
     <div class="bp-it"><b>ตอบตัวเลข KPI พร้อมที่มา</b><span>ระบุวันที่ ไลน์ และตารางอ้างอิง</span></div>
     <div class="bp-it"><b>ชี้สาเหตุและแจ้งเตือนยามเช้า</b><span>สรุปจุดเสี่ยงและงานค้างตั้งแต่เช้า</span></div>
     <div class="bp-it"><b>ค้นขั้นตอนตามมาตรฐาน SOP/WI</b><span>ค่าเคมีบ่อสี เกณฑ์ตรวจ ISO และวิธีแก้</span></div>
-    <div class="bp-it"><b>แนะนำจัดสมดุลกำลังคน <span class="bp-tag">กำลังพัฒนา</span></b><span>เกลี่ยคน 6 สายผลิต โดยรอหัวหน้ากดอนุมัติ</span></div>
+    <div class="bp-it"><b>แนะนำจัดสมดุลกำลังคน <em class="bp-tag">กำลังพัฒนา</em></b><span>เกลี่ยคน 6 สายผลิต โดยรอหัวหน้ากดอนุมัติ</span></div>
   </div>
 </div>""",
     src="Toolbox/public/api/ai/morningBriefTools.php · knowledgeCenterApi.php",
     notes="ย้ำว่า AI Line Balancing อยู่ระหว่างการพัฒนา และเครื่อง B9 ใช้โมเดลเล็ก 4B ชั่วคราว",
 )
 
-# 6. Animated Gate Filter: How LocalLLM is taught right now (RAG Ingestion)
-gates = [
-    ("ด่าน 1 · อัปโหลดเอกสาร", "PENDING", "#/ai-knowledge-center", "ส่งไฟล์ PDF/Word/Excel เข้าคิวพัก ยังไม่เปิดให้ AI ค้นเห็น"),
-    ("ด่าน 2 · สแกนความลับ", "DLP Scan", "runDlpPreScan()", "ตรวจจับบัตรประชาชน รหัสผ่าน ใบเสนอราคา และข้อมูลเงินเดือน"),
-    ("ด่าน 3 · คนกดอนุมัติ", "Admin HITL", "approve_and_index", "Admin ตรวจทานแล้วกดอนุมัติก่อนแปลงเข้าคลังค้นหา RAG"),
-]
-rag_items = [
-    ("ไฟล์มีเลขบัตร ปชช.", "✕ แจ้งเตือน DLP"),
-    ("ไฟล์มีรหัสผ่าน/ราคา", "✕ คัดกรองออก"),
-    ("อัปโหลดข้ามขั้นตอน", "✕ ต้องผ่าน Admin"),
-    ("SOP/WI ที่อนุมัติแล้ว", "✓ เข้าคลัง RAG (168 ไฟล์)"),
-]
+# 6. Animated 3-Gate RAG Pipeline (custom clean animation working in both step mode & ?all)
 t.slide(
     t.head("วิธีสอน AI ตอนนี้คือ <em>นำเอกสารเข้าคลัง RAG</em> ผ่าน 3 ด่านตรวจ")
-    + gate_filter(
-        gates,
-        items=rag_items,
-        sources=(("tablet", "แผนกอัปโหลดคู่มือ"), ("file-text", "สแกนความลับ DLP")),
-        sink=("database", "คลัง RAG 168 ไฟล์"),
-        gate="ด่าน",
-    ),
+    + """
+<div class="bp-rag">
+  <div class="bp-rag-track">
+    <div class="bp-rag-gate" style="left:28%"><b>ด่าน 1 · อัปโหลด</b></div>
+    <div class="bp-rag-gate" style="left:50%"><b>ด่าน 2 · สแกน DLP</b></div>
+    <div class="bp-rag-gate" style="left:72%"><b>ด่าน 3 · Admin อนุมัติ</b></div>
+    <div class="bp-rag-sink">{{ic:database}}<b>คลัง RAG</b><span>168 ไฟล์ · 2,252 ย่อหน้า</span></div>
+
+    <div class="bp-rag-lane" data-s="1">
+      <div class="bp-rag-line" style="width:28%"></div>
+      <div class="bp-rag-doc">{{ic:file-text}} ไฟล์ผิดสกุล / ใหญ่เกิน 15 MB</div>
+      <div class="bp-rag-res" style="left:28%">✕ หยุดที่ด่าน 1 · ไม่รับเข้าคิว</div>
+    </div>
+
+    <div class="bp-rag-lane" data-s="2">
+      <div class="bp-rag-line" style="width:50%"></div>
+      <div class="bp-rag-doc">{{ic:file-text}} เอกสารมีเลขบัตร ปชช. / รหัสผ่าน / ราคา</div>
+      <div class="bp-rag-res" style="left:50%">✕ แจ้งเตือน DLP · กักไว้ตรวจ</div>
+    </div>
+
+    <div class="bp-rag-lane" data-s="3">
+      <div class="bp-rag-line" style="width:72%"></div>
+      <div class="bp-rag-doc">{{ic:file-text}} คู่มือที่ Admin ยังไม่กดอนุมัติ</div>
+      <div class="bp-rag-res" style="left:72%">✕ ค้างรออนุมัติ · AI ยังค้นไม่เห็น</div>
+    </div>
+
+    <div class="bp-rag-lane" data-s="4">
+      <div class="bp-rag-line ok" style="width:84%"></div>
+      <div class="bp-rag-doc" style="border-color:#2F9E44">{{ic:circle-check}} SOP / WI / ISO ที่ผ่านอนุมัติ</div>
+      <div class="bp-rag-res ok" style="left:72%">✓ แปลงเข้า Vector Index พร้อมใช้งาน</div>
+    </div>
+  </div>
+
+  <div class="bp-rag-cards">
+    <div class="bp-rag-card">
+      <header><b>ด่าน 1 · อัปโหลดเอกสาร</b><em>PENDING</em></header>
+      <code>#/ai-knowledge-center</code>
+      <span>ส่งไฟล์ PDF/Word/Excel เข้าคิวพัก ยังไม่เปิดให้ AI ค้นเห็น</span>
+    </div>
+    <div class="bp-rag-card">
+      <header><b>ด่าน 2 · สแกนความลับ</b><em>DLP Scan</em></header>
+      <code>runDlpPreScan()</code>
+      <span>ตรวจจับบัตรประชาชน รหัสผ่าน ใบเสนอราคา และข้อมูลเงินเดือน</span>
+    </div>
+    <div class="bp-rag-card">
+      <header><b>ด่าน 3 · คนกดอนุมัติ</b><em>Admin HITL</em></header>
+      <code>approve_and_index</code>
+      <span>Admin ตรวจทานแล้วกดอนุมัติก่อนแปลงเข้าคลังค้นหา RAG</span>
+    </div>
+  </div>
+</div>""",
     src="Toolbox/public/api/ai/knowledgeCenterApi.php (168 เอกสาร · 2,252 ย่อหน้า)",
     steps=True,
     accent="#17C3A5",
-    notes="คลิก 1–4 เพื่อดูเอกสารแต่ละแบบผ่านด่านตรวจ · อธิบายว่าตอนนี้สอน AI ด้วย RAG เท่านั้น ยังไม่ได้ Fine-Tune ตัวโมเดล",
+    notes="คลิก 1–4 เพื่อดูเอกสารแต่ละแบบผ่าน 3 ด่านตรวจ · ย้ำว่าตอนนี้สอน AI ด้วย RAG เท่านั้น ยังไม่ได้ Fine-Tune โมเดล",
 )
 
 # 7. B9 PoC Limitation vs IT Central Server Target
@@ -291,7 +360,7 @@ t.slide(
 # 10. Closing
 t.closing(
     kicker="SNC Former (B9) · ก้าวถัดไป",
-    title="พร้อมใช้งานจริง<br><em>และต่อยอดขึ้น Server ส่วนกลาง IT</em>",
+    title="พร้อมใช้งานจริง<br><em>รอขึ้น Server กลาง IT</em>",
     art=cover_art,
     notes="ขอบคุณผู้บริหาร · หากต้องการเปิดดูแบบพิมพ์ PDF ให้ต่อท้าย URL ด้วย ?all แล้วกด Ctrl+P",
 )
