@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SNC B9 — หลักการทำงานระบบโรงงาน &amp; Local AI ในบริษัท (Executive Presentation)</title>
+<style>
+  :root {
+    --bg-canvas: #f6f5f0;
+    --bg-outer: #e7e5dc;
+    --navy: #111f33;
+    --slate-navy: #2c3e55;
+    --amber: #f5a631;
+    --amber-soft: #fce4c8;
+    --mint: #d8eae7;
+    --ink: #1e293b;
+    --muted: #526071;
+    --border: #d6d3c9;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Leelawadee UI", "Tahoma", sans-serif;
+    background: var(--bg-outer);
+    color: var(--ink);
+  }
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--navy);
+    color: #fff;
+    padding: 10px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 3px solid var(--amber);
+  }
+  .toolbar-title { font-size: 14px; font-weight: 700; }
+  .toolbar-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-nav { background: #263852; color: #fff; }
+  .btn-nav:hover { background: #344c6e; }
+  .btn-print { background: var(--amber); color: var(--navy); }
+  .btn-print:hover { background: #fbbf24; }
+
+  .deck {
+    max-width: 1240px;
+    margin: 24px auto 48px;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .slide {
+    background: var(--bg-canvas);
+    border: 1px solid #d5d2c7;
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(17, 31, 51, 0.12);
+    padding: 34px 42px 26px;
+    min-height: 670px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+  .kicker {
+    font-size: 14px;
+    font-weight: 700;
+    color: #c97a16;
+    margin-bottom: 4px;
+  }
+  .slide-title {
+    margin: 0 0 22px;
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.25;
+  }
+
+  .step-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 12px;
+  }
+  .num-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #c97a16;
+    color: #c97a16;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .box {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .box-navy {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+  .box-slate {
+    background: var(--slate-navy);
+    color: #fff;
+    border-color: var(--slate-navy);
+  }
+  .box-amber {
+    background: var(--amber);
+    color: var(--navy);
+    border-color: var(--amber);
+  }
+  .box-mint {
+    background: var(--mint);
+    color: var(--navy);
+    border-color: #b7d7d2;
+  }
+  .box-peach {
+    background: var(--amber-soft);
+    color: var(--navy);
+    border-color: #f3cba0;
+  }
+  .box h4 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 800;
+  }
+  .box p {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    opacity: 0.88;
+  }
+
+  .row-5 {
+    display: grid;
+    grid-template-columns: 1fr 34px 1.15fr 34px 1fr 34px 1fr 34px 1fr;
+    align-items: center;
+    gap: 4px;
+  }
+  .arrow-right {
+    text-align: center;
+    color: #475569;
+    font-size: 20px;
+    font-weight: 700;
+    user-select: none;
+  }
+
+  .sap-bridge {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr 1fr 1fr;
+    margin-bottom: 6px;
+    align-items: end;
+  }
+  .sap-bridge-bar {
+    grid-column: 2 / 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 55px;
+  }
+  .sap-bridge-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--navy);
+    background: var(--bg-canvas);
+    padding: 0 10px;
+    margin-bottom: -8px;
+    z-index: 2;
+  }
+  .sap-bridge-line {
+    width: 100%;
+    height: 16px;
+    border-top: 2px solid #334155;
+    border-left: 2px solid #334155;
+    border-right: 2px solid #334155;
+  }
+
+  .feedback-band {
+    display: grid;
+    grid-template-columns: 1fr 34px 1.15fr 34px 1fr 34px 1fr 34px 1fr;
+    margin: 6px 0 8px;
+  }
+  .feedback-line {
+    grid-column: 3 / 10;
+    margin: 0 65px;
+    height: 22px;
+    border-bottom: 2px dashed #c97a16;
+    border-left: 2px dashed #c97a16;
+    border-right: 2px dashed #c97a16;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+  }
+  .feedback-label {
+    background: var(--bg-canvas);
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #b45309;
+    transform: translateY(9px);
+  }
+
+  .wf2-grid {
+    display: grid;
+    grid-template-columns: 1fr 28px 1.05fr 28px 1.1fr 28px 1.25fr 28px 1fr;
+    align-items: center;
+    gap: 4px;
+  }
+  .branch-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .branch-pill {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 13.5px;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .bottom-banner {
+    background: var(--amber);
+    border-radius: 12px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    color: var(--navy);
+    margin-top: 18px;
+  }
+  .banner-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2.5px solid var(--navy);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .bottom-banner h4 { margin: 0; font-size: 16.5px; font-weight: 800; }
+  .bottom-banner p { margin: 4px 0 0; font-size: 13.5px; font-weight: 600; }
+
+  .slide-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 14px;
+    padding-top: 8px;
+    border-top: 1px solid #e5e2d8;
+  }
+
+  /* Slide 1 Chain */
+  .chain-6 {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .chain-card {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .chain-num {
+    display: inline-block;
+    background: var(--navy);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .chain-card h4 { margin: 0; font-size: 14px; color: var(--navy); }
+  .chain-card p { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+
+  /* Slide 3 3-Column IO */
+  .io-3col {
+    display: grid;
+    grid-template-columns: 1.15fr 36px 1fr 36px 1.15fr;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .io-col {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .io-col.center {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+    justify-content: center;
+    text-align: center;
+  }
+  .io-item {
+    background: var(--bg-canvas);
+    border: 1px solid #e2dfd5;
+    border-radius: 9px;
+    padding: 10px 12px;
+  }
+  .io-item h5 { margin: 0; font-size: 14px; color: var(--navy); }
+  .io-item p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+
+  /* Slide 4 2x2 Safety Grid */
+  .safety-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .safety-card {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-left: 6px solid var(--amber);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .safety-card h4 { margin: 0 0 6px; font-size: 17px; color: var(--navy); }
+  .safety-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+
+  @media (max-width: 980px) {
+    .row-5, .wf2-grid, .chain-6, .io-3col, .safety-grid { grid-template-columns: 1fr; }
+    .arrow-right, .sap-bridge, .feedback-band { display: none; }
+    .slide { padding: 22px 18px; min-height: auto; }
+  }
+
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none !important; }
+    .deck { margin: 0; padding: 0; max-width: none; gap: 0; }
+    .slide {
+      border: none;
+      box-shadow: none;
+      border-radius: 0;
+      min-height: 190mm;
+      page-break-after: always;
+      break-after: page;
+    }
+    .slide:last-child { page-break-after: auto; }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-title">SNC B9 — เอกสารนำเสนอผู้บริหาร: ภาพรวมระบบโรงงาน &amp; Local AI ในบริษัท</div>
+    <div class="toolbar-controls">
+      <button class="btn btn-nav" onclick="jumpSlide(1)">หน้า 1: ภาพรวมระบบ</button>
+      <button class="btn btn-nav" onclick="jumpSlide(2)">หน้า 2: Workflow ถาม AI</button>
+      <button class="btn btn-nav" onclick="jumpSlide(3)">หน้า 3: Input → AI → Output</button>
+      <button class="btn btn-nav" onclick="jumpSlide(4)">หน้า 4: ความปลอดภัย 4 ชั้น</button>
+      <button class="btn btn-print" onclick="window.print()">พิมพ์ / ส่งออก PDF (4 หน้า)</button>
+    </div>
+  </div>
+
+  <div class="deck">
+    <!-- SLIDE 1 -->
+    <section class="slide" id="slide-1">
+      <div>
+        <div class="kicker">ภาพรวมการทำงานทั้งโรงงาน (End-to-End Factory Flow)</div>
+        <h1 class="slide-title">1. ระบบโรงงาน B9 • เชื่อมต่อตั้งแต่รับของเข้าถึงปิดงบรายวัน</h1>
+
+        <div class="chain-6">
+          <div class="chain-card">
+            <span class="chain-num">ขั้น 1 · รับ PO</span>
+            <h4>รับคำสั่งซื้อลูกค้า</h4>
+            <p>ลง PO &amp; คำนวณวัตถุดิบล่วงหน้า (หน้า Sales)</p>
+          </div>
+          <div class="chain-card">
+            <span class="chain-num">ขั้น 2 · รับของเข้า</span>
+            <h4>สโตร์ &amp; ติดป้าย QR</h4>
+            <p>ตรวจ Invoice เทียบราคา &amp; ออกป้ายแท็กวัตถุดิบ</p>
+          </div>
+          <div class="chain-card">
+            <span class="chain-num">ขั้น 3 · จัดเก็บ/เบิก</span>
+            <h4>วางแผน &amp; จ่ายหน้าไลน์</h4>
+            <p>จัดคนลงไลน์ (AI ช่วยเกลี่ย) &amp; เบิกจ่ายแบบ FIFO</p>
+          </div>
+          <div class="chain-card">
+            <span class="chain-num">ขั้น 4 · ผลิต</span>
+            <h4>ยิงยอดผลิตหน้าไลน์</h4>
+            <p>บันทึก FG/ของเสีย, ตัดสต็อก BOM &amp; วัด OEE</p>
+          </div>
+          <div class="chain-card">
+            <span class="chain-num">ขั้น 5 · ตรวจคุณภาพ</span>
+            <h4>QC 100% &amp; กล้อง AI</h4>
+            <p>ตรวจมาตรฐาน IQS, กล้อง AI อุปกรณ์เสริม &amp; NCR</p>
+          </div>
+          <div class="chain-card">
+            <span class="chain-num">ขั้น 6 · ส่งออก/งบ</span>
+            <h4>ตรวจตู้ &amp; ปิด P&amp;L</h4>
+            <p>ตรวจตู้ C-TPAT, ออก Invoice &amp; สรุปกำไรรายวัน</p>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.2fr 36px 1fr;align-items:center;gap:8px;">
+          <div class="box box-navy" style="padding:18px 20px;">
+            <h4>คอมกลางของ B9 (TOOLBOX OS • 30+ หน้าจอ)</h4>
+            <p>รวบรวมข้อมูลจริงจากหน้างาน สโตร์ ไลน์ผลิต ซ่อมบำรุง และมิเตอร์ไฟ-แก๊ส ไว้ในจุดเดียว</p>
+          </div>
+          <div class="arrow-right">⇄</div>
+          <div class="box box-slate" style="padding:18px 20px;">
+            <h4>SAP ERP &amp; คลังคู่มือโรงงาน</h4>
+            <p>ซิงค์สต็อก/ต้นทุนมาตรฐานจาก SAP และเก็บคู่มือ SOP/ISO ที่ผ่านการตรวจสอบแล้ว</p>
+          </div>
+        </div>
+
+        <div class="bottom-banner">
+          <span class="banner-badge">★</span>
+          <div>
+            <h4>ทุกขั้นตอนเชื่อมถึงกันอัตโนมัติ ไม่ต้องคีย์ซ้ำหลายรอบ</h4>
+            <p>ข้อมูลจากหน้างานจริงจะไหลเข้าคอมกลางของ B9 ทันที เพื่อแสดงผลบน Dashboard ผู้บริหาร และให้ Local AI ช่วยตอบคำถามได้ตลอด 24 ชั่วโมง</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>SNC Former (B9) — MES &amp; TOOLBOX OS Executive Briefing</span>
+        <span>Page 1/4</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 (Modeled directly on the user's reference image) -->
+    <section class="slide" id="slide-2">
+      <div>
+        <div class="kicker">หลักการทำงาน (Workflow)</div>
+        <h1 class="slide-title">2. Dashboard • ดูตัวเลขและถาม Local AI ได้ตลอดเวลา</h1>
+
+        <!-- Section 1 -->
+        <div class="step-heading">
+          <span class="num-circle">1</span>
+          <span>ข้อมูลอัปเดตเองตลอดเวลา</span>
+        </div>
+
+        <div class="sap-bridge">
+          <div></div>
+          <div class="sap-bridge-bar">
+            <div class="sap-bridge-label">รับแผนผลิต · รายการ Part · ต้นทุนมาตรฐาน จาก SAP &nbsp;⇄&nbsp; ข้อมูลยอดผลิต · สต็อก · ของเสีย เชื่อมโยงอัตโนมัติ</div>
+            <div class="sap-bridge-line"></div>
+          </div>
+        </div>
+
+        <div class="row-5">
+          <div class="box">
+            <h4>หน้างาน / สโตร์ / มิเตอร์ไฟ</h4>
+            <p>ส่งยอดผลิต สต็อก ซ่อม พลังงาน</p>
+          </div>
+          <div class="arrow-right">→</div>
+          <div class="box box-navy">
+            <h4>คอมกลางของ B9</h4>
+            <p>เก็บยอดงานดี งานเสีย สต็อก ซ่อม</p>
+          </div>
+          <div class="arrow-right">→</div>
+          <div class="box">
+            <h4>Dashboard</h4>
+            <p>ยอดผลิต OEE สต็อก ต้นทุน P&amp;L</p>
+          </div>
+          <div class="arrow-right">→</div>
+          <div class="box">
+            <h4>หัวหน้าไลน์ / ผู้บริหาร</h4>
+            <p>ดูจากหน้าจอได้ทันที</p>
+          </div>
+          <div class="arrow-right">⇄</div>
+          <div class="box box-slate">
+            <h4>SAP</h4>
+            <p>ระบบ ERP องค์กร</p>
+          </div>
+        </div>
+
+        <div class="feedback-band">
+          <div class="feedback-line">
+            <span class="feedback-label">▲ ผลหลังแก้ส่งวนกลับเข้าคอมกลาง ไว้เทียบรอบถัดไป</span>
+          </div>
+        </div>
+
+        <!-- Section 2 -->
+        <div class="step-heading" style="margin-top:8px;">
+          <span class="num-circle">2</span>
+          <span>อยากรู้ตัวเลขหรือวิธีแก้ → ถาม Local AI จากหน้าจอหรือมือถือ</span>
+        </div>
+
+        <div class="wf2-grid">
+          <div class="box">
+            <h4>หัวหน้าไลน์ / ผู้บริหาร</h4>
+            <p>สงสัยตัวเลขบนจอ หรือหน้างาน</p>
+          </div>
+          <div class="arrow-right">→</div>
+          <div class="box">
+            <h4>ถาม AI ผ่านคอม / มือถือ</h4>
+            <p>“ยอดผลิตวันนี้ได้เท่าไหร่”<br>“ทำไมของเสียสูง / แก้บ่อสียังไง”</p>
+          </div>
+          <div class="arrow-right">→</div>
+          <div class="box box-navy">
+            <h4>Local AI ดึงข้อมูล<br>จากคอมกลาง + คู่มือ</h4>
+            <p>ทำงานในเซิร์ฟเวอร์บริษัท 100%</p>
+          </div>
+          <div class="arrow-right">→</div>
+          <div class="branch-stack">
+            <div class="branch-pill box-mint">ถามยอด → ตอบทันทีพร้อมที่มา</div>
+            <div class="branch-pill box-peach">ถามทำไม → ชี้สาเหตุ &amp; จุดผิดปกติ</div>
+            <div class="branch-pill box-mint">ถามวิธีทำ → ค้นคู่มือ SOP/WI</div>
+          </div>
+          <div class="arrow-right">→</div>
+          <div class="box box-amber" style="padding:20px 12px;">
+            <h4>สั่งแก้ได้ทันที</h4>
+            <p style="font-weight:700;">ไม่ต้องรอสรุปรายงาน</p>
+          </div>
+        </div>
+
+        <!-- Section 3 Bottom Banner -->
+        <div class="bottom-banner">
+          <span class="banner-badge">3</span>
+          <div>
+            <h4>AI อ่านข้อมูลจากคอมกลางอย่างเดียว ไม่สั่งเครื่องจักร</h4>
+            <p>ทุกคำตอบบอกที่มาได้ (เครื่องไหน วันไหน กะไหน เอกสารฉบับไหน) • ต้นทุนคิดจากต้นทุนมาตรฐานใน SAP • ข้อมูลอยู่ในบริษัท 100% ไม่ส่งออก Cloud ภายนอก</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>SNC Former (B9) — LocalLLM Executive Workflow</span>
+        <span>Page 2/4</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide" id="slide-3">
+      <div>
+        <div class="kicker">โครงสร้างการรับ-ส่งข้อมูลของ AI (Input → LocalLLM → Output)</div>
+        <h1 class="slide-title">3. Local AI ในบริษัท • รับข้อมูลอะไรบ้าง และตอบอะไรให้เราได้บ้าง</h1>
+
+        <div class="io-3col">
+          <!-- INPUTS -->
+          <div class="io-col">
+            <div style="font-size:15px;font-weight:800;color:var(--navy);border-bottom:2px solid var(--amber);padding-bottom:6px;">
+              📥 1. ข้อมูลนำเข้า (Input) 3 แหล่ง
+            </div>
+            <div class="io-item">
+              <h5>① ข้อมูลสดจากคอมกลาง (12 หมวด)</h5>
+              <p>ยอดผลิต FG/ของเสีย, งบ Daily P&amp;L, แนวโน้ม 12 เดือน, รายโมเดล, ใบแจ้งซ่อม PE, สต็อก &amp; เงินจม, งานค้าง WSM, ข้อร้องเรียน QMS, OEE และแจ้งเตือนความผิดปกติ</p>
+            </div>
+            <div class="io-item">
+              <h5>② คลังคู่มือมาตรฐานโรงงาน (SOP / WI / ISO)</h5>
+              <p>อัปโหลดผ่านหน้า AI Knowledge Center โดยสแกนตรวจความลับ (DLP) และต้องให้ผู้ดูแลกดอนุมัติก่อนทุกฉบับ</p>
+            </div>
+            <div class="io-item">
+              <h5>③ คำถามและรูปถ่ายหน้างานจากผู้ใช้งาน</h5>
+              <p>พิมพ์ถามภาษาไทย/อังกฤษ หรือส่งรูปภาพประกอบผ่านช่องแชตผู้ช่วย AI บนทุกหน้าจอ</p>
+            </div>
+          </div>
+
+          <div class="arrow-right" style="display:flex;align-items:center;justify-content:center;">→</div>
+
+          <!-- CENTER ENGINE -->
+          <div class="io-col center">
+            <span style="display:inline-block;background:var(--amber);color:var(--navy);font-size:11px;font-weight:800;padding:4px 12px;border-radius:999px;margin:0 auto;">
+              100% ON-PREMISE AI
+            </span>
+            <h3 style="margin:6px 0 4px;font-size:21px;">สมอง LocalLLM<br>ในเซิร์ฟเวอร์บริษัท</h3>
+            <p style="font-size:13px;color:#cbd5e1;margin:0 0 12px;">
+              ประมวลผลทั้งหมดภายในโรงงาน B9 ปิดการส่งข้อมูลออกนอกบริษัทถาวร
+            </p>
+            <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:12px;text-align:left;font-size:12.5px;">
+              <strong>ขั้นตอนการทำงานภายใน:</strong>
+              <ul style="margin:6px 0 0;padding-left:18px;line-height:1.6;">
+                <li>คัดแยกหัวข้อคำถามอัตโนมัติว่าต้องดึงข้อมูลหมวดไหน</li>
+                <li>อ่านตัวเลขล่าสุดจากคอมกลาง (Read-Only เท่านั้น)</li>
+                <li>ค้นย่อหน้าที่ตรงกับคำถามจากคลังคู่มือโรงงาน</li>
+                <li>สรุปเป็นคำตอบภาษาไทยที่อ่านง่ายพร้อมแหล่งอ้างอิง</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arrow-right" style="display:flex;align-items:center;justify-content:center;">→</div>
+
+          <!-- OUTPUTS -->
+          <div class="io-col">
+            <div style="font-size:15px;font-weight:800;color:var(--navy);border-bottom:2px solid #059669;padding-bottom:6px;">
+              📤 2. ผลลัพธ์ที่ได้ (Output) 4 ด้าน
+            </div>
+            <div class="io-item" style="background:var(--mint);border-color:#b7d7d2;">
+              <h5>① ตอบตัวเลข KPI ทันทีพร้อมที่มา</h5>
+              <p>บอกยอดผลิต กำไร OEE เงินจมในคลัง หรืองานซ่อมค้าง พร้อมระบุวันที่ ไลน์ และตารางอ้างอิง</p>
+            </div>
+            <div class="io-item" style="background:var(--amber-soft);border-color:#f3cba0;">
+              <h5>② ชี้สาเหตุ &amp; เตือนภัยยามเช้า (Red Flags)</h5>
+              <p>แจ้งเตือนจุดเสี่ยงอัตโนมัติตั้งแต่เช้า เช่น ของเสียพุ่ง เครื่องจักรวิกฤตค้างซ่อม หรืองานเลยกำหนด</p>
+            </div>
+            <div class="io-item" style="background:var(--mint);border-color:#b7d7d2;">
+              <h5>③ ตอบวิธีแก้ปัญหาตามมาตรฐาน SOP/WI</h5>
+              <p>เช่น เกณฑ์ค่าเคมีบ่อชุบสี PaintChem ขั้นตอนปฏิบัติงาน หรือเกณฑ์ตรวจคุณภาพ ISO</p>
+            </div>
+            <div class="io-item" style="background:var(--amber-soft);border-color:#f3cba0;">
+              <h5>④ แนะนำจัดสมดุลกำลังคน (รอคนอนุมัติ)</h5>
+              <p>ช่วยคำนวณการเกลี่ยคนลง 6 สายการผลิตเมื่อมีคนขาด/ลา โดยหัวหน้างานต้องกดยืนยันก่อนเสมอ</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>SNC Former (B9) — Input / Processing / Output Architecture</span>
+        <span>Page 3/4</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide" id="slide-4">
+      <div>
+        <div class="kicker">หลักประกันความปลอดภัยและการควบคุม (AI Governance &amp; Safety)</div>
+        <h1 class="slide-title">4. เกราะป้องกัน 4 ชั้น • มั่นใจได้ 100% ก่อนใช้งานจริง</h1>
+
+        <div class="safety-grid">
+          <div class="safety-card">
+            <h4>🔒 1. ข้อมูลไม่ออกนอกบริษัท 100% (On-Premise Lock)</h4>
+            <p>ระบบถูกล็อกให้ประมวลผลบนเซิร์ฟเวอร์ AI ภายในโรงงานเท่านั้น (ปิดการเชื่อมต่อไปยัง Cloud ภายนอกถาวร) ข้อมูลยอดขาย ต้นทุน กำไร สูตรผลิต และเอกสารภายในจึงไม่รั่วไหลออกนอกองค์กร</p>
+          </div>
+
+          <div class="safety-card">
+            <h4>👁️ 2. อ่านอย่างเดียว ไม่สั่งเครื่องจักร (Read-Only 100%)</h4>
+            <p>AI มีสิทธิ์เพียงอ่านข้อมูลสรุปเพื่อตอบคำถามและวิเคราะห์เท่านั้น ไม่สามารถแก้ไขยอดสต็อก ลบข้อมูลบัญชี หรือส่งคำสั่งควบคุมเครื่องจักรในไลน์ผลิตได้ การเปลี่ยนแปลงจริงต้องผ่านการกดยืนยันโดยมนุษย์เสมอ</p>
+          </div>
+
+          <div class="safety-card">
+            <h4>🛡️ 3. สแกนความลับ &amp; ต้องมีคนอนุมัติก่อนเข้าคลัง AI (DLP + HITL)</h4>
+            <p>เอกสารที่อัปโหลดเข้า AI Knowledge Center จะถูกตรวจจับข้อมูลอ่อนไหวอัตโนมัติ (เลขบัตรประชาชน PDPA, รหัสผ่าน, ใบเสนอราคา, ข้อมูลเงินเดือน) และต้องผ่านการตรวจอนุมัติจากผู้ดูแลระบบก่อนจึงจะเปิดให้ AI ใช้งานได้</p>
+          </div>
+
+          <div class="safety-card">
+            <h4>📜 4. ตรวจสอบสิทธิ์และย้อนหลังได้ทุกคำถาม (RBAC &amp; Audit Log)</h4>
+            <p>ผู้ใช้งานต้องผ่านการล็อกอินและตรวจสิทธิ์ตามตำแหน่งงานของโรงงานก่อนใช้งาน AI และระบบจะบันทึกประวัติการถาม-ตอบทุกครั้งลงในสมุดบันทึกตรวจสอบ (Audit Trail) เพื่อความโปร่งใส</p>
+          </div>
+        </div>
+
+        <div class="bottom-banner" style="margin-top:24px;">
+          <span class="banner-badge">✓</span>
+          <div>
+            <h4>สรุปสำหรับผู้บริหาร: ปลอดภัย โปร่งใส พร้อมใช้งานจริงทั้งโรงงาน</h4>
+            <p>ระบบโรงงาน B9 (TOOLBOX OS) ผสานการทำงานครบวงจรตั้งแต่รับวัตถุดิบจนถึงปิดงบรายวัน โดยมี Local AI เป็นผู้ช่วยอัจฉริยะที่ช่วยลดเวลารอรายงาน โดยไม่เพิ่มความเสี่ยงต่อข้อมูลองค์กรและเครื่องจักร</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>SNC Former (B9) — Executive AI Governance &amp; Safety Guarantees</span>
+        <span>Page 4/4</span>
+      </div>
+    </section>
+  </div>
+
+<script>
+function jumpSlide(n) {
+  const el = document.getElementById('slide-' + n);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>

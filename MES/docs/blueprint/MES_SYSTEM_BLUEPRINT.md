@@ -1,257 +1,206 @@
-# 📐 พิมพ์เขียวสถาปัตยกรรมระบบโรงงานอัจฉริยะ (MES & IIoT Toolbox Master Blueprint)
+# 📐 พิมพ์เขียวสถาปัตยกรรมระบบโรงงานอัจฉริยะ (MES & TOOLBOX OS Master Blueprint)
 **บริษัท เอส เอ็น ซี ฟอร์เมอร์ จำกัด (มหาชน) — SNC Former Public Company Limited (B9)**  
-**รหัสเอกสาร:** `SNC-B9-MES-BLUEPRINT-V2`  
-**อัปเดตล่าสุด:** 29 ตุลาคม 2026  
-**วัตถุประสงค์:** เอกสารพิมพ์เขียวแม่บท (Master Engineering Blueprint) สำหรับผู้บริหาร วิศวกรระบบ และทีมงานรับช่วงต่อ อธิบายโครงสร้างสถาปัตยกรรมซอฟต์แวร์ ฐานข้อมูล จุดเชื่อมต่อระบบไฟฟ้า/เครื่องจักร/IoT/SAP ตลอดจนคู่มือการดูแลรักษาและแก้ไขปัญหาฉุกเฉิน
+**รหัสเอกสาร:** `SNC-B9-MES-BLUEPRINT-V3`  
+**อัปเดตล่าสุด:** 17 ธันวาคม 2026  
+**วัตถุประสงค์:** เอกสารพิมพ์เขียวแม่บท (Master Engineering & Handover Blueprint) สำหรับผู้บริหาร ทีมพัฒนา และผู้รับช่วงต่อ ครอบคลุมโครงสร้างสถาปัตยกรรม 5 ชั้น เส้นทางการไหลของงานทั้งโรงงานตั้งแต่รับวัตถุดิบเข้าจนถึงส่งมอบและปิดงบ (End-to-End Factory Flow), สถาปัตยกรรม **On-Premise LocalLLM**, สารบัญโมดูล **TOOLBOX OS** กว่า 30 โมดูล และคู่มือการดูแลรักษา
 
 ---
 
 ## 1. ภาพรวมสถาปัตยกรรมระบบ 5 ชั้น (5-Layer Enterprise Architecture)
 
-ระบบ MES & IIoT Toolbox ของโรงงานถูกออกแบบให้เชื่อมโยงตั้งแต่ **ระดับฮาร์ดแวร์หน้างาน (มิเตอร์ไฟฟ้า, เครื่องจักร, กล้อง AI, บาร์โค้ด)** ขึ้นสู่ **ฐานข้อมูลกลาง (`IIOT_TOOLBOX`)** ไปจนถึง **แดชบอร์ดผู้บริหารและระบบประเมินผลพนักงาน 4 มิติ** ดังแผนผังพิมพ์เขียวด้านล่าง:
+ระบบ MES & IIoT ของโรงงาน B9 ปัจจุบันถูกรวมศูนย์เข้าสู่ **TOOLBOX OS (React 19 SPA)** บนฐานข้อมูลกลาง `IIOT_TOOLBOX` และเสริมด้วย **On-Premise LocalLLM (Ollama)** ที่ทำงานภายในเซิร์ฟเวอร์บริษัท 100%
 
 ```mermaid
 flowchart TB
-    subgraph L1["🔌 ชั้นที่ 1: ฮาร์ดแวร์หน้างาน เครื่องจักร และระบบไฟฟ้า (Shopfloor, Electrical & IoT Layer)"]
-        MQTT["⚡ มิเตอร์ไฟฟ้า MDB & รายไลน์ / มิเตอร์แก๊ส LPG\n(MQTT Broker / Python Smart Profiler)"]
-        CAM["📷 กล้อง AI Vision & CCTV\n(Accessories Inspection / Hikvision)"]
-        SCAN["🔫 เครื่องสแกนบาร์โค้ด / มือถือสโตร์ / แท็บเล็ตหน้าไลน์\n(QR Tag / Cycle Count / KDS)"]
-        PRINT["🖨️ เครื่องพิมพ์ป้ายชี้บ่ง\n(WIP / FG / RM / IQS / Kanban Card)"]
+    subgraph L1["🔌 ชั้นที่ 1: ฮาร์ดแวร์หน้างาน เครื่องจักร และ IoT (Shopfloor & IoT Layer)"]
+        MQTT["⚡ มิเตอร์ไฟฟ้า MDB / รายไลน์ & แก๊ส LPG\n(MQTT / Node-RED / Python Daemon)"]
+        CAM["📷 กล้อง AI Vision & CCTV NVR\n(Accessories Inspection / Hikvision)"]
+        SCAN["🔫 สแกนบาร์โค้ด / พิมพ์ ZPL / ESP32 Forklift\n(QR Tag / Blind Cycle Count / Wi-Fi AP)"]
     end
 
-    subgraph L2["🏢 ชั้นที่ 2: ระบบองค์กรภายนอก (External Enterprise Systems)"]
+    subgraph L2["🏢 ชั้นที่ 2: ระบบองค์กรภายนอก & คู่ค้า (External Systems)"]
         SAP["💼 ระบบ SAP ERP\n(ZMM_GET_STOCK / ZCO_GET_STD_COST)"]
-        HR["🪪 ระบบสแกนนิ้ว & ข้อมูลพนักงาน HR\n(MANPOWER_EMPLOYEES / DAILY_LOGS)"]
-        GH["🐙 GitHub Repository\n(Scyst/MES & TeamPlanner Commits)"]
+        HR["🪪 ระบบสแกนนิ้ว & ฐานข้อมูล HR\n(MANPOWER_EMPLOYEES / DAILY_LOGS)"]
+        PARTNER["🌐 External Partner Portal\n(#/partner-portal : Invoice & Packing List)"]
     end
 
-    subgraph L3["🗄️ ชั้นที่ 3: ฐานข้อมูลกลางและเอนจินคำนวณ (SQL Server 10.1.1.31 : IIOT_TOOLBOX)"]
-        DB_MASTER["📦 Master Data\n(ITEMS, PRODUCT_BOM, LOCATIONS, MANUFACTURING_ROUTES)"]
-        DB_OPS["🏭 Operations & Stock\n(STOCK_TRANSACTIONS, INVENTORY_ONHAND, JOB_ORDERS)"]
-        DB_PE_QMS["🛠️ Quality, PE & Utility\n(QMS_*, PE_MACHINES, PE_WORK_ORDERS, UTILITY_HOURLY_SUMMARY)"]
-        DB_FIN_HR["📊 Finance, P&L & 4D Grading\n(DAILY_PL_ENTRIES, FINANCE_INVOICES, EMPLOYEE_GRADES)"]
-        DB_AUTH["🔐 Security & Audit\n(USERS, SYS_ROLES, SYS_PERMISSIONS, SYSTEM_LOGS)"]
+    subgraph L3["🗄️ ชั้นที่ 3: ฐานข้อมูลกลาง & คลังความรู้ Vector (SQL Server 10.1.1.31 : IIOT_TOOLBOX)"]
+        DB_MASTER["📦 Master Data\n(ITEMS, PRODUCT_BOM, LOCATIONS, LINE_SCHEDULES)"]
+        DB_OPS["🏭 Operations & Warehouse\n(SALES_ORDERS, RM_SERIAL_TAGS, STOCK_TRANSACTIONS, INVENTORY_ONHAND, JOB_ORDERS)"]
+        DB_QMS_PE["🛠️ Quality, PE & Utility\n(IQS_INSPECTIONS, QMS_*, PE_WORK_ORDERS, UTILITY_HOURLY_SUMMARY)"]
+        DB_FIN_HR["📊 Finance, P&L & 4D Grading\n(FINANCE_INVOICES, DAILY_PL_ENTRIES, EMPLOYEE_GRADES, LEARNING_RECORDS)"]
+        DB_RAG["🧠 Local Vector RAG Index\n(factory_knowledge_1024.json - 1024-dim L2)"]
     end
 
-    subgraph L4["⚙️ ชั้นที่ 4: เกตเวย์ API และระบบรักษาความปลอดภัย (PHP 8 PDO API & Security Gateway)"]
-        AUTH_GW["🛡️ Unified Session SSO + CSRF + RBAC/PBAC\n(check_auth.php + BroadcastChannel 'mes_auth_channel')"]
-        SP_ENG["⚡ Stored Procedures Engine\n(sp_ExecuteProduction, sp_CalculateDailyCost, sp_ManageUser)"]
+    subgraph L4["⚙️ ชั้นที่ 4: เกตเวย์ความปลอดภัย & LocalLLM AI (PHP 8 PDO API & On-Premise AI)"]
+        AUTH_GW["🛡️ Unified Session SSO + CSRF + Hybrid RBAC/PBAC\n(check_auth.php + BroadcastChannel 'mes_auth_channel')"]
+        SP_ENG["⚡ Stored Procedures Engine\n(sp_ExecuteProduction, sp_UpdateOnhandBalance, sp_GetPLReport_Range)"]
+        LOCAL_LLM["🤖 On-Premise LocalLLM Gateway (AI_ALLOW_CLOUD_API = false)\n(Ollama qwen3.5:4b + bge-m3:567m + 12 Read-Only SQL Tools)"]
     end
 
-    subgraph L5["💻 ชั้นที่ 5: ระบบแอปพลิเคชันผู้ใช้งาน 3 เสาหลัก (3 Core Application Pillars)"]
-        APP_TB2["🚀 1. TOOLBOX OS (MES/Toolbox)\nReact 19 SPA (100% Self-Contained)\n[Home, Shuttle Bus, Team Planner, PaintChem, User Admin]"]
-        APP_PAGE["🏭 2. MES Core Modules (MES/page/*)\nPHP + Bootstrap 5 Industrial Modules\n[Production, Store, OEE, QMS, PE, Utility, Daily P&L, Sales]"]
-        APP_LH["🎓 3. MES Learning Hub (MES/mes-learning-hub)\nInteractive Engineering Academy\n[AI Vision, Robotics, Welding, Machining, Electrical]"]
+    subgraph L5["🚀 ชั้นที่ 5: แอปพลิเคชัน TOOLBOX OS (30+ React 19 SPA Modules)"]
+        APP_INBOUND["📥 1. Inbound & Store\n(#/sales, #/inbound-hub, #/store, #/requisition, #/forklift)"]
+        APP_PROD["🏭 2. Planning & Production\n(#/planning, #/manpower, #/production, #/scan-barcode, #/paint-chem, #/oee)"]
+        APP_QC_PE["🛡️ 3. Quality & Maintenance\n(#/iqs, #/accessories-inspection, #/qms, #/pe, #/pe/tech)"]
+        APP_SHIP_FIN["💰 4. Shipping, Invoice & Exec\n(#/loading-report, #/fleet-log, #/auto-invoice, #/daily-pl, #/management, #/utility)"]
+        APP_AI_GOV["🤖 5. AI, Knowledge, HR & Admin\n(#/ai-knowledge-center, #/blueprint, #/learning, #/planner, #/daily-log, #/admin/users)"]
     end
 
     L1 --> L3
     L2 --> L3
+    L2 --> APP_INBOUND
     L3 <--> L4
     L4 <--> L5
 ```
 
 ---
 
-## 2. แผนผังเซิร์ฟเวอร์ พาร์ทการติดตั้ง และการตั้งค่า (Server & Deployment Topology)
+## 2. เส้นทางการทำงานครบวงจรตั้งแต่รับของเข้าถึงส่งออก (End-to-End Factory Flow)
 
-### 2.1 ข้อมูลเซิร์ฟเวอร์หลัก (Production Environment)
+ส่วนนี้อธิบายการไหลของงานจริงในโรงงานทีละขั้นตอน ว่าเริ่มต้นที่หน้าจอใด ใครเป็นผู้ใช้งาน รับ-ส่งข้อมูลอะไร และเชื่อมต่อไปยังระบบใดต่อ (ดูแบบ Interactive ได้ที่เมนู `#/blueprint` แท็บ **End-to-End Flow**):
+
+```mermaid
+flowchart LR
+    S1["1. รับ PO & พยากรณ์ RM\n#/sales + #/system-settings"] --> S2["2. นัดรับเข้า & ออก QR Tag\n#/inbound-hub -> #/store"]
+    S2 --> S3["3. QC รับเข้า & จัดเก็บคลัง\n#/iqs + #/store + #/forklift"]
+    S3 --> S4["4. วางแผน & จัดคนลงไลน์\n#/planning + #/manpower"]
+    S4 --> S5["5. หน้าไลน์เบิก & สโตร์จ่าย FIFO\n#/requisition -> #/store"]
+    S5 --> S6["6. ผลิตหน้าไลน์ & ตัด BOM\n#/production + #/paint-chem"]
+    S6 --> S7["7. QC 100% & กล้อง AI & iQMS\n#/iqs + #/accessories-inspection + #/qms"]
+    S7 --> S8["8. ตรวจตู้ C-TPAT & ปล่อยรถ\n#/sales?tab=shipping -> #/loading-report"]
+    S8 --> S9["9. ออก CI/PL & ปิด Daily P&L\n#/auto-invoice -> #/daily-pl"]
+    S9 --> S10["10. ผู้บริหาร & เกรด 4D\n#/management + #/manpower/grading"]
+
+    subgraph PARALLEL["ระบบคู่ขนานตลอดเวลา (Parallel Loops)"]
+        P1["🔧 ซ่อมบำรุง PE: #/pe/request -> #/pe/tech -> #/pe -> #/oee"]
+        P2["⚡ พลังงาน IoT: MQTT MDB/LPG -> #/utility -> #/daily-pl"]
+        P3["🤖 LocalLLM AI: 12 SQL Tools + #/ai-knowledge-center -> Ollama -> Global AI Chat"]
+        P4["📋 ส่งกะ/ความปลอดภัย: #/daily-log + #/area-access + #/cctv-downloader + #/documents"]
+    end
+
+    S6 -.-> P1
+    S1 -.-> P3
+    S9 -.-> P3
+    S10 -.-> P3
+```
+
+### ตารางส่งต่อข้อมูลทีละขั้นตอน (Step-by-Step Screen & System Handoff)
+
+| ขั้น | ขั้นตอนการทำงาน | หน้าจอหลัก (Route) | ผู้รับผิดชอบ | รับข้อมูลเข้า (Input) | กิจกรรมหลักในระบบ | ส่งต่อไปที่ไหนต่อ (Next Handoff) |
+| :---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1** | **รับ PO & พยากรณ์วัตถุดิบ** | `#/sales`<br>(`#/system-settings`) | ฝ่ายขาย / วางแผน | PO ลูกค้า, Item Master, BOM, ต้นทุน SAP | บันทึก PO (`SALES_ORDERS`) และคำนวณ RM Shortage Forecast จาก `PRODUCT_BOM` | ส่งแผน RM ไปจุดรับเข้า (`#/inbound-hub`, `#/store`) และส่งยอด PO เข้า `#/planning` |
+| **2** | **นัดรับเข้า & ออกป้ายแท็ก** | `#/store` *(RM Receiving)*<br>(`#/inbound-hub`, `#/partner-portal`, `#/fleet-log`) | Store / WH & SCM | Invoice/Packing List คู่ค้า, เที่ยวรถขาเข้า | SCM เทียบราคา SAP/ตลาดโลกที่ `#/inbound-hub` (ซ่อนราคาจาก Store); Store นับรับเข้าและพิมพ์ QR Tag (`RM_SERIAL_TAGS`) | ส่งวัตถุดิบติดแท็กไปตรวจคุณภาพรับเข้า (`#/iqs`) หรือจัดเก็บคลัง (`#/store`) |
+| **3** | **ตรวจรับ & จัดเก็บเข้าคลัง** | `#/store` *(Visual Map / Onhand)*<br>(`#/iqs`, `#/qms`, `#/forklift`) | Store, QC & รถยก | พาเลทติด QR Tag, เกณฑ์ตรวจ IQS | QC ตรวจรับ (`#/iqs` / เปิดเคส `#/qms`), เรียกรถยก QR (`#/forklift`) วางลงพิกัดคลัง, ตรวจนับ Blind Count (รองรับ Offline + Strict Manual Approve) | อัปเดต `INVENTORY_ONHAND` พร้อมให้หน้าไลน์เบิกใช้งานในขั้นที่ 5 |
+| **4** | **วางแผนผลิต & จัดกำลังพล** | `#/planning`, `#/manpower`<br>(`#/management`) | Planner / หัวหน้าไลน์ | ยอด PO, สต็อกพร้อมใช้, สแกนนิ้ว HR, Skill Matrix | วางแผน Plan vs Actual รายวัน (`#/planning`) และจัดคนลง 6 สายการผลิตด้วย AI Line Balancing + HITL (`#/manpower`) | ส่งคิวงานเข้าหน้าจอ KDS ของ Store (`#/store`) และไลน์ผลิต (`#/production`) |
+| **5** | **เบิกวัตถุดิบ & จ่ายแบบ FIFO** | `#/requisition` → `#/store` *(KDS Queue)* | พนักงานหน้าไลน์ & Store | คิวงานผลิต / Internal Job | หน้าไลน์เลือกเบิกผ่าน `#/requisition`; Store จัดจ่ายแท็กแบบ FIFO ใน `#/store` (รองรับรับคืน `PRD Return` และเบิกทดแทนของเสีย) | โอนสต็อกเข้าจุดใช้งานหน้าไลน์ WIP (`STOCK_TRANSFER_ORDERS`) พร้อมผลิต |
+| **6** | **ผลิตหน้าไลน์ & ตัด BOM** | `#/production`<br>(`#/scan-barcode`, `#/paint-chem`, `#/oee`) | พนักงานผลิต / หัวหน้าไลน์ | คิวงาน KDS, วัตถุดิบหน้าไลน์, ค่าเคมีบ่อสี | ยิงยอดผลิต FG/WIP/Hold/Scrap ตัด BOM ผ่าน `sp_ExecuteProduction`, ผูกคนคิด IPH, พิมพ์แท็ก 4×2 นิ้ว, บันทึกเคมีสี `#/paint-chem` | ส่ง FG ไปตรวจคุณภาพ 100% (`#/iqs`) และส่งค่าเวลาเข้า `#/oee` |
+| **7** | **QC 100%, กล้อง AI & iQMS** | `#/iqs`, `#/accessories-inspection`, `#/qms` | QC / QA | ชิ้นงาน FG, ภาพจากกล้อง IP Camera | ตรวจ 100% ตามใบมาตรฐาน (`#/iqs`), ตรวจอุปกรณ์เสริมด้วยกล้อง AI (`#/accessories-inspection`), เปิด NCR/CAR 8D/Concession (`#/qms`) | ส่งสินค้าผ่าน QC ไปยังจุดจัดส่งและโหลดตู้ (`#/loading-report`) |
+| **8** | **ตรวจตู้ C-TPAT & ปล่อยรถ** | `#/loading-report`<br>(`#/sales?tab=shipping`, `#/fleet-log`) | คลังสำเร็จรูป / จัดส่ง | ตารางนัดรถ (`#/sales?tab=shipping`), สินค้า FG | ตรวจสภาพตู้ 10 หมวด ถ่ายรูป 16 จุด พิมพ์รายงาน A4 และซิงค์บัญชีเที่ยวรถขนส่ง (`#/fleet-log`) | ส่งยอดโหลดจริงไปฝ่ายบัญชี/เอกสารเพื่อออกใบแจ้งหนี้ (`#/auto-invoice`) |
+| **9** | **ออก Invoice & ปิด Daily P&L** | `#/auto-invoice` → `#/daily-pl` | ฝ่ายบัญชี / การเงิน | ยอดโหลดส่งออก, ต้นทุน SAP, ค่าแรง OT, ค่าไฟ/แก๊ส | ออก Commercial Invoice & Packing List (`#/auto-invoice`) และสรุปงบกำไรขาดทุนรายวัน EBITDA Proxy (`#/daily-pl`) | ส่งตัวเลขการเงินและต้นทุนขึ้นหน้าผู้บริหาร (`#/management`) และ LocalLLM |
+| **10** | **ภาพรวมผู้บริหาร & 4D People** | `#/management`<br>(`#/manpower/grading`, `#/audit-5s`, `#/learning`, `#/planner`) | ผู้บริหาร / หัวหน้าแผนก | KPI รวมทุกโมดูล, IPH, 5ส, การมาทำงาน, Learning | ติดตาม QCDSS/Margin/APS (`#/management`), สั่งงานทีม (`#/planner`), ประเมินเกรดพนักงาน 4 มิติ (`#/manpower/grading`) | วนกลับปรับปรุงแผนงานและฐานความรู้ AI สำหรับรอบการผลิตถัดไป |
+
+---
+
+## 3. สถาปัตยกรรมระบบ LocalLLM แบบ On-Premise 100% (AI & RAG Architecture)
+
+ระบบ AI ของโรงงานถูกออกแบบภายใต้กฎความปลอดภัย **100% On-Premise & Read-Only**:
+- **ไฟล์ควบคุมหลัก:** `Toolbox/public/api/ai/morningBriefAi.php` (กำหนด `const AI_ALLOW_CLOUD_API = false;`), `morningBriefTools.php`, `ragHelper.php`, `knowledgeCenterApi.php`, `lineBalancingApi.php`
+- **โมเดลที่รันในเซิร์ฟเวอร์บริษัท (Ollama):**
+  - **Chat & Reasoning:** `qwen3.5:4b` (เชื่อม Tool Calling กับ SQL Server)
+  - **Vector Embeddings:** `bge-m3:567m` (`1024-dim` L2-normalized เก็บใน `Toolbox/public/api/ai/data/factory_knowledge_1024.json`)
+
+```mermaid
+flowchart LR
+    subgraph INPUT["📥 1. ข้อมูลนำเข้า (Inputs)"]
+        I1["🗄️ 12 Read-Only SQL Tools\n(ยอดผลิต, P&L, แนวโน้ม 12 เดือน, รายโมเดล,\nPE Backlog, Audit Logs, สต็อก/เงินจม,\nWSM Tasks, QMS Claims, OEE, Red Flags)"]
+        I2["📚 AI Knowledge Center (#/ai-knowledge-center)\nเอกสาร SOP/WI/ISO -> สแกนความลับ DLP\n-> Admin กดอนุมัติ (HITL) -> Vector Index"]
+        I3["💬 คำถาม / รูปถ่ายหน้างาน\nจาก Global AI Assistant หรือมือถือ"]
+    end
+
+    subgraph ENGINE["🧠 2. สมอง LocalLLM ในบริษัท (On-Premise Ollama)"]
+        E1["Intent Classifier & Tool Pruning\n(morningBriefAi.php)"]
+        E2["Ollama Chat: qwen3.5:4b\nOllama Embed: bge-m3:567m\n(AI_ALLOW_CLOUD_API = false)"]
+        E1 <--> E2
+    end
+
+    subgraph OUTPUT["📤 3. ผลลัพธ์ (Outputs)"]
+        O1["📊 ตอบตัวเลข KPI ทันทีพร้อมระบุที่มา"]
+        O2["🔍 วิเคราะห์สาเหตุ (Why Analysis)"]
+        O3["📖 ค้นมาตรฐาน SOP/WI & แจ้งเตือน Red Flags ยามเช้า"]
+        O4["👥 แนะนำจัดสมดุลกำลังคน (AI Line Balancing - รอคนอนุมัติ)"]
+    end
+
+    I1 --> E1
+    I2 --> E2
+    I3 --> E1
+    E2 --> OUTPUT
+```
+
+### เกราะป้องกันความปลอดภัยของ LocalLLM (4 Guardrails)
+1. **100% On-Premise Lock (`AI_ALLOW_CLOUD_API = false`):** ข้อมูลการผลิต ต้นทุน และเอกสาร SOP ไม่ออกสู่ Cloud ภายนอก
+2. **Read-Only 100%:** AI ไม่มีสิทธิ์ `INSERT`/`UPDATE`/`DELETE` ข้อมูลการผลิต/สต็อก และไม่สามารถสั่งงานเครื่องจักรได้
+3. **DLP Pre-Scan + Admin HITL Gate (`knowledgeCenterApi.php`):** ก่อนนำเอกสารเข้า RAG ระบบจะสแกนหาเลขบัตรประชาชน 13 หลัก (PDPA), API Key/Password, ข้อมูลเงินเดือน/ใบเสนอราคา และบังคับให้ `admin`/`creator` กดอนุมัติก่อนทุกฉบับ
+4. **RBAC + Audit Trail (`SYSTEM_LOGS`):** ตรวจสอบสิทธิ์ก่อนเรียกใช้ และบันทึกประวัติการถาม-ตอบทุกครั้ง
+
+---
+
+## 4. แผนผังเซิร์ฟเวอร์ พาร์ทการติดตั้ง และการตั้งค่า (Server & Deployment Topology)
+
 | รายการ | รายละเอียดทางเทคนิค | หมายเหตุสำหรับการดูแลรักษา |
 | :--- | :--- | :--- |
-| **Web & Application Server** | `https://oem.sncformer.com/iot-toolbox/sandbox-b9/` | Apache + PHP 8.x (เปิดใช้งาน `pdo_sqlsrv`, `gd`, `ftp`, `mbstring`, `curl`) |
-| **Database Server (SQL Server)** | IP: `10.1.1.31` \| Database: `IIOT_TOOLBOX` (Production) / `MESToolbox_Dev` (Dev) | ตั้งค่าผ่านไฟล์ `.env` หรือ `config.php` (`IS_DEVELOPMENT = false`) |
-| **Git Repository** | `https://github.com/Scyst/MES.git` (Branch หลัก: `main`) | โค้ดทั้งหมดถูกควบคุมเวอร์ชันบน Git ก่อนอัปโหลดขึ้น FTP |
-
-### 2.2 แผนผังการจับคู่โฟลเดอร์ใน Git กับพาร์ทจริงบน FTP Server (1:1 Mapping)
-```text
-[Git Repository Root]                      [Production FTP Path]                         [Production URL]
-├── MES/                                -> /MES/MES/                                  -> .../sandbox-b9/MES/MES/
-│   ├── auth/                           -> /MES/MES/auth/                             -> ระบบ Login/Logout กลางของหน้า PHP
-│   ├── config/                         -> /MES/MES/config/                           -> ไฟล์ตั้งค่ากลาง (config.php, .env)
-│   ├── page/                           -> /MES/MES/page/                             -> โมดูลปฏิบัติการทั้ง 26 โมดูล
-│   ├── uploads/                        -> /MES/MES/uploads/                          -> โฟลเดอร์เก็บไฟล์แนบและรูปภาพทั้งหมด (แยกจากโค้ด)
-│   │
-│   ├── Toolbox/ (dist/)               -> /Toolbox/                                 -> .../sandbox-b9/Toolbox/
-│   │   ├── index.html & assets/        -> /Toolbox/index.html                       -> หน้าบ้าน React SPA (TOOLBOX OS)
-│   │   └── public/api/*                -> /Toolbox/api/*                            -> หลังบ้าน PHP API ของ Toolbox (Self-Contained 100%)
-│   │
-│   ├── mes-learning-hub/ (dist/)       -> /LearningHub/                              -> .../sandbox-b9/LearningHub/
-│   └── mes-team-planner/ (dist/)       -> /Toolbox/planner/                          -> .../sandbox-b9/Toolbox/planner/ (คู่ขนานกับ #/planner ใน Toolbox)
-```
-> **⚠️ กฎเหล็กด้านความปลอดภัยของไฟล์รูปภาพและไฟล์อัปโหลด:**  
-> ห้ามเก็บรูปภาพที่ผู้ใช้อัปโหลดไว้ปะปนในโฟลเดอร์โค้ด (`MES/page/<module>/img/`) เด็ดขาด เพราะเวลา Deploy หรือสำรองข้อมูลอาจเผลอลบทับ ให้เก็บไว้ใน `/MES/MES/uploads/<module_name>/` หรือ `/Toolbox/uploads/` เสมอ
+| **Web & Application Server** | `https://oem.sncformer.com/iot-toolbox/sandbox-b9/` | Apache + PHP 8.x (`pdo_sqlsrv`, `gd`, `ftp`, `mbstring`, `curl`) |
+| **TOOLBOX OS (Production SPA)** | `/Toolbox/` (Build จาก `MES/Toolbox/dist/`) | รวมหน้าบ้าน React 19 + หลังบ้าน `public/api/*` แบบ Self-Contained |
+| **Database Server (SQL Server)** | IP: `10.1.1.31` \| Database: `IIOT_TOOLBOX` | ตั้งค่าผ่าน `.env` และ `Toolbox/public/db.php` |
+| **LocalLLM Server (Ollama)** | `OLLAMA_BASE_URL` ใน `.env` (`qwen3.5:4b` & `bge-m3:567m`) | ทำงานในวงเครือข่ายภายในโรงงาน |
+| **Git Repository** | `https://github.com/Scyst/MES.git` (Branch: `main`) | Commit เฉพาะไฟล์ที่แก้ไข พร้อม Pull Rebase ก่อน Push |
 
 ---
 
-## 3. พิมพ์เขียวระบบความปลอดภัย การยืนยันตัวตน และการซิงค์ข้ามแท็บ (Security, SSO & Cross-Tab Sync)
+## 5. สารบัญโมดูลทั้งหมดใน TOOLBOX OS (Complete 30+ Module Directory)
 
-ระบบทั้งหมด (`MES/page`, `Toolbox`, `LearningHub`, `TeamPlanner`) ใช้ **PHP Session (`$_SESSION['user']`) ร่วมกันบนโดเมนเดียวกัน** และสื่อสารข้ามแท็บแบบเรียลไทม์ผ่าน `BroadcastChannel('mes_auth_channel')`:
-
-```mermaid
-sequenceDiagram
-    participant TabA as แท็บที่ 1 (เช่น Toolbox #/planner)
-    participant TabB as แท็บที่ 2 (เช่น MES/page หรือ LearningHub)
-    participant BC as BroadcastChannel ('mes_auth_channel')
-    participant API as Backend Auth (login.php / check.php / logout.php)
-    participant DB as SQL Server (USERS / SYS_PERMISSIONS / SYSTEM_LOGS)
-
-    Note over TabA,TabB: กรณีที่ 1: ล็อกอินจากแท็บใดแท็บหนึ่ง (Cross-Tab Login Sync)
-    TabA->>API: POST login.php (username, password)
-    API->>DB: ตรวจสอบรหัสผ่าน + ดึง Role & Permissions + บันทึก SYSTEM_LOGS ('LOGIN')
-    API-->>TabA: สร้าง $_SESSION['user'] + csrf_token
-    TabA->>BC: postMessage({ type: 'LOGIN', ts }) + localStorage('mes_auth_login_ts')
-    BC-->>TabB: รับสัญญาณ LOGIN -> เรียก check.php อัตโนมัติ
-    TabB-->>TabB: เข้าสู่ระบบและเด้งกลับไปยังหน้าที่เปิดค้างไว้ทันที!
-
-    Note over TabA,TabB: กรณีที่ 2: ออกจากระบบ หรือ ไม่ขยับเมาส์ครบ 60 นาที (Cross-Tab Logout Sync)
-    TabA->>API: GET logout.php (บันทึก SYSTEM_LOGS 'LOGOUT' + session_destroy)
-    TabA->>BC: postMessage({ type: 'LOGOUT', ts }) + localStorage('mes_auth_logout_ts')
-    BC-->>TabB: รับสัญญาณ LOGOUT -> ล้าง Cache และเตะกลับไปหน้า Login ทันทีทุกแท็บ!
-```
-
-### โครงสร้างสิทธิ์การใช้งาน 2 ระดับ (RBAC + PBAC)
-1. **สิทธิ์ตามตำแหน่ง (`dbo.SYS_ROLES` & `dbo.SYS_ROLE_PERMISSIONS`):**
-   - `creator` (ผู้พัฒนาระบบสูงสุด — มีสิทธิ์ทุกอย่างอัตโนมัติ)
-   - `admin` (ผู้ดูแลระบบโรงงาน)
-   - `manager` / `supervisor` / `leader` / `planner` / `operator` / `guest`
-2. **สิทธิ์รายบุคคล (`dbo.SYS_USER_PERMISSIONS`):**
-   - สามารถมอบสิทธิ์เฉพาะเจาะจง (`perm_code`) ให้พนักงานรายบุคคลเพิ่มเติมจาก Role ปกติได้ผ่านหน้า **User Manager**
-
----
-
-## 4. สารบัญพิมพ์เขียวครบทั้ง 28 โมดูลของโรงงาน (Complete 28-Module Engineering Catalog)
-
-### 🏭 หมวด A: ระบบบริหารการผลิตและหน้างาน (Production & Shopfloor Operations)
-| ลำดับ | ชื่อโมดูล | พาร์ทโค้ดหลัก | ไฟล์ API หลังบ้าน | ตารางฐานข้อมูล / Stored Procedures หลัก | หน้าที่และความเชื่อมโยง |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| 1 | **Production & Inventory Entry** (บันทึกผลผลิตและสต็อก) | `MES/page/production/productionUI.php` | `page/production/api/inventoryManage.php`, `transferManage.php` | `STOCK_TRANSACTIONS`, `INVENTORY_ONHAND`, `STOCK_TRANSACTION_USERS`, `sp_ExecuteProduction`, `sp_UpdateOnhandBalance` | บันทึกยอดผลิต FG/WIP/Hold/Scrap, ตัดวัตถุดิบตามสูตร BOM อัตโนมัติ, ผูกชื่อพนักงานผู้ผลิตเพื่อคำนวณค่าผลงาน IPH |
-| 2 | **Live Job Queue (KDS)** (คิวงานหน้าไลน์ผลิต) | `MES/page/production/jobQueueUI.php` | `page/production/api/jobManage.php`, `machines.php` | `JOB_ORDERS`, `PRODUCTION_PLANS`, `LINE_SCHEDULES`, `sp_AutoGenerateProductionPlan` | หน้าจอแสดงคิวงานการผลิตแบบเรียลไทม์สำหรับหน้าไลน์ผลิตและวางแผน |
-| 3 | **Tag Printer (WIP/FG)** (พิมพ์ป้ายแท็กสินค้า) | `MES/page/production/label_printer.php` | `page/production/api/inventoryManage.php` | `LOT_SERIALS`, `ITEMS`, `MANUFACTURING_ROUTES` | พิมพ์ใบชี้บ่งชิ้นงาน (QR/Barcode Tag) สำหรับแปะพาเลท WIP และ FG |
-| 4 | **OEE Dashboard & Shopfloor** (วัดประสิทธิภาพเครื่องจักร) | `MES/page/OEE_Dashboard/` (`OEE_Dashboard.php`, `OEE_Shopfloor.php`) | `page/OEE_Dashboard/api/oeeDashboardApi.php`, `oeeShopfloorApi.php` | `STOP_CAUSES`, `STOCK_TRANSACTIONS`, `sp_CalculateOEE_Dashboard_PieChart`, `sp_CalculateOEE_Hourly_Trend` | คำนวณค่า Availability, Performance, Quality (OEE) รายชั่วโมง/รายวัน และบันทึกสาเหตุเครื่องจักรหยุด |
-| 5 | **Scan Barcode** (สแกนบาร์โค้ดรับ-จ่าย) | `MES/page/scanBarcode/scanBarcodeUI.php` | `page/scanBarcode/api/scanManage.php` | `BARCODE_SCAN_DATA`, `QR_SCAN_JOBS`, `ITEMS`, `LOCATIONS` | สแกนบาร์โค้ดตรวจสอบและบันทึกการเคลื่อนย้ายชิ้นงานหน้างาน |
-| 6 | **Paint Line Chemical Control** (บันทึกเคมีสี & SPC) | `MES/Toolbox/src/modules/PaintChem/` (`#/paint-chem`) | `Toolbox/public/api/paintChem/*.php` (10 ไฟล์) | `PAINT_CHEM_SHEET_HEADER`, `PAINT_CHEM_LOG` | **(พอร์ตเข้า Toolbox แล้ว 100%)** บันทึกค่าพารามิเตอร์บ่อเคมีสี 10 สถานี 6 ช่วงเวลา พร้อมกราฟ SPC วิเคราะห์แนวโน้มและพิมพ์ใบตรวจเช็ค PDF |
-| 7 | **Daily Production Meeting** (ประชุมแผนผลิตประจำวัน) | `MES/page/planning/daily_meeting.php` | `page/planning/api/dailyMeetingApi.php` | `DAILY_MEETINGS` | บันทึกสรุปวาระการประชุมวางแผนการผลิตประจำวันและติดตามประเด็นค้างคา |
+| หมวดหมู่ | ชื่อโมดูล | Route (`#/`) | Frontend Path (`Toolbox/src/...`) | ตาราง DB / ระบบหลัก |
+| :--- | :--- | :--- | :--- | :--- |
+| **Core & AI** | Home & Morning Brief | `#/` | `modules/Home/pages/HomeDashboard.jsx` | `OPERATOR_DAILY_LOGS`, `UTILITY_HOURLY_SUMMARY` |
+| **Core & AI** | Global AI Assistant | *(ทุกหน้า)* | `shared/components/GlobalAiAssistant.jsx` | `morningBriefAi.php`, `morningBriefTools.php` (12 Tools) |
+| **Core & AI** | AI Knowledge Center | `#/ai-knowledge-center` | `modules/AiKnowledgeCenter/pages/KnowledgeCenterPage.jsx` | `knowledgeCenterApi.php`, `factory_knowledge_1024.json` |
+| **Core & AI** | System Blueprint (5-Layer & Flow) | `#/blueprint` | `modules/SystemBlueprint/pages/SystemBlueprintPage.jsx` | `blueprintData.js`, `factoryFlowData.js` |
+| **Inbound & Store** | Sales & Shipping Schedule | `#/sales`, `#/shipping` | `modules/Sales/pages/SalesPage.jsx` | `SALES_ORDERS`, `PRODUCT_BOM`, `ITEMS` |
+| **Inbound & Store** | Inbound Hub & Partner Portal | `#/inbound-hub`, `#/partner-portal` | `modules/InboundHub/pages/InboundHubPage.jsx` | `INBOUND_PARTNERS`, `INBOUND_INVOICES`, `RM_SERIAL_TAGS` |
+| **Inbound & Store** | Store & Warehouse (8 Tabs + Offline) | `#/store/*`, `#/requisition` | `modules/Store/StoreApp.jsx` | `INVENTORY_ONHAND`, `STOCK_TRANSACTIONS`, `INVENTORY_CYCLE_COUNTS` |
+| **Inbound & Store** | Forklift Command & Live Map | `#/forklift`, `#/forklift/scan` | `modules/Forklift/pages/ForkliftPage.jsx` | `FORKLIFTS`, `FORKLIFT_BOOKINGS`, `WIFI_AP_ZONES` |
+| **Inbound & Store** | Fleet Log & Shuttle Bus | `#/fleet-log`, `#/transport/*` | `modules/FleetLog/`, `modules/Transport/` | `FLEET_LOGS`, `MANPOWER_EMPLOYEES` |
+| **Production** | Daily Command Center | `#/planning` | `modules/Planning/pages/DailyPlanningPage.jsx` | `PRODUCTION_PLANS`, `LINE_SCHEDULES` |
+| **Production** | Production Execution & Scan | `#/production`, `#/scan-barcode` | `modules/Production/pages/ProductionPage.jsx` | `JOB_ORDERS`, `PRODUCTION_GENEALOGY`, `MES_BACKFLUSH_ERROR_QUEUE` |
+| **Production** | Paint Line Chemical & SPC | `#/paint-chem` | `modules/PaintChem/pages/PaintChemEntryPage.jsx` | `PAINT_CHEM_SHEET_HEADER`, `PAINT_CHEM_LOG` |
+| **Production** | OEE Executive & Shopfloor | `#/oee` | `modules/OEE/pages/OeeDashboardPage.jsx` | `STOP_CAUSES`, `STOCK_TRANSACTIONS`, `PE_DOWNTIME_LOG` |
+| **Quality & PE** | IQS 100% Inspection | `#/iqs` | `modules/IQS/pages/IqsInspectionPage.jsx` | `IQS_INSPECTIONS`, `PRODUCTION_FPI_LOGS` |
+| **Quality & PE** | iQMS (NCR / CAR / Concession / Claim) | `#/qms` | `modules/QMS/pages/QmsPage.jsx` | `QMS_CASES`, `QMS_NCR`, `QMS_CAR`, `QMS_CLAIM` |
+| **Quality & PE** | Accessories AI Vision | `#/accessories-inspection` | `modules/AccessoriesInspection/pages/AccessoriesInspectionPage.jsx` | IP Camera Proxy + `/uploads/accessories_inspection/` |
+| **Quality & PE** | PE Enterprise & Tech Mobile | `#/pe`, `#/pe/request`, `#/pe/tech` | `modules/PE/pages/PeEnterprisePage.jsx` | `PE_MACHINES`, `PE_WORK_ORDERS`, `MT_ITEMS` |
+| **Quality & PE** | Area Access & CCTV Downloader | `#/area-access`, `#/cctv-downloader` | `modules/AreaAccess/`, `modules/CctvDownloader/` | `SYSTEM_LOGS`, NVR API |
+| **Shipping & Finance** | Loading Report (C-TPAT) | `#/loading-report` | `modules/LoadingReport/pages/LoadingReportPage.jsx` | `LOADING_REPORTS`, `LOADING_PHOTOS` |
+| **Shipping & Finance** | Auto Invoice & Packing List | `#/auto-invoice` | `modules/AutoInvoice/pages/AutoInvoicePage.jsx` | `FINANCE_INVOICES`, `SALES_ORDERS` |
+| **Shipping & Finance** | Daily P&L & Financial Statements | `#/daily-pl` | `modules/DailyPL/pages/DailyPlPage.jsx` | `PL_STRUCTURE`, `DAILY_PL_ENTRIES`, `MONTHLY_PL_TARGETS` |
+| **Shipping & Finance** | Executive Management & APS | `#/management` | `modules/Management/pages/ManagementPage.jsx` | `sp_GetDashboardStats`, `sp_CalculateActualCostSummary` |
+| **Shipping & Finance** | Utility & Energy Cost Monitor | `#/utility` | `modules/Utility/pages/UtilityDashboardPage.jsx` | `UTILITY_METERS`, `UTILITY_HOURLY_SUMMARY` |
+| **HR & Governance** | Manpower, AI Balancing, 4D & 5S | `#/manpower`, `#/manpower/grading`, `#/audit-5s` | `modules/Manpower/pages/ManpowerPage.jsx` | `MANPOWER_EMPLOYEES`, `MANPOWER_DAILY_LOGS`, `EMPLOYEE_GRADES` |
+| **HR & Governance** | Daily Shift Log & Mood Report | `#/daily-log`, `#/mood-report` | `modules/DailyLog/pages/DailyLogPage.jsx` | `OPERATOR_DAILY_LOGS` |
+| **HR & Governance** | Learning Hub & My Profile | `#/learning/*`, `#/profile` | `modules/LearningHub/`, `modules/Profile/` | `LEARNING_RECORDS`, `EMP_SKILLS`, `EMPLOYEE_GRADES` |
+| **HR & Governance** | Team Planner & Document Center | `#/planner/*`, `#/documents` | `modules/TeamPlanner/`, `modules/DocumentCenter/` | `TeamPlanner_*`, 3D CAD WebGL Viewer |
+| **Admin** | User Management & System Settings | `#/admin/users`, `#/system-settings` | `modules/Admin/`, `modules/SystemSettings/` | `USERS`, `SYS_ROLES`, `SYS_PERMISSIONS`, `ITEMS`, `PRODUCT_BOM` |
 
 ---
 
-### 📦 หมวด B: ระบบคลังสินค้า โลจิสติกส์ และยานพาหนะ (Warehouse, Store & Logistics)
-| ลำดับ | ชื่อโมดูล | พาร์ทโค้ดหลัก | ไฟล์ API หลังบ้าน | ตารางฐานข้อมูล / Stored Procedures หลัก | หน้าที่และความเชื่อมโยง |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| 8 | **Store & Warehouse Management** (ระบบบริหารคลังสินค้าครบวงจร) | **(พอร์ตเข้า Toolbox แล้ว 100%)** `MES/Toolbox/src/modules/Store/` (`#/store/*`) & Legacy Fallback | `Toolbox/public/api/store/storeApi.php` *(Self-Contained 72 Actions)* & `page/storeManagement/api/api_store.php` | `INVENTORY_ONHAND`, `STOCK_TRANSACTIONS`, `STOCK_TRANSFER_ORDERS`, `LOCATIONS`, `INVENTORY_CYCLE_COUNTS` | ศูนย์กลางคลังสินค้า: แผนผังจำลองคลัง Visual Warehouse Map, ตรวจนับสต็อกบนมือถือแบบ Blind Count, ดัชนีความแม่นยำสต็อก (IRA & Zone Health), แดชบอร์ดสต็อกคงคลัง (Onhand), สมุดบัญชีสต็อก (Ledger), และระบบพิจารณาอนุมัติตัดยอดโดยมนุษย์ (Strict No Auto-Approve) |
-| 9 | **Forklift Booking & Tracking** (จองและติดตามรถโฟร์คลิฟต์) | `MES/page/forklift/` (`forkliftUI.php`, `forkliftMapUI.php`, `forkliftDashboard.php`) | `page/forklift/api/forkliftManage.php`, `hardwareTracking.php`, `webTracking.php` | `FORKLIFTS`, `FORKLIFT_BOOKINGS` | ระบบจองคิวใช้งานรถโฟร์คลิฟต์ แสดงพิกัดสถานะรถบนแผนผังโรงงาน และติดตามการใช้งาน |
-| 10 | **Fleet Log (Transport & Logistics)** (บัญชีเที่ยวรถขนส่งสินค้า) | `MES/page/fleetLog/fleetLog.php` | `page/fleetLog/api/apiFleetLog.php` | `FLEET_LOGS` (ตารางบันทึกเที่ยวรถขนส่ง) | บันทึกเที่ยวรถขนส่งวัตถุดิบและสินค้าสำเร็จรูป คำนวณค่าขนส่งและติดตามสถานะรถบรรทุก |
-| 11 | **Employee Shuttle Bus** (ระบบจองรถรับ-ส่งพนักงาน) | `MES/Toolbox/src/modules/Transport/` (`#/transport/*`) | `Toolbox/public/api/transport/*.php` | ตารางระบบจองรถรับส่ง (`Transport_*`), `MANPOWER_EMPLOYEES` | **(พอร์ตเข้า Toolbox แล้ว 100%)** ระบบจองที่นั่งรถรับ-ส่งพนักงาน สแกนตั๋ว QR Code สำหรับคนขับ และระบบคำนวณค่าใช้จ่ายรถรับส่ง |
-| 12 | **Loading Report (C-TPAT)** (รายงานตรวจสอบตู้สินค้า & พอร์ทัลลูกค้า) | `MES/page/loadingReport/` (`loading_report.php`, `customerPortal.php`) | `page/loadingReport/api/manage_loading.php`, `customerViewAPI.php` | `LOADING_REPORTS`, `LOADING_PHOTOS`, `LOADING_INSPECTION_RESULTS`, `SALES_ORDERS` | ถ่ายรูปและตรวจเช็คสภาพตู้คอนเทนเนอร์ตามมาตรฐานความปลอดภัย C-TPAT พร้อมหน้า Public Tracking ให้ลูกค้าตรวจสอบสถานะได้ |
-| 13 | **Sales & Shipping Tracking** (ติดตาม PO และแผนโหลดสินค้า) | `MES/page/sales/` (`salesDashboard.php`, `shipping_loading.php`) | `page/sales/api/manage_sales_orders.php`, `manage_shipping.php`, `forecast_rm.php` | `SALES_ORDERS`, `ITEMS`, `PRODUCT_BOM` | ติดตามสถานะคำสั่งซื้อของลูกค้า (PO), วางแผนการจัดส่งสินค้า (Shipping Loading), และพยากรณ์ความต้องการใช้วัตถุดิบ (RM Forecast) |
+## 6. คู่มือการดูแลรักษาและการ Deploy ระบบ (Maintenance & Deployment Runbook)
 
----
-
-### 🛡️ หมวด C: ระบบควบคุมคุณภาพ วิศวกรรมเครื่องจักร และพลังงาน/ไฟฟ้า (Quality, PE, Electrical & AI Vision)
-| ลำดับ | ชื่อโมดูล | พาร์ทโค้ดหลัก | ไฟล์ API หลังบ้าน | ตารางฐานข้อมูล / ฮาร์ดแวร์ที่เชื่อมต่อ | หน้าที่และความเชื่อมโยง |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| 14 | **iQMS (Quality Management System)** (ระบบบริหารคุณภาพ NCR/CAR/Claim) | `MES/page/QMS/qmsDashboard.php` | `page/QMS/api/qms_action.php`, `concession_api.php`, `qa_schedule_api.php` | `QMS_CASES`, `QMS_NCR`, `QMS_CAR`, `QMS_CLAIM`, `QMS_FILE` | จัดการใบแจ้งของเสีย (NCR), การวิเคราะห์รากเหง้าและป้องกันการเกิดซ้ำ (CAR 8D), ใบเคลมลูกค้า, และใบขออนุมัติใช้ชิ้นงานพิเศษ (Concession) |
-| 15 | **IQS (Inspection Quality Standard)** (มาตรฐานการตรวจสอบคุณภาพ) | `MES/page/IQS/` (`iqsUI.php`, `print_iqs.php`) | `page/IQS/api/iqs_api.php` | ตารางมาตรฐาน IQS & Spec ชิ้นงาน | จัดเก็บและพิมพ์ใบมาตรฐานการตรวจสอบคุณภาพประจำสถานีงาน |
-| 16 | **Accessories Inspection (AI Vision)** (ระบบตรวจเช็คอุปกรณ์เสริมด้วยกล้อง) | `MES/page/AccessoriesInspection/accessoriesInspectionUI.php` | `page/AccessoriesInspection/api/inspectionAPI.php`, `upload_image.php`, `cam_proxy.php` | เชื่อมต่อกล้อง IP Camera + เก็บรูปใน `/MES/MES/uploads/accessories_inspection/` | ตรวจสอบความครบถ้วนของชุดอุปกรณ์เสริมก่อนแพ็คลงกล่อง พร้อมบันทึกภาพหลักฐานอัตโนมัติ |
-| 17 | **PE Enterprise (Machinery & Maintenance)** (ศูนย์กลางเครื่องจักรและซ่อมบำรุง) | `MES/page/PE/` (`peDashboard.php`, `peRequest.php`, `peTechMobile.php`) | `page/PE/api/*.php` (20 ไฟล์) | `PE_MACHINES`, `PE_WORK_ORDERS`, `PE_DOWNTIME_LOG`, `PE_MACHINE_HISTORY`, `MT_ITEMS`, `MT_INVENTORY_ONHAND` | ระบบแจ้งซ่อมเครื่องจักร (Work Order), แอปมือถือสำหรับช่างเทคนิค PE, ประวัติการซ่อมบำรุงเครื่องจักร, และระบบคลังอะไหล่ซ่อมบำรุง (MT Spare Parts) |
-| 18 | **Utility & Electrical Energy Monitoring** (ระบบติดตามพลังงานไฟฟ้าและแก๊ส LPG) | `MES/page/management/utilityDashboard.php` + `MES/page/components/py/Electric/` | `page/management/api/api_utility.php`, `get_utility_dashboard.php` | `UTILITY_METERS`, `UTILITY_HOURLY_SUMMARY` + **MQTT Broker (มิเตอร์ไฟฟ้า MDB/รายไลน์ & LPG)** | ดึงข้อมูลการใช้ไฟฟ้า (kWh / kW) และก๊าซ LPG จากมิเตอร์จริงผ่านโปรโตคอล MQTT คำนวณค่าไฟ/ค่าแก๊สรายชั่วโมง และส่งเข้าสรุปต้นทุนรายวัน (`Daily P&L` & `Morning Brief`) |
-| 19 | **CCTV Downloader** (ระบบดึงภาพกล้องวงจรปิด) | `MES/page/cctv_downloader/cctv_downloaderUI.php` | `page/cctv_downloader/api/*.php` (7 ไฟล์) | เชื่อมต่อ NVR / กล้อง CCTV โรงงาน | ค้นหาและดาวน์โหลดคลิปวิดีโอจากกล้องวงจรปิดตามช่วงเวลาที่เกิดเหตุการณ์หรืออุบัติเหตุ |
-| 20 | **Area Access Control** (บันทึกการเข้า-ออกพื้นที่หวงห้าม) | `MES/page/areaAccess/areaAccess.php` | `page/areaAccess/api/apiAreaAccess.php` | ตารางบันทึกการเข้า-ออกพื้นที่ควบคุม | บันทึกและตรวจสอบประวัติการเข้า-ออกพื้นที่สำคัญตามคำสั่งผู้บริหาร |
-
----
-
-### 👥 หมวด D: ระบบทรัพยากรบุคคล การประเมินเกรด 4 มิติ และสมุดบันทึกกะ (HR, 4D Grading & Academy)
-| ลำดับ | ชื่อโมดูล | พาร์ทโค้ดหลัก | ไฟล์ API หลังบ้าน | ตารางฐานข้อมูลหลัก | หน้าที่และความเชื่อมโยง |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| 21 | **Manpower & 4D Employee Grading** (จัดการกำลังคนและประเมินเกรด 4 มิติ) | `MES/page/manpower/` (`manpowerUI.php`, `employeeGrading.php`, `gradingTrend.php`, `skillMatrix.php`, `holidayUI.php`) | `page/manpower/api/*.php` (9 ไฟล์) + `Toolbox/public/api/manpower/api_my_performance.php` | `MANPOWER_EMPLOYEES`, `MANPOWER_DAILY_LOGS`, `MANPOWER_SHIFTS`, `EMPLOYEE_GRADES`, `EMP_SKILLS`, `MANPOWER_CALENDAR` | จัดการอัตรากำลังคนรายวัน คำนวณค่าแรง (Normal + OT) และประเมินเกรดพนักงาน 4 มิติ (**1. ค่าผลงาน IPH**, **2. 5ส**, **3. การมาทำงาน**, **4. การเรียนรู้ Learning Hub**) |
-| 22 | **Daily Log & Mood Insight** (สมุดบันทึกกะและวิเคราะห์ความรู้สึกพนักงาน) | `MES/Toolbox/src/modules/Home/` (`#/`) & `MES/page/dailyLog/moodReport.php` | `Toolbox/public/api/dailyLog/dailyLogManage.php` & `page/dailyLog/api/moodReportAPI.php` | `OPERATOR_DAILY_LOGS` | พนักงานบันทึกความรู้สึก (Mood 1-5) และปัญหาหน้างาน 3 ช่วงเวลา (เริ่มงาน/พักเที่ยง/เลิกงาน) พร้อมระบบให้หัวหน้างานตอบกลับและสรุป Morning Brief |
-| 23 | **MES Learning Hub (Engineering Academy)** (ศูนย์ฝึกอบรมและสอบวัดผลวิศวกรรม) | **(พอร์ตสู่ Toolbox แล้ว 100%)** `MES/Toolbox/src/modules/LearningHub/` (`#/learning/*`) และ Legacy Redirect (`/LearningHub/`) | เชื่อมต่อ API บันทึกผลสอบลง DB | `LEARNING_RECORDS`, `EMP_SKILLS` | หลักสูตร Interactive Masterclass (AI Machine Vision, Industrial Robotics, Welding, Machining, Electrical, Heat Exchanger) พร้อม Interactive Simulators, ระบบ Trainee Fast-Track Self-Registration และส่งคะแนนเข้าเกรดมิติที่ 4 อัตโนมัติ |
-
----
-
-### 📈 หมวด E: ระบบผู้บริหาร การเงิน งบกำไรขาดทุน และแผนงานทีม (Executive, Finance & Team Planner)
-| ลำดับ | ชื่อโมดูล | พาร์ทโค้ดหลัก | ไฟล์ API หลังบ้าน | ตารางฐานข้อมูล / Stored Procedures หลัก | หน้าที่และความเชื่อมโยง |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| 24 | **Executive & Management Dashboard** (แดชบอร์ดผู้บริหารระดับสูง) | `MES/page/management/` (`executiveDashboard.php`, `managementDashboard.php`) | `page/management/api/get_executive_dashboard.php`, `get_line_details.php` | `sp_GetDashboardStats`, `sp_CalculateProductionCostSummary`, `sp_CalculateActualCostSummary` | แสดงภาพรวมรายได้ ต้นทุนการผลิตจริงเทียบมาตรฐาน (Std vs Actual Cost) กำไรขั้นต้น และสถานะการผลิตของทุกไลน์แบบเรียลไทม์ |
-| 25 | **Daily P&L (Profit & Loss)** (งบกำไรขาดทุนรายวัน) | `MES/page/dailyPL/` (`pl_entry.php`, `pl_setting.php`) | `page/dailyPL/api/manage_pl_entry.php`, `manage_pl_master.php` | `PL_STRUCTURE`, `DAILY_PL_ENTRIES`, `MONTHLY_PL_TARGETS`, `sp_GetPLEntryData_WithTargets`, `sp_GetPLReport_Range` | บันทึกและคำนวณงบกำไรขาดทุนรายวันของโรงงาน เทียบกับเป้าหมายรายเดือน (Monthly Target) |
-| 26 | **Auto Invoice & Finance** (ระบบออกอินวอยซ์และใบแพ็คกิ้งลิสต์) | `MES/page/autoInvoice/` (`finance_dashboard.php`, `print_ci.php`, `print_pl.php`) | `page/autoInvoice/api/api_invoice.php` | `FINANCE_INVOICES`, `FINANCE_INVOICE_DETAILS`, `sp_Finance_ImportInvoice` | นำเข้าข้อมูลและพิมพ์เอกสาร Commercial Invoice (CI) และ Packing List (PL) มาตรฐานส่งออก |
-| 27 | **Document Center** (ศูนย์กลางคู่มือและเอกสารโรงงาน) | `MES/Toolbox/src/modules/DocumentCenter/` (`#/documents`) & `MES/page/documentCenter/documentCenterUI.php` | `Toolbox/public/api/documentCenter/*.php` & `page/documentCenter/api/documentCenterAPI.php` | `DOCUMENTS`, `DOCUMENT_ACCESS_LOGS` | **(พอร์ตเข้า Toolbox แล้ว 100%)** ศูนย์กลางจัดเก็บคู่มือการทำงาน (WI/SOP/แบบวาด/CAD 3D), ค้นหาเอกสารแบบเรียลไทม์, ประทับลายน้ำความปลอดภัยตามเซสชั่น และบันทึกประวัติการเข้าอ่านเอกสาร |
-| 28 | **MES Team Planner** (กระดานแผนงาน ไทม์ไลน์ Gantt และปฏิทินทีม) | `MES/Toolbox/src/modules/TeamPlanner/` (`#/planner/*`) & `MES/mes-team-planner/` | `Toolbox/public/api/planner/*.php` (22 ไฟล์) | `TeamPlanner_Tasks`, `TeamPlanner_Projects`, `TeamPlanner_Spaces`, `TeamPlanner_Events`, `TeamPlanner_Activities` | **(พอร์ตเข้า Toolbox แล้ว 100%)** ระบบบริหารจัดการโปรเจ็ค ตาราง Gantt Timeline ไร้ช่องว่าง (Zero-Gap Protocol), แชททีม, คลังไฟล์, เชื่อมต่อ GitHub Commits และมี `agent_api.php` ให้ AI Agent บันทึกงานอัตโนมัติ |
-
----
-
-### ⚙️ หมวด F: ระบบตั้งค่าข้อมูลหลักและผู้ดูแลระบบ (Core Master Data & System Admin)
-- **`systemSettings` (`MES/page/systemSettings/systemSettings.php`):** จัดการข้อมูลหลัก 5 ส่วน ได้แก่ **Item Master (`ITEMS`)**, **BOM Manager (`PRODUCT_BOM`)**, **Locations (`LOCATIONS`)**, **Line Schedules (`LINE_SCHEDULES`)**, และ **SAP Valuation (`sap_staging_inventory` / `sap_staging_costs`)**
-- **`userManage` & `profile` (`MES/Toolbox/src/modules/Admin/` & `AccountSettingsModal.jsx`):** จัดการบัญชีผู้ใช้งาน สิทธิ์ RBAC/PBAC ซิงค์รายชื่อพนักงานจาก HR Manpower (`sp_SyncExistingUsersFromManpower`) และตรวจสอบประวัติ `SYSTEM_LOGS`
-
----
-
-## 5. พิมพ์เขียวสายธารข้อมูลหลัก (Core Data Pipeline & ER Blueprint)
-
-ความเชื่อมโยงที่สำคัญที่สุดของโรงงานคือ **"การไหลของข้อมูลตั้งแต่การผลิต -> สต็อก -> ต้นทุนพลังงาน/แรงงาน -> งบกำไรขาดทุน -> การตัดเกรดพนักงาน"**:
-
-```mermaid
-erDiagram
-    ITEMS ||--o{ PRODUCT_BOM : "มีสูตรการผลิต (BOM)"
-    ITEMS ||--o{ STOCK_TRANSACTIONS : "ถูกผลิต/รับ/จ่าย"
-    LOCATIONS ||--o{ INVENTORY_ONHAND : "เก็บสต็อกคงเหลือ"
-    ITEMS ||--o{ INVENTORY_ONHAND : "มีจำนวนคงเหลือ"
-    STOCK_TRANSACTIONS ||--o{ STOCK_TRANSACTION_USERS : "บันทึกผู้ร่วมผลิต (head_count_ratio)"
-    MANPOWER_EMPLOYEES ||--o{ STOCK_TRANSACTION_USERS : "สร้างรายได้จากการผลิต (IPH)"
-    MANPOWER_EMPLOYEES ||--o{ MANPOWER_DAILY_LOGS : "สแกนนิ้วเข้างาน/OT (Wage Cost)"
-    MANPOWER_EMPLOYEES ||--o{ LEARNING_RECORDS : "เรียนและสอบผ่าน Learning Hub"
-    MANPOWER_EMPLOYEES ||--o{ EMPLOYEE_GRADES : "ประเมินเกรด 4 มิติ (A/B/C/D)"
-    UTILITY_METERS ||--o{ UTILITY_HOURLY_SUMMARY : "ส่งค่าไฟ/แก๊สผ่าน MQTT"
-```
-
-### สมการธุรกิจหลักที่ฝังอยู่ในระบบ:
-1. **รายได้ต่อหัวพนักงาน (Income Per Head — `IPH`):**
-   $$\text{IPH} = \sum \left( \text{Head Count Ratio} \times \text{Qty FG} \times (\text{Std Cost DL} + \text{Std Cost OH}) \right)$$
-2. **อัตราส่วนความคุ้มค่าแรงงาน (`Income Ratio` บนมุมขวาบนของ Header):**
-   $$\text{Ratio} = \frac{\text{Income Per Head (IPH)}}{\text{Total Wage (ค่าแรงปกติ + OT สะสมของเดือน)}}$$
-   - ถ้า $\text{Ratio} \ge 2.0 \rightarrow \text{Grade A}$ | $\ge 1.5 \rightarrow \text{Grade B}$ | $\ge 1.0 \rightarrow \text{Grade C}$ | $< 1.0 \rightarrow \text{Grade D}$ (หรือตามเกณฑ์ `EMPLOYEE_GRADING_CRITERIA` ของแต่ละไลน์)
-
----
-
-## 6. จุดเชื่อมต่อฮาร์ดแวร์ ระบบไฟฟ้า และระบบภายนอก (Hardware, Electrical & External Integration)
-
-1. **ระบบมิเตอร์ไฟฟ้าและแก๊ส LPG (`MES/page/components/py/Electric/`):**
-   - สคริปต์ Python (`mqtt_full_logger.py`, `live_power_monitor.py`, `check_power_mqtt.py`) รับข้อมูลจาก MQTT Broker ของโรงงาน
-   - บันทึกลงตาราง `dbo.UTILITY_METERS` และสรุปรายชั่วโมงลง `dbo.UTILITY_HOURLY_SUMMARY` (แยกประเภท `ELECTRIC` และ `LPG` โดยไม่นับรวมมิเตอร์หลัก `MDB` ซ้ำซ้อนเวลาคิดต้นทุนรายไลน์)
-2. **ระบบเชื่อมต่อ SAP ERP (`MES/page/systemSettings/api/cron_sync_sap_staging.php` & `sync_sap_items.php`):**
-   - ดึงข้อมูลสต็อก (`ZMM_GET_STOCK`) และต้นทุนมาตรฐาน (`ZCO_GET_STD_COST`) จาก SAP พักไว้ในตาราง `sap_staging_inventory` และ `sap_staging_costs`
-   - เปรียบเทียบส่วนต่าง (Variance) กับตาราง `ITEMS` ในหน้า SAP Valuation
-3. **ระบบกล้องตรวจชิ้นงานและ CCTV (`AccessoriesInspection` & `cctv_downloader`):**
-   - ใช้ `cam_proxy.php` และ `cam_config.php` เป็นตัวกลางเชื่อมต่อกล้อง IP Camera ภายในวงแลนโรงงาน เพื่อป้องกันการเปิดเผยรหัสผ่านกล้องออกสู่ฝั่ง Browser
-
----
-
-## 7. คู่มือการดูแลรักษาและการกู้ภัยฉุกเฉิน (Maintenance & Emergency Handover Runbook)
-
-หากผู้ดูแลระบบหลักไม่อยู่ วิศวกรที่มารับช่วงต่อสามารถตรวจสอบและแก้ไขปัญหาตามขั้นตอนมาตรฐานนี้ได้ทันที:
-
-### กรณีที่ 1: ระบบหน้าเว็บขึ้นว่าเชื่อมต่อฐานข้อมูลไม่ได้ (`Database Connection Error`)
-1. ตรวจสอบว่าเซิร์ฟเวอร์ SQL Server ที่ IP `10.1.1.31` (ฐานข้อมูล `IIOT_TOOLBOX`) ยังออนไลน์อยู่หรือไม่
-2. ตรวจสอบไฟล์ตั้งค่าการเชื่อมต่อที่:
-   - ระบบหลัก (`MES/page`): `MES/config/config.php` และ `MES/config/.env`
-   - ระบบใหม่ (`Toolbox`): `MES/Toolbox/public/config.php` และ `MES/Toolbox/public/.env`
-
-### กรณีที่ 2: พนักงานล็อกอินเข้าได้แต่กดปุ่มไม่ได้ หรือขึ้น `Permission Denied (403)`
-1. เข้าไปที่หน้า **User Manager** (`/iot-toolbox/sandbox-b9/MES/MES/page/userManage/userManageUI.php` หรือ `#/admin/users`)
-2. ตรวจสอบ `Role` ของพนักงาน และดูที่แท็บ **Roles & Permissions Matrix** ว่า Role นั้นได้รับสิทธิ์ (`perm_code`) หรือยัง
-3. หากต้องการให้สิทธิ์เฉพาะคน ให้กดปุ่ม **Edit User** แล้วติ๊กเพิ่มสิทธิ์รายบุคคล (`SYS_USER_PERMISSIONS`)
-
-### กรณีที่ 3: ต้องการแก้ไขโค้ดและอัปเดตระบบ `Toolbox` ขึ้นเซิร์ฟเวอร์จริง
-1. เปิด Terminal ที่โฟลเดอร์ `MES/Toolbox`
-2. รันคำสั่ง `npm run build` (Vite จะคอมไพล์ React และก๊อปปี้ไฟล์ PHP API ใน `public/api/*` ทั้งหมดไปไว้ในโฟลเดอร์ `dist/` อัตโนมัติ)
-3. อัปโหลดไฟล์ใน `MES/Toolbox/dist/` ขึ้นไปยัง `/Toolbox/` บน FTP Server (หรือรัน `node upload.cjs`)
-
----
-
-## 8. แนวทางการต่อยอดสู่ระบบ Visual Interactive Blueprint (สำหรับพัฒนาต่อในอนาคต)
-
-เพื่อรองรับความต้องการของผู้บริหารในการแสดงผลพิมพ์เขียวแบบ **Visual Interactive Map (แผนผังกราฟิกแบบโต้ตอบได้ เหมือนผังวงจรไฟฟ้า/ผังโรงงาน 3D)** เอกสารฉบับนี้ได้ถูกสร้างคู่กับไฟล์ฐานข้อมูลกราฟโครงสร้างระบบที่:
-- 📄 **[`MES/docs/blueprint/blueprint_graph.json`](./blueprint_graph.json)**
-
-**วิธีให้ AI Agent หรือทีมงานพัฒนาต่อเป็นหน้าเว็บ Visual Blueprint:**
-- ไฟล์ `blueprint_graph.json` เก็บข้อมูลทุกส่วนของโรงงานในรูปแบบ `nodes` (ฮาร์ดแวร์/ไฟฟ้า, ตาราง DB, API, โมดูลทั้ง 28 ตัว) และ `edges` (เส้นทางการไหลของข้อมูล)
-- สามารถนำเข้าไลบรารี **React Flow (`@xyflow/react`)** หรือ **Mermaid / D3.js** เพื่อสร้างโมดูล `#/blueprint` ใน `MES/Toolbox` ที่ผู้บริหารสามารถคลิกที่ **"มิเตอร์ไฟฟ้า"** หรือ **"การผลิต"** แล้วเห็นเส้นวิ่งเชื่อมไปยังตารางฐานข้อมูลและหน้าจอรายงานที่เกี่ยวข้องได้แบบเรียลไทม์ทันที
-
+1. **การ Build และอัปเดต TOOLBOX OS ขึ้นเซิร์ฟเวอร์จริง:**
+   - เข้าโฟลเดอร์ `MES/Toolbox` แล้วรัน `npm run build` (Vite จะคอมไพล์ React และคัดลอก `public/api/*` เข้า `dist/` อัตโนมัติ)
+   - อัปโหลด `MES/Toolbox/dist/` ไปยัง `/Toolbox/` บน FTP Server ผ่านเครื่องมือ MCP (`mes-custom-mcp/ftp_upload_directory`) ตามพาร์ทที่ระบุใน `.agents/ftp_structure.md`
+2. **การตรวจสอบเมื่อระบบเชื่อมต่อฐานข้อมูลไม่ได้:**
+   - ตรวจสอบ SQL Server (`10.1.1.31` / `IIOT_TOOLBOX`) และตรวจสอบ `.env` + `MES/Toolbox/public/db.php`
+3. **การตรวจสอบเมื่อ LocalLLM ตอบไม่ได้:**
+   - ตรวจสอบตัวแปร `OLLAMA_BASE_URL`, `OLLAMA_CHAT_MODEL` (`qwen3.5:4b`), `OLLAMA_EMBED_MODEL` (`bge-m3:567m`) ใน `.env` และเช็กว่าบริการ Ollama ในเครื่องแม่ข่ายยังทำงานอยู่
+4. **เอกสารนำเสนอสำหรับผู้บริหารและส่งมอบงาน:**
+   - พิมพ์เขียวฉบับส่งมอบงาน (Standalone Offline): `MES/docs/blueprint/SNC_B9_MES_System_Blueprint_Handover_2026.html`
+   - สไลด์อธิบาย Workflow การเชื่อม LocalLLM (ฉบับผู้บริหาร): `MES/docs/blueprint/SNC_B9_LocalLLM_Executive_Workflow_2026.html`
+   - กราฟโครงสร้างข้อมูล JSON: `MES/docs/blueprint/blueprint_graph.json`

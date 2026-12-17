@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SNC B9 MES &amp; TOOLBOX OS — System Blueprint &amp; End-to-End Flow (2026)</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --line: #e2e8f0;
+    --navy: #111f33;
+    --blue: #2563eb;
+    --amber: #d97706;
+    --amber-bg: #fef3c7;
+    --emerald: #059669;
+    --emerald-bg: #d1fae5;
+    --rose: #e11d48;
+    --indigo: #4f46e5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Tahoma", "Leelawadee UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  .topbar {
+    background: var(--navy);
+    color: #fff;
+    padding: 20px 28px;
+    border-bottom: 4px solid #f59e0b;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .topbar h1 { margin: 0; font-size: 20px; font-weight: 700; }
+  .topbar p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
+  .top-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.12);
+    color: #fde68a;
+    border: 1px solid rgba(253,230,138,0.3);
+  }
+  .btn-print {
+    background: #f59e0b;
+    color: #0f172a;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn-print:hover { background: #fbbf24; }
+
+  .container { max-width: 1320px; margin: 0 auto; padding: 22px 20px 48px; }
+
+  .nav-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    border-bottom: 2px solid var(--line);
+    padding-bottom: 10px;
+  }
+  .nav-tab {
+    background: var(--card);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .nav-tab.active {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .kpi-num { font-size: 24px; font-weight: 800; color: var(--navy); }
+  .kpi-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .panel h2 { margin: 0 0 6px; font-size: 17px; color: var(--navy); }
+  .panel .sub { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+
+  /* End-to-End Flow Stepper */
+  .flow-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .step-btn {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .step-btn:hover { border-color: var(--blue); }
+  .step-btn.active {
+    border: 2px solid var(--blue);
+    background: #eff6ff;
+  }
+  .step-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--navy);
+    color: #fff;
+    margin-bottom: 6px;
+  }
+  .step-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .step-route { font-family: Consolas, monospace; font-size: 11px; color: var(--blue); margin-top: 4px; }
+
+  .detail-box {
+    border: 1px solid #bfdbfe;
+    background: #f8fafc;
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .detail-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+  .detail-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .io-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 12.5px;
+  }
+  .io-card h4 { margin: 0 0 8px; font-size: 12.5px; color: var(--navy); }
+  .io-card ul { margin: 0; padding-left: 18px; }
+  .io-card li { margin-bottom: 4px; }
+  .handoff-bar {
+    background: var(--amber-bg);
+    border: 1px solid #fcd34d;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: #78350f;
+    font-weight: 600;
+  }
+
+  /* Parallel Loops */
+  .loop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .loop-card {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    background: #fff;
+  }
+  .loop-card.hero {
+    background: var(--navy);
+    color: #fff;
+    border-color: #f59e0b;
+  }
+  .loop-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #1e293b;
+    margin-bottom: 6px;
+  }
+  .loop-card.hero .loop-badge { background: #f59e0b; color: #0f172a; }
+  .loop-card h3 { margin: 0 0 6px; font-size: 14px; }
+  .loop-step {
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(148,163,184,0.12);
+    margin-top: 6px;
+  }
+  .mono { font-family: Consolas, monospace; font-size: 11px; }
+
+  /* 5-Layer Cards */
+  .layer-block {
+    border-left: 5px solid var(--blue);
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .layer-block h3 { margin: 0 0 6px; font-size: 14px; }
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    background: #fff;
+    border: 1px solid var(--line);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  /* Directory Table */
+  .search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .search-bar input, .search-bar select {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .search-bar input { flex: 1; min-width: 240px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 700; color: var(--navy); }
+  .status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--emerald-bg);
+    color: #065f46;
+  }
+
+  @media print {
+    body { background: #fff; }
+    .nav-tabs, .btn-print, .search-bar { display: none !important; }
+    .section { display: block !important; page-break-after: always; }
+    .panel { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>SNC Former (B9) — MES &amp; TOOLBOX OS System Blueprint</h1>
+      <p>เอกสารพิมพ์เขียวระบบโรงงาน &amp; เส้นทางการทำงานครบวงจร (อัปเดตล่าสุด: 17 ธันวาคม 2026 | Offline Handover Edition)</p>
+    </div>
+    <div class="top-actions">
+      <span class="badge">BLUEPRINT V3.0 • 100% ON-PREMISE AI</span>
+      <button class="btn-print" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-num">30+ โมดูล</div>
+        <div class="kpi-label">รวมศูนย์ใน TOOLBOX OS (React 19 SPA)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num">10 ขั้นตอน</div>
+        <div class="kpi-label">End-to-End Flow รับของเข้า → ผลิต → ส่งออก → ปิดงบ</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num">LocalLLM 100%</div>
+        <div class="kpi-label">Ollama (qwen3.5:4b + bge-m3) • Read-Only • ไม่ส่งออก Cloud</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num">SQL + SAP</div>
+        <div class="kpi-label">SQL Server 2016 (IIOT_TOOLBOX) ซิงค์ SAP &amp; IoT</div>
+      </div>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('flow', this)">1. เส้นทางงานทั้งโรงงาน (End-to-End Flow)</button>
+      <button class="nav-tab" onclick="switchTab('arch', this)">2. สถาปัตยกรรม 5 ชั้น &amp; LocalLLM</button>
+      <button class="nav-tab" onclick="switchTab('catalog', this)">3. สารบัญโมดูล &amp; เส้นทาง Route ทั้งหมด</button>
+    </div>
+
+    <!-- SECTION 1: END-TO-END FLOW -->
+    <div id="sec-flow" class="section active">
+      <div class="panel">
+        <h2>เส้นทางสายหลัก 10 ขั้นตอน (ตั้งแต่รับวัตถุดิบเข้าจนถึงส่งออกและปิดงบ)</h2>
+        <p class="sub">คลิกแต่ละขั้นตอนเพื่อดูหน้าจอที่ใช้, ผู้รับผิดชอบ, ข้อมูลรับเข้า/ส่งออก และจุดส่งต่อไปยังระบบถัดไป (ข้อมูลแสดงครบทั้ง 10 ขั้นอัตโนมัติเมื่อพิมพ์ PDF)</p>
+
+        <div class="flow-grid" id="flow-buttons"></div>
+        <div class="detail-box" id="flow-detail"></div>
+      </div>
+
+      <div class="panel">
+        <h2>4 วงจรคู่ขนานที่ทำงานตลอดเวลา (Parallel Supporting Loops)</h2>
+        <p class="sub">ระบบที่วิ่งควบคู่กับสายการผลิตหลักตลอด 24 ชั่วโมง</p>
+        <div class="loop-grid" id="parallel-loops"></div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: 5-LAYER ARCHITECTURE & LOCAL LLM -->
+    <div id="sec-arch" class="section">
+      <div class="panel">
+        <h2>สถาปัตยกรรม 5 ชั้น (5-Layer Enterprise Architecture)</h2>
+        <p class="sub">โครงสร้างการเชื่อมต่อตั้งแต่ฮาร์ดแวร์หน้างานขึ้นสู่ระบบบริหารจัดการผู้บริหาร</p>
+
+        <div class="layer-block" style="border-left-color:#f59e0b">
+          <h3>ชั้นที่ 1: ฮาร์ดแวร์หน้างาน เครื่องจักร และ IoT (Shopfloor &amp; IoT)</h3>
+          <div class="chip-wrap">
+            <span class="chip">มิเตอร์ไฟฟ้า MDB/รายไลน์ &amp; LPG (MQTT/Node-RED)</span>
+            <span class="chip">กล้อง AI Vision ตรวจอุปกรณ์เสริม &amp; CCTV NVR</span>
+            <span class="chip">เครื่องสแกนบาร์โค้ด/QR มือถือ &amp; พิมพ์ ZPL</span>
+            <span class="chip">ESP32 Wi-Fi AP รถโฟล์คลิฟต์</span>
+          </div>
+        </div>
+
+        <div class="layer-block" style="border-left-color:#8b5cf6">
+          <h3>ชั้นที่ 2: ระบบองค์กรภายนอกและคู่ค้า (External Systems)</h3>
+          <div class="chip-wrap">
+            <span class="chip">SAP ERP (ZMM_GET_STOCK / ZCO_GET_STD_COST)</span>
+            <span class="chip">ระบบสแกนนิ้ว &amp; ข้อมูลพนักงาน HR</span>
+            <span class="chip">External Partner Portal (#/partner-portal)</span>
+          </div>
+        </div>
+
+        <div class="layer-block" style="border-left-color:#10b981">
+          <h3>ชั้นที่ 3: ฐานข้อมูลกลาง &amp; คลังความรู้ Vector (Data Layer)</h3>
+          <div class="chip-wrap">
+            <span class="chip">SQL Server 2016 (10.1.1.31 : IIOT_TOOLBOX) — 50+ Core Tables &amp; Stored Procedures</span>
+            <span class="chip">Local Vector RAG Index (factory_knowledge_1024.json — 1024-dim)</span>
+          </div>
+        </div>
+
+        <div class="layer-block" style="border-left-color:#3b82f6">
+          <h3>ชั้นที่ 4: เกตเวย์ความปลอดภัย SSO &amp; On-Premise LocalLLM AI</h3>
+          <div class="chip-wrap">
+            <span class="chip">Unified Session SSO + CSRF + Hybrid RBAC/PBAC + BroadcastChannel</span>
+            <span class="chip">On-Premise Ollama (qwen3.5:4b + bge-m3:567m) • AI_ALLOW_CLOUD_API = false</span>
+            <span class="chip">12 Read-Only SQL Tools (morningBriefTools.php) + DLP/HITL Knowledge Gate</span>
+          </div>
+        </div>
+
+        <div class="layer-block" style="border-left-color:#6366f1">
+          <h3>ชั้นที่ 5: แอปพลิเคชัน TOOLBOX OS (30+ โมดูล React 19 SPA)</h3>
+          <div class="chip-wrap">
+            <span class="chip">Inbound &amp; Store (#/inbound-hub, #/store, #/requisition, #/forklift)</span>
+            <span class="chip">Planning &amp; Production (#/planning, #/manpower, #/production, #/paint-chem, #/oee)</span>
+            <span class="chip">Quality &amp; PE (#/iqs, #/qms, #/accessories-inspection, #/pe)</span>
+            <span class="chip">Shipping &amp; Finance (#/sales, #/loading-report, #/fleet-log, #/auto-invoice, #/daily-pl, #/management, #/utility)</span>
+            <span class="chip">AI, HR &amp; Admin (#/ai-knowledge-center, #/learning, #/planner, #/daily-log, #/documents, #/admin/users)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>สรุปการทำงานของ LocalLLM ในบริษัท (Input → AI → Output + ความปลอดภัย)</h2>
+        <p class="sub">สมอง AI รันบนเซิร์ฟเวอร์บริษัท 100% ปิด Cloud ภายนอกถาวร</p>
+        <div class="detail-cols">
+          <div class="io-card">
+            <h4>📥 Input (3 แหล่งข้อมูลเข้า)</h4>
+            <ul>
+              <li><strong>12 Read-Only SQL Tools:</strong> ยอดผลิต, P&amp;L, แนวโน้ม 12 เดือน, รายโมเดล, งานซ่อม PE, Audit Logs, สต็อก/เงินจม, งาน WSM, QMS Claims, OEE, Red Flags</li>
+              <li><strong>AI Knowledge Center (#/ai-knowledge-center):</strong> คู่มือ SOP/WI/ISO ที่ผ่าน DLP Scan และ Admin อนุมัติแล้ว</li>
+              <li><strong>คำถาม / รูปถ่าย:</strong> จากผู้บริหารและหัวหน้างานผ่าน Global AI Chat</li>
+            </ul>
+          </div>
+          <div class="io-card">
+            <h4>🧠 LocalLLM Engine (ในบริษัท)</h4>
+            <ul>
+              <li><strong>ตัวจำแนกเจตนา (Intent Classifier):</strong> เลือกเครื่องมือ SQL ที่ตรงคำถามอัตโนมัติ</li>
+              <li><strong>Ollama Chat:</strong> <span class="mono">qwen3.5:4b</span> วิเคราะห์และเรียบเรียงคำตอบ</li>
+              <li><strong>Ollama Embed:</strong> <span class="mono">bge-m3:567m</span> ค้นหาคู่มือที่เกี่ยวข้องแม่นยำ</li>
+            </ul>
+          </div>
+          <div class="io-card">
+            <h4>📤 Output &amp; เกราะป้องกัน</h4>
+            <ul>
+              <li><strong>ผลลัพธ์:</strong> ตอบยอด KPI พร้อมที่มา, ชี้สาเหตุ (Why), ค้น SOP, Morning Red Flags, แนะนำจัดคนลงไลน์ (รอคนกดอนุมัติ)</li>
+              <li><strong>ความปลอดภัย:</strong> อ่านอย่างเดียว ไม่สั่งเครื่องจักร • ข้อมูลไม่ออกนอกบริษัท 100% • มี Audit Log ทุกคำถาม</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 3: MODULE DIRECTORY -->
+    <div id="sec-catalog" class="section">
+      <div class="panel">
+        <h2>สารบัญโมดูลระบบทั้งหมดใน TOOLBOX OS</h2>
+        <p class="sub">ค้นหาตามชื่อระบบ, Route หรือตารางฐานข้อมูลได้ทันที</p>
+        <div class="search-bar">
+          <input type="text" id="mod-search" placeholder="พิมพ์ค้นหา เช่น store, qms, LocalLLM, daily-pl..." oninput="renderTable()">
+          <select id="mod-domain" onchange="renderTable()">
+            <option value="ALL">ทุกหมวดหมู่</option>
+            <option value="Inbound & Store">คลังสินค้า &amp; ขาเข้า</option>
+            <option value="Production">การผลิต &amp; วางแผน</option>
+            <option value="Quality & PE">คุณภาพ &amp; ซ่อมบำรุง PE</option>
+            <option value="Shipping & Finance">จัดส่ง, บัญชี &amp; ผู้บริหาร</option>
+            <option value="AI, HR & Admin">AI, HR, การเรียนรู้ &amp; Admin</option>
+          </select>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>หมวดหมู่</th>
+              <th>ชื่อระบบ / โมดูล</th>
+              <th>หน้าจอ (Route)</th>
+              <th>หน้าที่หลัก &amp; ตารางที่เกี่ยวข้อง</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody id="mod-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+const CORE_FLOW = [
+  { step: 1, phase: "PLAN & ORDER", title: "รับ PO ลูกค้า & พยากรณ์วัตถุดิบ", route: "#/sales (และ #/system-settings)", actor: "ฝ่ายขาย / วางแผน", inputs: ["ใบสั่งซื้อลูกค้า (PO / Forecast)", "Item Master, BOM และต้นทุนจาก SAP ERP"], actions: ["บันทึกติดตาม PO บน #/sales", "คำนวณความต้องการวัตถุดิบ (RM Shortage Forecast) จาก PRODUCT_BOM"], outputs: ["ตาราง SALES_ORDERS", "แผนความต้องการวัตถุดิบส่งให้จัดหาและคลัง"], handoff: "ส่งแผน RM ไปจุดรับเข้า (#/inbound-hub, #/store) และส่งยอด PO เข้าวางแผนผลิต (#/planning)" },
+  { step: 2, phase: "INBOUND", title: "นัดรับของเข้า & ออกป้ายแท็ก QR", route: "#/store (แท็บ RM Receiving) + #/inbound-hub", actor: "สโตร์ (WH) & SCM", inputs: ["Invoice / Packing List จากคู่ค้า (#/partner-portal)", "รถขนส่งขาเข้า (#/fleet-log)"], actions: ["SCM เทียบราคา Invoice กับ SAP/ตลาดโลกที่ #/inbound-hub (ซ่อนราคาจากสโตร์ 100%)", "สโตร์ตรวจนับรับเข้าแบบ Bulk และสั่งพิมพ์ป้าย QR Tag (RM_SERIAL_TAGS)"], outputs: ["ป้าย QR Tag ชี้บ่งวัตถุดิบ", "ประวัติการรับเข้าเชื่อม Tag Genealogy"], handoff: "ส่งวัตถุดิบติดป้ายไปตรวจรับคุณภาพ (#/iqs) หรือจัดเก็บลงพิกัดคลัง (#/store)" },
+  { step: 3, phase: "WAREHOUSE", title: "ตรวจรับคุณภาพ & จัดเก็บลงพิกัดคลัง", route: "#/store (Visual Map) + #/iqs + #/forklift", actor: "สโตร์, QC & คนขับโฟล์คลิฟต์", inputs: ["พาเลทติด QR Tag แล้ว", "เกณฑ์ตรวจมาตรฐาน IQS"], actions: ["QC ตรวจรับที่ #/iqs (หากเสียเปิด NCR ที่ #/qms)", "เรียกรถยก QR (#/forklift) นำวางลงพิกัดแผนผัง Visual Map (#/store)", "ตรวจนับสต็อก Blind Count บนมือถือ (รองรับออฟไลน์ + Strict Manual Approve)"], outputs: ["ยอดสต็อกเรียลไทม์ (INVENTORY_ONHAND)", "ใบรับรองตรวจนับ ISO/IATF (FM-WH-CC-01)"], handoff: "วัตถุดิบพร้อมให้หน้าไลน์กดเบิกจ่ายในขั้นตอนที่ 5 (#/requisition)" },
+  { step: 4, phase: "PLANNING", title: "วางแผนผลิต & จัดกำลังคนลงไลน์", route: "#/planning + #/manpower", actor: "Planner / หัวหน้าไลน์", inputs: ["ยอด PO (#/sales) และสต็อกพร้อมใช้ (#/store)", "เวลาสแกนนิ้ว HR และ Skill Matrix"], actions: ["สรุปแผน Plan vs Actual รายวัน (#/planning)", "จัดคนลง 6 สายผลิตบน #/manpower ด้วย AI Line Balancing (รอหัวหน้ากดอนุมัติ HITL)"], outputs: ["คิวงานผลิต (PRODUCTION_PLANS / JOB_ORDERS)", "ผังกำลังพลประจำกะ Day/Night"], handoff: "ส่งคิวงานเข้า Store KDS (#/store) และหน้าจอไลน์ผลิต (#/production)" },
+  { step: 5, phase: "ISSUE", title: "หน้าไลน์กดเบิกพัสดุ & สโตร์จ่าย FIFO", route: "#/requisition → #/store (KDS Queue)", actor: "พนักงานหน้าไลน์ & สโตร์", inputs: ["คิวงานผลิต / Internal Job", "ยอดวัตถุดิบคงเหลือพร้อม Lot/Tag"], actions: ["หน้าไลน์เลือกเบิกพัสดุแบบ E-Commerce Cart ที่ #/requisition", "สโตร์จัดจ่ายแท็กตาม FIFO ใน #/store (รองรับรับคืน PRD Return และเบิกทดแทนของเสีย)"], outputs: ["ใบโอนสต็อก RM → WIP (STOCK_TRANSFER_ORDERS)", "ประวัติตัดจ่ายผูก Tag Genealogy"], handoff: "วัตถุดิบพร้อมที่หน้าไลน์ เข้าสู่กระบวนการผลิต (#/production)" },
+  { step: 6, phase: "PRODUCE", title: "ผลิตหน้าไลน์ & ตัด BOM อัตโนมัติ", route: "#/production + #/scan-barcode + #/paint-chem", actor: "พนักงานผลิต / หัวหน้าไลน์", inputs: ["คิวงานหน้าไลน์ KDS และวัตถุดิบ WIP", "ค่าเคมีบ่อสี (สายพ่นสี)"], actions: ["สแกนและยิงยอดผลิต FG/WIP/Hold/Scrap บน #/production", "ตัดสต็อก BOM อัตโนมัติผ่าน sp_ExecuteProduction, ผูกคนคำนวณ IPH, พิมพ์แท็ก 4×2 นิ้ว", "บันทึกค่าเคมีสี SPC ที่ #/paint-chem และส่งข้อมูลเข้า #/oee"], outputs: ["ยอดผลิตเรียลไทม์ (PRODUCTION_GENEALOGY)", "ข้อมูล OEE (#/oee) และคะแนน IPH รายบุคคล"], handoff: "ส่งสินค้า FG ไปตรวจสอบคุณภาพ 100% (#/iqs & #/accessories-inspection)" },
+  { step: 7, phase: "QUALITY", title: "ตรวจคุณภาพ 100%, กล้อง AI & iQMS", route: "#/iqs + #/accessories-inspection + #/qms", actor: "QC / QA / วิศวกรคุณภาพ", inputs: ["ชิ้นงาน FG พร้อมป้ายแท็ก", "ภาพจากกล้อง IP Camera หน้าจุดแพ็ค"], actions: ["ตรวจคุณภาพ 100% ตามมาตรฐาน (#/iqs)", "ตรวจอุปกรณ์เสริมด้วยกล้อง AI (#/accessories-inspection)", "เปิดใบ NCR / วิเคราะห์ 8D CAR / ขออนุมัติ Concession 4 ขั้นตอน / Claim (#/qms)"], outputs: ["สินค้า FG ผ่าน QC พร้อมส่งมอบ", "หลักฐานภาพถ่ายและเคสคุณภาพ (QMS_CASES)"], handoff: "สินค้า FG พร้อมโหลดขึ้นตู้คอนเทนเนอร์ (#/sales?tab=shipping & #/loading-report)" },
+  { step: 8, phase: "SHIPPING", title: "จัดตารางส่ง & ตรวจตู้ C-TPAT", route: "#/loading-report + #/sales?tab=shipping + #/fleet-log", actor: "คลังสำเร็จรูป / จัดส่ง", inputs: ["ตารางปล่อยรถ (#/sales?tab=shipping)", "สินค้า FG ผ่าน QC และรถขนส่ง"], actions: ["ตรวจสภาพตู้ C-TPAT 10 หมวด ถ่ายภาพ 16 จุด บน #/loading-report", "พิมพ์ใบตรวจโหลด A4 และซิงค์ข้อมูลเที่ยวรถเข้า #/fleet-log อัตโนมัติ"], outputs: ["รายงาน C-TPAT (LOADING_REPORTS)", "บัญชีเที่ยวรถและค่าขนส่ง (FLEET_LOGS)"], handoff: "ส่งยอดโหลดจริงให้ฝ่ายบัญชี/เอกสารออกใบแจ้งหนี้ (#/auto-invoice)" },
+  { step: 9, phase: "FINANCE", title: "ออก Invoice & ปิด Daily P&L", route: "#/auto-invoice → #/daily-pl", actor: "ฝ่ายบัญชี / การเงิน / ส่งออก", inputs: ["ยอดโหลดส่งออกจริง (#/loading-report)", "ต้นทุน SAP, ค่าแรง OT (#/manpower), ค่าไฟ/LPG (#/utility)"], actions: ["ออก Commercial Invoice & Packing List (#/auto-invoice)", "สรุปงบกำไรขาดทุนรายวัน Gross Profit & EBITDA Proxy (#/daily-pl)"], outputs: ["เอกสาร CI / PL (FINANCE_INVOICES)", "งบกำไรขาดทุนรายวัน (DAILY_PL_ENTRIES)"], handoff: "ส่งตัวเลขการเงินขึ้นแดชบอร์ดผู้บริหาร (#/management) และ LocalLLM" },
+  { step: 10, phase: "EXECUTIVE", title: "ภาพรวมผู้บริหาร & พัฒนาคน 4 มิติ", route: "#/management + #/manpower/grading + #/planner", actor: "ผู้บริหาร / ผู้จัดการโรงงาน", inputs: ["KPI รวมทุกโมดูล (QCDSS, OEE, Margin, Daily P&L)", "คะแนน IPH, 5ส, การมาทำงาน, Learning Hub"], actions: ["ติดตามภาพรวมและ APS บน #/management และสั่งงานผ่าน #/planner", "สรุปเกรดพนักงาน 4 มิติ (#/manpower/grading) และตรวจ 5ส (#/audit-5s)"], outputs: ["การตัดสินใจสั่งการและ Action Items", "แผนพัฒนาทักษะพนักงานครบ 4 มิติ"], handoff: "วนกลับปรับปรุงแผนผลิตและฐานความรู้ AI สำหรับรอบวันถัดไป" }
+];
+
+const LOOPS = [
+  { badge: "AI ON-PREMISE 100%", hero: true, title: "วงจรผู้ช่วยอัจฉริยะ LocalLLM (Ollama + RAG)", steps: ["1. คลังความรู้ (#/ai-knowledge-center): สแกนความลับ DLP + Admin อนุมัติเข้า Vector Index + 12 Read-Only SQL Tools", "2. สมอง Ollama ในบริษัท: qwen3.5:4b + bge-m3:567m (AI_ALLOW_CLOUD_API = false, Read-Only 100%)", "3. ผลลัพธ์: ถาม-ตอบ KPI & วิเคราะห์สาเหตุผ่าน Global AI Chat, Morning Red Flags และ AI Line Balancing"] },
+  { badge: "MAINTENANCE", hero: false, title: "วงจรซ่อมบำรุงเครื่องจักร (PE Loop)", steps: ["1. แจ้งซ่อม / เครื่องหยุด (#/pe/request)", "2. ช่างรับงานผ่านมือถือ & เบิกอะไหล่ MRO (#/pe/tech)", "3. วิเคราะห์ MTBF/MTTR และส่ง Downtime เข้า #/oee"] },
+  { badge: "ENERGY IOT", hero: false, title: "วงจรพลังงานไฟฟ้า & แก๊ส LPG (IoT)", steps: ["1. มิเตอร์ MDB/รายไลน์ & LPG ส่งข้อมูลผ่าน MQTT", "2. คำนวณค่าไฟเรท TOU On-Peak/Off-Peak (#/utility)", "3. ส่งต้นทุนพลังงานเข้าหักในงบรายวัน (#/daily-pl)"] },
+  { badge: "GOVERNANCE & HR", hero: false, title: "วงจรส่งกะ ความปลอดภัย & สวัสดิการ", steps: ["1. บันทึกส่งกะ & สุขภาพใจ (#/daily-log, #/mood-report)", "2. คุมพื้นที่ (#/area-access), CCTV (#/cctv-downloader), คู่มือ 3D (#/documents)", "3. รถรับส่งพนักงาน (#/transport) และคุมสิทธิ์ PBAC (#/admin/users)"] }
+];
+
+const MODULES = [
+  { cat: "Inbound & Store", name: "Sales & Shipping Schedule", route: "#/sales", desc: "ติดตาม PO ลูกค้า, แผนปล่อยรถ (#/sales?tab=shipping), พยากรณ์วัตถุดิบ RM Forecast (SALES_ORDERS, PRODUCT_BOM)" },
+  { cat: "Inbound & Store", name: "Inbound Hub & Partner Portal", route: "#/inbound-hub", desc: "รับเอกสารคู่ค้า (#/partner-portal), เทียบราคา 2 ชั้นกับ SAP/ตลาดโลก, สร้างป้าย RM_SERIAL_TAGS" },
+  { cat: "Inbound & Store", name: "Store & Warehouse (8 Tabs + Offline)", route: "#/store", desc: "รับวัตถุดิบ, พิมพ์ QR Tag, แผนผังตรวจนับ Blind Count + ISO Audit, KDS จ่าย FIFO, รับคืน PRD, เบิกของเสีย (INVENTORY_ONHAND)" },
+  { cat: "Inbound & Store", name: "Material Requisition (หน้าไลน์)", route: "#/requisition", desc: "หน้าไลน์เลือกเบิกพัสดุแบบ Cart ส่งเข้าคิว Store KDS หรือเปิดคำขอ K2 PR" },
+  { cat: "Inbound & Store", name: "Forklift Command & Live Map", route: "#/forklift", desc: "จอง/เบิก-คืนรถยกผ่าน QR (#/forklift/scan), แผนผัง 40×30 Grid (ESP32 Wi-Fi AP) และ Heatmap" },
+  { cat: "Inbound & Store", name: "Fleet Log & Shuttle Bus", route: "#/fleet-log, #/transport", desc: "บัญชีเที่ยวรถขนส่งสินค้า (#/fleet-log) และระบบจองรถรับ-ส่งพนักงานสแกน QR (#/transport)" },
+  { cat: "Production", name: "Daily Command Center (Planning)", route: "#/planning", desc: "แผนผลิต Plan vs Actual, Morning Brief, แผนโหลด 7 วัน และแจ้งเตือนวัตถุดิบขาด" },
+  { cat: "Production", name: "Production Execution & Scan Barcode", route: "#/production, #/scan-barcode", desc: "คิวงาน KDS, ยิงยอดผลิต FG/WIP/Hold/Scrap, ตัด BOM (sp_ExecuteProduction), จัดการ COGI และพิมพ์แท็ก 4×2" },
+  { cat: "Production", name: "Paint Line Chemical & SPC", route: "#/paint-chem", desc: "บันทึกค่าเคมีบ่อชุบสี 6 ช่วงเวลา พร้อมกราฟวิเคราะห์ SPC X-bar R" },
+  { cat: "Production", name: "OEE Executive & Shopfloor Monitor", route: "#/oee", desc: "คำนวณ OEE (A × P × Q) รายชั่วโมง/รายวัน และวิเคราะห์ต้นทุนสูญเสียจาก Downtime" },
+  { cat: "Quality & PE", name: "IQS 100% Inspection", route: "#/iqs", desc: "มาตรฐานการตรวจคุณภาพรายสถานีและบันทึกการตรวจ 100% (IQS_INSPECTIONS)" },
+  { cat: "Quality & PE", name: "iQMS Quality Management", route: "#/qms", desc: "จัดการ NCR, CAR 8D, อนุมัติ Concession 4 ขั้นตอน, Claim ลูกค้า และตาราง QA" },
+  { cat: "Quality & PE", name: "Accessories Inspection AI Vision", route: "#/accessories-inspection", desc: "ตรวจความครบถ้วนชุดอุปกรณ์เสริมด้วยกล้อง IP Camera และเก็บภาพหลักฐาน OK/Alarm" },
+  { cat: "Quality & PE", name: "PE Enterprise & Tech Mobile", route: "#/pe, #/pe/request, #/pe/tech", desc: "แจ้งซ่อม/เครื่องหยุด, พอร์ทัลมือถือช่าง PE, คลังอะไหล่ MRO, Safety/LOTO และ MTBF/MTTR" },
+  { cat: "Quality & PE", name: "Area Access & CCTV Downloader", route: "#/area-access, #/cctv-downloader", desc: "บันทึกการเข้า-ออกพื้นที่ควบคุมและดึงคลิปวิดีโอย้อนหลังจาก NVR" },
+  { cat: "Shipping & Finance", name: "Loading Report (C-TPAT)", route: "#/loading-report", desc: "ตรวจสภาพตู้คอนเทนเนอร์ 10 หมวด ภาพถ่าย 16 จุด พิมพ์ A4 และซิงค์ FleetLog" },
+  { cat: "Shipping & Finance", name: "Auto Invoice & Packing List", route: "#/auto-invoice", desc: "ออก Commercial Invoice & Packing List (Version Control, Excel 30 คอลัมน์, ทศนิยม 0–6 หลัก)" },
+  { cat: "Shipping & Finance", name: "Daily P&L & Financial Statements", route: "#/daily-pl", desc: "งบกำไรขาดทุนรายวัน Gross Profit & EBITDA Proxy เทียบเป้าหมายรายเดือน" },
+  { cat: "Shipping & Finance", name: "Executive Management & APS", route: "#/management", desc: "แดชบอร์ดผู้บริหารระดับสูง QCDSS, Margin, Capacity & APS Planning" },
+  { cat: "Shipping & Finance", name: "Utility & Energy Monitor", route: "#/utility", desc: "ติดตามค่าไฟ TOU และแก๊ส LPG จากมิเตอร์ MQTT/Node-RED ส่งเข้า Daily P&L" },
+  { cat: "AI, HR & Admin", name: "Home & Global AI Assistant", route: "#/", desc: "หน้าหลักปฏิทินกะ, Morning Red Flags และแชตถาม-ตอบ LocalLLM (12 Read-Only Tools)" },
+  { cat: "AI, HR & Admin", name: "AI Knowledge Center (DLP + HITL)", route: "#/ai-knowledge-center", desc: "อัปโหลดคู่มือ SOP/WI/ISO สแกนความลับ DLP และให้ Admin อนุมัติเข้า Vector Index (bge-m3)" },
+  { cat: "AI, HR & Admin", name: "System Blueprint & Flow", route: "#/blueprint", desc: "แผนผังสถาปัตยกรรม 5 ชั้น, เส้นทาง End-to-End Flow และ Roadmap สู่ ISA-95" },
+  { cat: "AI, HR & Admin", name: "Manpower, AI Line Balancing, 4D & 5S", route: "#/manpower, #/manpower/grading, #/audit-5s", desc: "จัดกำลังพลลงไลน์, AI ช่วยเกลี่ยคน (HITL), เกรดพนักงาน 4 มิติ และตรวจ 5ส" },
+  { cat: "AI, HR & Admin", name: "Daily Shift Log & Mood Report", route: "#/daily-log, #/mood-report", desc: "สมุดบันทึกส่งต่อกะ Day/Night และรายงานสุขภาพใจพนักงาน (PDPA Lock)" },
+  { cat: "AI, HR & Admin", name: "Learning Hub, Profile & Planner", route: "#/learning, #/profile, #/planner", desc: "ศูนย์เรียนรู้วิศวกรรมซิงค์เกรด 4D, โปรไฟล์พนักงาน และกระดานงาน Gantt WSM" },
+  { cat: "AI, HR & Admin", name: "Document Center & 3D CAD Viewer", route: "#/documents", desc: "คลังเอกสารกลางพร้อมโปรแกรมเปิดดู 3D CAD (Three.js WebGL + X-Ray)" },
+  { cat: "AI, HR & Admin", name: "User Management & System Settings", route: "#/admin/users, #/system-settings", desc: "จัดการบัญชีผู้ใช้ สิทธิ์ RBAC/PBAC, Item Master, BOM, Locations และซิงค์ SAP" }
+];
+
+let activeStep = 1;
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function renderFlow() {
+  const btns = document.getElementById('flow-buttons');
+  btns.innerHTML = CORE_FLOW.map(s => `
+    <button class="step-btn ${s.step === activeStep ? 'active' : ''}" onclick="selectStep(${s.step})">
+      <div class="step-tag">ขั้นที่ ${s.step} · ${s.phase}</div>
+      <div class="step-title">${s.title}</div>
+      <div class="step-route">${s.route}</div>
+    </button>
+  `).join('');
+
+  const cur = CORE_FLOW.find(s => s.step === activeStep) || CORE_FLOW[0];
+  document.getElementById('flow-detail').innerHTML = `
+    <div class="detail-head">
+      <div>
+        <div class="step-tag">STEP ${cur.step} / 10 • ${cur.phase}</div>
+        <h3 style="margin:4px 0;font-size:17px">${cur.title}</h3>
+        <div style="font-size:12.5px;color:#475569">ผู้รับผิดชอบ: <strong>${cur.actor}</strong></div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:#64748b">หน้าจอที่ใช้งาน</div>
+        <div class="mono" style="background:#fff;border:1px solid #cbd5e1;padding:6px 10px;border-radius:8px;color:#1d4ed8;font-weight:700">${cur.route}</div>
+      </div>
+    </div>
+    <div class="detail-cols">
+      <div class="io-card"><h4>📥 ข้อมูลรับเข้า (Input)</h4><ul>${cur.inputs.map(x => `<li>${x}</li>`).join('')}</ul></div>
+      <div class="io-card"><h4>⚙️ สิ่งที่ทำในหน้านี้ (Process)</h4><ul>${cur.actions.map(x => `<li>${x}</li>`).join('')}</ul></div>
+      <div class="io-card"><h4>📤 ผลลัพธ์ที่ได้ (Output)</h4><ul>${cur.outputs.map(x => `<li>${x}</li>`).join('')}</ul></div>
+    </div>
+    <div class="handoff-bar">➡️ ส่งต่อไปยังระบบถัดไป: ${cur.handoff}</div>
+  `;
+}
+
+function selectStep(n) {
+  activeStep = n;
+  renderFlow();
+}
+
+function renderLoops() {
+  document.getElementById('parallel-loops').innerHTML = LOOPS.map(l => `
+    <div class="loop-card ${l.hero ? 'hero' : ''}">
+      <span class="loop-badge">${l.badge}</span>
+      <h3>${l.title}</h3>
+      ${l.steps.map(st => `<div class="loop-step">${st}</div>`).join('')}
+    </div>
+  `).join('');
+}
+
+function renderTable() {
+  const q = (document.getElementById('mod-search').value || '').toLowerCase();
+  const cat = document.getElementById('mod-domain').value;
+  const rows = MODULES.filter(m =>
+    (cat === 'ALL' || m.cat === cat) &&
+    (!q || m.name.toLowerCase().includes(q) || m.route.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q))
+  );
+  document.getElementById('mod-tbody').innerHTML = rows.map(m => `
+    <tr>
+      <td><strong>${m.cat}</strong></td>
+      <td>${m.name}</td>
+      <td class="mono" style="color:#1d4ed8">${m.route}</td>
+      <td>${m.desc}</td>
+      <td><span class="status-pill">LIVE SPA</span></td>
+    </tr>
+  `).join('');
+}
+
+renderFlow();
+renderLoops();
+renderTable();
+</script>
+</body>
+</html>

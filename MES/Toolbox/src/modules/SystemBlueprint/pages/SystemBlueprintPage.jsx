@@ -26,6 +26,7 @@ import NodeDetailDrawer from '../components/NodeDetailDrawer';
 import TopologyCanvas from '../components/TopologyCanvas';
 import WorldClassRoadmapTab from '../components/WorldClassRoadmapTab';
 import Blueprint3DView from '../components/Blueprint3DView';
+import FactoryFlowTab from '../components/FactoryFlowTab';
 
 export default function SystemBlueprintPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -33,7 +34,7 @@ export default function SystemBlueprintPage() {
   const [selectedDomain, setSelectedDomain] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState(
-    ['topology', 'layers', 'pipelines', 'catalog', 'roadmap'].includes(initialTab) ? initialTab : 'topology'
+    ['flow', 'topology', 'layers', 'pipelines', 'catalog', 'roadmap'].includes(initialTab) ? initialTab : 'flow'
   );
   const [selectedNode, setSelectedNode] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -41,7 +42,7 @@ export default function SystemBlueprintPage() {
 
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);
-    setSearchParams(tabId === 'topology' ? {} : { tab: tabId }, { replace: true });
+    setSearchParams(tabId === 'flow' ? {} : { tab: tabId }, { replace: true });
   };
 
   const handleNodeClick = (node) => {
@@ -117,7 +118,7 @@ export default function SystemBlueprintPage() {
               พิมพ์เขียวสถาปัตยกรรมดิจิทัลโรงงาน (MES Master Blueprint)
             </h1>
             <p className="mes-page-subtitle text-xs">
-              แผนผังแม่บท 5 เลเยอร์: ฮาร์ดแวร์หน้างาน/IoT, SAP ERP, SQL Server, API Gateway และ 28 โมดูลระบบงาน
+              แผนผังแม่บท 5 เลเยอร์ &amp; เส้นทางงาน End-to-End: ฮาร์ดแวร์/IoT, SAP ERP, SQL Server, On-Premise LocalLLM และ 30+ โมดูล TOOLBOX OS
             </p>
           </div>
         </div>
@@ -198,6 +199,17 @@ export default function SystemBlueprintPage() {
       {/* 3. Tab Switcher (Underline style matching System Settings & User Management) */}
       <div className="flex items-center gap-4 border-b border-slate-200 dark:border-slate-800 px-1 overflow-x-auto scrollbar-none">
         <button
+          onClick={() => handleTabChange('flow')}
+          className={`pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap relative cursor-pointer ${activeTab === 'flow'
+              ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400 font-bold'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
+        >
+          <Workflow className="w-4 h-4" />
+          เส้นทางการไหลของงาน (End-to-End Flow)
+        </button>
+
+        <button
           onClick={() => handleTabChange('topology')}
           className={`pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap relative cursor-pointer ${activeTab === 'topology'
               ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400 font-bold'
@@ -253,8 +265,8 @@ export default function SystemBlueprintPage() {
         </button>
       </div>
 
-      {/* 4. Filter Toolbar (hidden in Roadmap tab) */}
-      {activeTab !== 'roadmap' && (
+      {/* 4. Filter Toolbar (hidden in Flow & Roadmap tabs) */}
+      {activeTab !== 'roadmap' && activeTab !== 'flow' && (
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
         {/* Domain Filter Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
@@ -294,6 +306,9 @@ export default function SystemBlueprintPage() {
         </div>
       </div>
       )}
+
+      {/* 5. TAB VIEW: End-to-End Factory Flow */}
+      {activeTab === 'flow' && <FactoryFlowTab />}
 
       {/* 5. TAB VIEW: World-Class Transformation Roadmap */}
       {activeTab === 'roadmap' && <WorldClassRoadmapTab />}

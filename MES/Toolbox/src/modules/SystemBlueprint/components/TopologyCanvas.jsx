@@ -43,7 +43,7 @@ const LAYER_CONFIGS = [
   {
     id: 'L3_DATABASE',
     order: 3,
-    title: '3. ฐานข้อมูลกลาง SQL Server',
+    title: '3. ฐานข้อมูลกลาง SQL Server & RAG Index',
     subtitle: 'Central Database Cluster (10.1.1.31 : IIOT_TOOLBOX)',
     color: '#10b981',
     borderClass: 'border-l-emerald-500',
@@ -53,8 +53,8 @@ const LAYER_CONFIGS = [
   {
     id: 'L4_API_GATEWAY',
     order: 4,
-    title: '4. เกตเวย์ความปลอดภัย & SSO',
-    subtitle: 'PHP 8 API Gateway + Hybrid PBAC + Session Sync',
+    title: '4. เกตเวย์ความปลอดภัย SSO & LocalLLM AI',
+    subtitle: 'PHP 8 API Gateway + Hybrid PBAC + On-Premise Ollama',
     color: '#3b82f6',
     borderClass: 'border-l-blue-500',
     badgeBg: 'bg-blue-600 text-white',
@@ -64,7 +64,7 @@ const LAYER_CONFIGS = [
     id: 'L5_APPLICATIONS',
     order: 5,
     title: '5. แอปพลิเคชันและโมดูลระบบงาน',
-    subtitle: 'Toolbox SPA & MES Core Modules (28 Modules)',
+    subtitle: 'TOOLBOX OS (30+ React SPA Modules)',
     color: '#6366f1',
     borderClass: 'border-l-indigo-500',
     badgeBg: 'bg-indigo-600 text-white',
