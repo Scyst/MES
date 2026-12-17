@@ -3,21 +3,14 @@ import { useSearchParams } from 'react-router-dom';
 import {
   Layers,
   Search,
-  Filter,
   Cpu,
-  Globe,
   Database,
-  ShieldCheck,
   Workflow,
   ArrowRight,
   Table,
-  CheckCircle2,
   ExternalLink,
-  ChevronRight,
-  Info,
   Network,
   Activity,
-  Server,
   Compass
 } from 'lucide-react';
 import { BLUEPRINT_DATA } from '../data/blueprintData';
@@ -97,11 +90,6 @@ export default function SystemBlueprintPage() {
       );
     });
   }, [searchQuery]);
-
-  const getNodeTitle = (nodeId) => {
-    const found = BLUEPRINT_DATA.nodes.find(n => n.id === nodeId);
-    return found ? found.title : nodeId;
-  };
 
   const dbNode = BLUEPRINT_DATA.nodes.find(n => n.id === 'db_sql_server');
 

@@ -13,12 +13,8 @@
     --line: #e2e8f0;
     --navy: #111f33;
     --blue: #2563eb;
-    --amber: #d97706;
     --amber-bg: #fef3c7;
-    --emerald: #059669;
     --emerald-bg: #d1fae5;
-    --rose: #e11d48;
-    --indigo: #4f46e5;
   }
   * { box-sizing: border-box; }
   body {
@@ -92,7 +88,7 @@
 
   .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 12px;
     margin-bottom: 22px;
   }
@@ -102,8 +98,8 @@
     border-radius: 14px;
     padding: 16px;
   }
-  .kpi-num { font-size: 24px; font-weight: 800; color: var(--navy); }
-  .kpi-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .kpi-num { font-size: 20px; font-weight: 800; color: var(--navy); }
+  .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
   .section { display: none; }
   .section.active { display: block; }
@@ -118,7 +114,6 @@
   .panel h2 { margin: 0 0 6px; font-size: 17px; color: var(--navy); }
   .panel .sub { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
 
-  /* End-to-End Flow Stepper */
   .flow-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
@@ -194,7 +189,6 @@
     font-weight: 600;
   }
 
-  /* Parallel Loops */
   .loop-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -232,7 +226,6 @@
   }
   .mono { font-family: Consolas, monospace; font-size: 11px; }
 
-  /* 5-Layer Cards */
   .layer-block {
     border-left: 5px solid var(--blue);
     background: #f8fafc;
@@ -251,7 +244,6 @@
     font-weight: 600;
   }
 
-  /* Directory Table */
   .search-bar {
     display: flex;
     flex-wrap: wrap;
@@ -277,6 +269,25 @@
     background: var(--emerald-bg);
     color: #065f46;
   }
+  .status-dev {
+    background: var(--amber-bg);
+    color: #92400e;
+  }
+
+  .roadmap-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 14px;
+  }
+  .roadmap-card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    background: #f8fafc;
+  }
+  .roadmap-card h3 { margin: 0 0 10px; font-size: 15px; color: var(--navy); }
+  .roadmap-list { margin: 0; padding-left: 18px; font-size: 12.5px; }
+  .roadmap-list li { margin-bottom: 8px; }
 
   @media print {
     body { background: #fff; }
@@ -290,10 +301,10 @@
   <div class="topbar">
     <div>
       <h1>SNC Former (B9) — MES &amp; TOOLBOX OS System Blueprint</h1>
-      <p>เอกสารพิมพ์เขียวระบบโรงงาน &amp; เส้นทางการทำงานครบวงจร (อัปเดตล่าสุด: 17 ธันวาคม 2026 | Offline Handover Edition)</p>
+      <p>เอกสารพิมพ์เขียวระบบโรงงาน &amp; เส้นทางการทำงานหลัก (อัปเดตล่าสุด: 17 ธันวาคม 2026 | Offline Handover Edition)</p>
     </div>
     <div class="top-actions">
-      <span class="badge">BLUEPRINT V3.0 • 100% ON-PREMISE AI</span>
+      <span class="badge">BLUEPRINT V3.0 • ON-PREMISE LOCAL AI</span>
       <button class="btn-print" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button>
     </div>
   </div>
@@ -301,42 +312,43 @@
   <div class="container">
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-num">30+ โมดูล</div>
-        <div class="kpi-label">รวมศูนย์ใน TOOLBOX OS (React 19 SPA)</div>
+        <div class="kpi-num">30+ โมดูล SPA</div>
+        <div class="kpi-label">Web &amp; Database รันบน Server ส่วนกลาง (IT ส่วนกลางดูแล)</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-num">10 ขั้นตอน</div>
+        <div class="kpi-num">10 ขั้นตอนหลัก</div>
         <div class="kpi-label">End-to-End Flow รับของเข้า → ผลิต → ส่งออก → ปิดงบ</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-num">LocalLLM 100%</div>
-        <div class="kpi-label">Ollama (qwen3.5:4b + bge-m3) • Read-Only • ไม่ส่งออก Cloud</div>
+        <div class="kpi-num">คอมพิวเตอร์ B9</div>
+        <div class="kpi-label">รัน LocalLLM (Ollama) และเก็บไฟล์วิดีโอหน้างาน/CCTV</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-num">SQL + SAP</div>
-        <div class="kpi-label">SQL Server 2016 (IIOT_TOOLBOX) ซิงค์ SAP &amp; IoT</div>
+        <div class="kpi-num">SAP Read-Only</div>
+        <div class="kpi-label">ดึงข้อมูลสต็อก/ต้นทุนบางส่วนจาก SAP (ไม่เขียนกลับ ผู้ใช้อัปเดต SAP เอง)</div>
       </div>
     </div>
 
     <div class="nav-tabs">
       <button class="nav-tab active" onclick="switchTab('flow', this)">1. เส้นทางงานทั้งโรงงาน (End-to-End Flow)</button>
-      <button class="nav-tab" onclick="switchTab('arch', this)">2. สถาปัตยกรรม 5 ชั้น &amp; LocalLLM</button>
-      <button class="nav-tab" onclick="switchTab('catalog', this)">3. สารบัญโมดูล &amp; เส้นทาง Route ทั้งหมด</button>
+      <button class="nav-tab" onclick="switchTab('arch', this)">2. สถาปัตยกรรม Server, SAP &amp; LocalLLM</button>
+      <button class="nav-tab" onclick="switchTab('catalog', this)">3. สารบัญโมดูล &amp; เส้นทาง Route</button>
+      <button class="nav-tab" onclick="switchTab('roadmap', this)">4. กำลังพัฒนา &amp; แผนพัฒนาในอนาคต</button>
     </div>
 
     <!-- SECTION 1: END-TO-END FLOW -->
     <div id="sec-flow" class="section active">
       <div class="panel">
         <h2>เส้นทางสายหลัก 10 ขั้นตอน (ตั้งแต่รับวัตถุดิบเข้าจนถึงส่งออกและปิดงบ)</h2>
-        <p class="sub">คลิกแต่ละขั้นตอนเพื่อดูหน้าจอที่ใช้, ผู้รับผิดชอบ, ข้อมูลรับเข้า/ส่งออก และจุดส่งต่อไปยังระบบถัดไป (ข้อมูลแสดงครบทั้ง 10 ขั้นอัตโนมัติเมื่อพิมพ์ PDF)</p>
+        <p class="sub">คลิกแต่ละขั้นตอนเพื่อดูหน้าจอที่ใช้, ผู้รับผิดชอบ, ข้อมูลรับเข้า/ส่งออก และจุดส่งต่อไปยังระบบถัดไป</p>
 
         <div class="flow-grid" id="flow-buttons"></div>
         <div class="detail-box" id="flow-detail"></div>
       </div>
 
       <div class="panel">
-        <h2>4 วงจรคู่ขนานที่ทำงานตลอดเวลา (Parallel Supporting Loops)</h2>
-        <p class="sub">ระบบที่วิ่งควบคู่กับสายการผลิตหลักตลอด 24 ชั่วโมง</p>
+        <h2>4 วงจรคู่ขนานที่ทำงานต่อเนื่อง (Parallel Supporting Loops)</h2>
+        <p class="sub">ระบบที่ทำงานควบคู่กับสายการผลิตหลัก</p>
         <div class="loop-grid" id="parallel-loops"></div>
       </div>
     </div>
@@ -344,47 +356,47 @@
     <!-- SECTION 2: 5-LAYER ARCHITECTURE & LOCAL LLM -->
     <div id="sec-arch" class="section">
       <div class="panel">
-        <h2>สถาปัตยกรรม 5 ชั้น (5-Layer Enterprise Architecture)</h2>
-        <p class="sub">โครงสร้างการเชื่อมต่อตั้งแต่ฮาร์ดแวร์หน้างานขึ้นสู่ระบบบริหารจัดการผู้บริหาร</p>
+        <h2>โครงสร้างการวางระบบและสถาปัตยกรรม 5 ชั้น (Server ส่วนกลาง vs เครื่อง B9)</h2>
+        <p class="sub">Web Server และ SQL Server ดูแลโดย IT ส่วนกลาง ส่วนเครื่องคอมพิวเตอร์ที่ B9 ใช้รัน LocalLLM และเก็บไฟล์วิดีโอ</p>
 
         <div class="layer-block" style="border-left-color:#f59e0b">
-          <h3>ชั้นที่ 1: ฮาร์ดแวร์หน้างาน เครื่องจักร และ IoT (Shopfloor &amp; IoT)</h3>
+          <h3>ชั้นที่ 1: ฮาร์ดแวร์หน้างาน เครื่องจักร และ IoT (โรงงาน B9)</h3>
           <div class="chip-wrap">
             <span class="chip">มิเตอร์ไฟฟ้า MDB/รายไลน์ &amp; LPG (MQTT/Node-RED)</span>
-            <span class="chip">กล้อง AI Vision ตรวจอุปกรณ์เสริม &amp; CCTV NVR</span>
+            <span class="chip">กล้อง AI Vision ตรวจอุปกรณ์เสริม &amp; CCTV NVR (เก็บไฟล์วิดีโอที่เครื่อง B9)</span>
             <span class="chip">เครื่องสแกนบาร์โค้ด/QR มือถือ &amp; พิมพ์ ZPL</span>
             <span class="chip">ESP32 Wi-Fi AP รถโฟล์คลิฟต์</span>
           </div>
         </div>
 
         <div class="layer-block" style="border-left-color:#8b5cf6">
-          <h3>ชั้นที่ 2: ระบบองค์กรภายนอกและคู่ค้า (External Systems)</h3>
+          <h3>ชั้นที่ 2: ระบบองค์กรภายนอกและคู่ค้า (SAP อ่านได้อย่างเดียว)</h3>
           <div class="chip-wrap">
-            <span class="chip">SAP ERP (ZMM_GET_STOCK / ZCO_GET_STD_COST)</span>
+            <span class="chip">SAP ERP (Read-Only: อ่านข้อมูลสต็อกและต้นทุนมาตรฐานบางส่วน ไม่เขียนกลับ ผู้ใช้อัปเดต SAP เอง)</span>
             <span class="chip">ระบบสแกนนิ้ว &amp; ข้อมูลพนักงาน HR</span>
             <span class="chip">External Partner Portal (#/partner-portal)</span>
           </div>
         </div>
 
         <div class="layer-block" style="border-left-color:#10b981">
-          <h3>ชั้นที่ 3: ฐานข้อมูลกลาง &amp; คลังความรู้ Vector (Data Layer)</h3>
+          <h3>ชั้นที่ 3: ฐานข้อมูลกลาง (Server ส่วนกลาง — IT ส่วนกลางดูแล) &amp; Vector Index</h3>
           <div class="chip-wrap">
-            <span class="chip">SQL Server 2016 (10.1.1.31 : IIOT_TOOLBOX) — 50+ Core Tables &amp; Stored Procedures</span>
+            <span class="chip">SQL Server 2016 (10.1.1.31 : IIOT_TOOLBOX) — บน Server ส่วนกลาง</span>
             <span class="chip">Local Vector RAG Index (factory_knowledge_1024.json — 1024-dim)</span>
           </div>
         </div>
 
         <div class="layer-block" style="border-left-color:#3b82f6">
-          <h3>ชั้นที่ 4: เกตเวย์ความปลอดภัย SSO &amp; On-Premise LocalLLM AI</h3>
+          <h3>ชั้นที่ 4: เกตเวย์ความปลอดภัย SSO (Server กลาง) &amp; LocalLLM (เครื่อง B9)</h3>
           <div class="chip-wrap">
             <span class="chip">Unified Session SSO + CSRF + Hybrid RBAC/PBAC + BroadcastChannel</span>
-            <span class="chip">On-Premise Ollama (qwen3.5:4b + bge-m3:567m) • AI_ALLOW_CLOUD_API = false</span>
+            <span class="chip">LocalLLM ที่เครื่อง B9: Ollama (qwen3.5:4b + bge-m3:567m) • AI_ALLOW_CLOUD_API = false</span>
             <span class="chip">12 Read-Only SQL Tools (morningBriefTools.php) + DLP/HITL Knowledge Gate</span>
           </div>
         </div>
 
         <div class="layer-block" style="border-left-color:#6366f1">
-          <h3>ชั้นที่ 5: แอปพลิเคชัน TOOLBOX OS (30+ โมดูล React 19 SPA)</h3>
+          <h3>ชั้นที่ 5: แอปพลิเคชัน TOOLBOX OS (Web Server ส่วนกลาง — IT ส่วนกลางดูแล)</h3>
           <div class="chip-wrap">
             <span class="chip">Inbound &amp; Store (#/inbound-hub, #/store, #/requisition, #/forklift)</span>
             <span class="chip">Planning &amp; Production (#/planning, #/manpower, #/production, #/paint-chem, #/oee)</span>
@@ -396,30 +408,30 @@
       </div>
 
       <div class="panel">
-        <h2>สรุปการทำงานของ LocalLLM ในบริษัท (Input → AI → Output + ความปลอดภัย)</h2>
-        <p class="sub">สมอง AI รันบนเซิร์ฟเวอร์บริษัท 100% ปิด Cloud ภายนอกถาวร</p>
+        <h2>สรุปการทำงานของ LocalLLM ที่เครื่อง B9 (Input → LocalLLM → Output)</h2>
+        <p class="sub">ประมวลผลที่เครื่องคอมพิวเตอร์โรงงาน B9 ปิดการเชื่อมต่อ Cloud ภายนอกถาวร</p>
         <div class="detail-cols">
           <div class="io-card">
-            <h4>📥 Input (3 แหล่งข้อมูลเข้า)</h4>
+            <h4>Input (3 แหล่งข้อมูลเข้า)</h4>
             <ul>
-              <li><strong>12 Read-Only SQL Tools:</strong> ยอดผลิต, P&amp;L, แนวโน้ม 12 เดือน, รายโมเดล, งานซ่อม PE, Audit Logs, สต็อก/เงินจม, งาน WSM, QMS Claims, OEE, Red Flags</li>
+              <li><strong>12 Read-Only SQL Tools:</strong> อ่านข้อมูลจาก Server ส่วนกลาง (ยอดผลิต, P&amp;L, แนวโน้ม 12 เดือน, รายโมเดล, งานซ่อม PE, Audit Logs, สต็อก/เงินจม, งาน WSM, QMS Claims, OEE, Red Flags)</li>
               <li><strong>AI Knowledge Center (#/ai-knowledge-center):</strong> คู่มือ SOP/WI/ISO ที่ผ่าน DLP Scan และ Admin อนุมัติแล้ว</li>
               <li><strong>คำถาม / รูปถ่าย:</strong> จากผู้บริหารและหัวหน้างานผ่าน Global AI Chat</li>
             </ul>
           </div>
           <div class="io-card">
-            <h4>🧠 LocalLLM Engine (ในบริษัท)</h4>
+            <h4>LocalLLM Engine (คอมพิวเตอร์ B9)</h4>
             <ul>
-              <li><strong>ตัวจำแนกเจตนา (Intent Classifier):</strong> เลือกเครื่องมือ SQL ที่ตรงคำถามอัตโนมัติ</li>
+              <li><strong>Intent Classifier:</strong> เลือก Tool อ่านข้อมูลให้ตรงกับคำถาม</li>
               <li><strong>Ollama Chat:</strong> <span class="mono">qwen3.5:4b</span> วิเคราะห์และเรียบเรียงคำตอบ</li>
-              <li><strong>Ollama Embed:</strong> <span class="mono">bge-m3:567m</span> ค้นหาคู่มือที่เกี่ยวข้องแม่นยำ</li>
+              <li><strong>Ollama Embed:</strong> <span class="mono">bge-m3:567m</span> ค้นหาคู่มือที่เกี่ยวข้อง</li>
             </ul>
           </div>
           <div class="io-card">
-            <h4>📤 Output &amp; เกราะป้องกัน</h4>
+            <h4>Output &amp; การควบคุม</h4>
             <ul>
-              <li><strong>ผลลัพธ์:</strong> ตอบยอด KPI พร้อมที่มา, ชี้สาเหตุ (Why), ค้น SOP, Morning Red Flags, แนะนำจัดคนลงไลน์ (รอคนกดอนุมัติ)</li>
-              <li><strong>ความปลอดภัย:</strong> อ่านอย่างเดียว ไม่สั่งเครื่องจักร • ข้อมูลไม่ออกนอกบริษัท 100% • มี Audit Log ทุกคำถาม</li>
+              <li><strong>ผลลัพธ์:</strong> ตอบยอด KPI พร้อมที่มา, ชี้สาเหตุ, ค้น SOP, Morning Red Flags, แนะนำจัดสมดุลกำลังคน (อยู่ระหว่างการพัฒนา)</li>
+              <li><strong>ความปลอดภัย:</strong> อ่านอย่างเดียว ไม่สั่งเครื่องจักร ไม่แก้ไข SAP • ข้อมูลไม่ออกนอกบริษัท • มี Audit Log</li>
             </ul>
           </div>
         </div>
@@ -456,58 +468,94 @@
         </table>
       </div>
     </div>
+
+    <!-- SECTION 4: IN DEVELOPMENT & ROADMAP -->
+    <div id="sec-roadmap" class="section">
+      <div class="panel">
+        <h2>งานที่กำลังพัฒนา และแผนพัฒนาในอนาคต (Roadmap ตามมาตรฐานสากล)</h2>
+        <p class="sub">อ้างอิงจากสถานะระบบจริงในฐานข้อมูล IIOT_TOOLBOX และเกณฑ์มาตรฐาน ISA-95, IATF 16949, ISO 27001</p>
+
+        <div class="roadmap-grid">
+          <div class="roadmap-card">
+            <h3>1. อยู่ระหว่างการพัฒนา (In Development)</h3>
+            <ul class="roadmap-list">
+              <li><strong>ระบบแนะนำจัดสมดุลกำลังคน (AI Line Balancing):</strong> โปรเจกต์ที่กำลังพัฒนาเพื่อช่วยคำนวณการเกลี่ยคนลง 6 สายการผลิตโดยให้หัวหน้ากดอนุมัติก่อน (HITL)</li>
+              <li><strong>Inbound Hub (#/inbound-hub):</strong> ศูนย์รับเอกสาร Invoice/Packing List คู่ค้าและเทียบราคา 2 ชั้น (รอเอกสารตัวอย่างจริงจากผู้บริหาร)</li>
+              <li><strong>ล้างยอดสต็อกติดลบเดิม &amp; ผูกข้อมูลเครื่องจักร/Routing:</strong> ทำ Physical Count Re-baseline และนำเข้าข้อมูลผูกเครื่องจักร 127 เครื่องกับ 774 Routes ให้ครบ</li>
+            </ul>
+          </div>
+
+          <div class="roadmap-card">
+            <h3>2. แผนพัฒนา LocalLLM ระยะถัดไป</h3>
+            <ul class="roadmap-list">
+              <li><strong>ขยายสิทธิ์สู่ Engineer / QC / Supervisor:</strong> เปิดให้ถามคลังคู่มือ SOP/WI งานซ่อมบำรุง PE และ QMS โดยจำกัดไม่ให้เห็นข้อมูลการเงิน/เงินเดือน</li>
+              <li><strong>ย้าย LocalLLM ขึ้น Server (98 GB VRAM + pgvector):</strong> เพิ่มความแม่นยำในการวิเคราะห์และรองรับผู้ใช้งานพร้อมกันมากขึ้น</li>
+            </ul>
+          </div>
+
+          <div class="roadmap-card">
+            <h3>3. แผนยกระดับมาตรฐานโรงงาน (ISA-95 / IATF 16949)</h3>
+            <ul class="roadmap-list">
+              <li><strong>กระทบยอดสต็อก MES vs SAP (MB52) รายวัน:</strong> แจ้งเตือนส่วนต่างสต็อกอัตโนมัติ (ยังคงอัปเดต SAP ตามสิทธิ์ผู้ใช้งาน)</li>
+              <li><strong>Actual Costing &amp; Period Closing Pre-check:</strong> ปันส่วนค่าไฟ MQTT แรงงาน และอะไหล่ PE เข้าต้นทุนจริงราย Cost Center พร้อมเช็ก COGI = 0 ก่อนปิดงวด</li>
+              <li><strong>Finite Capacity Scheduling &amp; ปลดระวางหน้า PHP เดิม:</strong> จัดคิวผลิตตามกำลังเครื่องจักรจริงและปิดใช้งานโฟลเดอร์ Legacy PHP</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
 <script>
 const CORE_FLOW = [
-  { step: 1, phase: "PLAN & ORDER", title: "รับ PO ลูกค้า & พยากรณ์วัตถุดิบ", route: "#/sales (และ #/system-settings)", actor: "ฝ่ายขาย / วางแผน", inputs: ["ใบสั่งซื้อลูกค้า (PO / Forecast)", "Item Master, BOM และต้นทุนจาก SAP ERP"], actions: ["บันทึกติดตาม PO บน #/sales", "คำนวณความต้องการวัตถุดิบ (RM Shortage Forecast) จาก PRODUCT_BOM"], outputs: ["ตาราง SALES_ORDERS", "แผนความต้องการวัตถุดิบส่งให้จัดหาและคลัง"], handoff: "ส่งแผน RM ไปจุดรับเข้า (#/inbound-hub, #/store) และส่งยอด PO เข้าวางแผนผลิต (#/planning)" },
-  { step: 2, phase: "INBOUND", title: "นัดรับของเข้า & ออกป้ายแท็ก QR", route: "#/store (แท็บ RM Receiving) + #/inbound-hub", actor: "สโตร์ (WH) & SCM", inputs: ["Invoice / Packing List จากคู่ค้า (#/partner-portal)", "รถขนส่งขาเข้า (#/fleet-log)"], actions: ["SCM เทียบราคา Invoice กับ SAP/ตลาดโลกที่ #/inbound-hub (ซ่อนราคาจากสโตร์ 100%)", "สโตร์ตรวจนับรับเข้าแบบ Bulk และสั่งพิมพ์ป้าย QR Tag (RM_SERIAL_TAGS)"], outputs: ["ป้าย QR Tag ชี้บ่งวัตถุดิบ", "ประวัติการรับเข้าเชื่อม Tag Genealogy"], handoff: "ส่งวัตถุดิบติดป้ายไปตรวจรับคุณภาพ (#/iqs) หรือจัดเก็บลงพิกัดคลัง (#/store)" },
-  { step: 3, phase: "WAREHOUSE", title: "ตรวจรับคุณภาพ & จัดเก็บลงพิกัดคลัง", route: "#/store (Visual Map) + #/iqs + #/forklift", actor: "สโตร์, QC & คนขับโฟล์คลิฟต์", inputs: ["พาเลทติด QR Tag แล้ว", "เกณฑ์ตรวจมาตรฐาน IQS"], actions: ["QC ตรวจรับที่ #/iqs (หากเสียเปิด NCR ที่ #/qms)", "เรียกรถยก QR (#/forklift) นำวางลงพิกัดแผนผัง Visual Map (#/store)", "ตรวจนับสต็อก Blind Count บนมือถือ (รองรับออฟไลน์ + Strict Manual Approve)"], outputs: ["ยอดสต็อกเรียลไทม์ (INVENTORY_ONHAND)", "ใบรับรองตรวจนับ ISO/IATF (FM-WH-CC-01)"], handoff: "วัตถุดิบพร้อมให้หน้าไลน์กดเบิกจ่ายในขั้นตอนที่ 5 (#/requisition)" },
-  { step: 4, phase: "PLANNING", title: "วางแผนผลิต & จัดกำลังคนลงไลน์", route: "#/planning + #/manpower", actor: "Planner / หัวหน้าไลน์", inputs: ["ยอด PO (#/sales) และสต็อกพร้อมใช้ (#/store)", "เวลาสแกนนิ้ว HR และ Skill Matrix"], actions: ["สรุปแผน Plan vs Actual รายวัน (#/planning)", "จัดคนลง 6 สายผลิตบน #/manpower ด้วย AI Line Balancing (รอหัวหน้ากดอนุมัติ HITL)"], outputs: ["คิวงานผลิต (PRODUCTION_PLANS / JOB_ORDERS)", "ผังกำลังพลประจำกะ Day/Night"], handoff: "ส่งคิวงานเข้า Store KDS (#/store) และหน้าจอไลน์ผลิต (#/production)" },
-  { step: 5, phase: "ISSUE", title: "หน้าไลน์กดเบิกพัสดุ & สโตร์จ่าย FIFO", route: "#/requisition → #/store (KDS Queue)", actor: "พนักงานหน้าไลน์ & สโตร์", inputs: ["คิวงานผลิต / Internal Job", "ยอดวัตถุดิบคงเหลือพร้อม Lot/Tag"], actions: ["หน้าไลน์เลือกเบิกพัสดุแบบ E-Commerce Cart ที่ #/requisition", "สโตร์จัดจ่ายแท็กตาม FIFO ใน #/store (รองรับรับคืน PRD Return และเบิกทดแทนของเสีย)"], outputs: ["ใบโอนสต็อก RM → WIP (STOCK_TRANSFER_ORDERS)", "ประวัติตัดจ่ายผูก Tag Genealogy"], handoff: "วัตถุดิบพร้อมที่หน้าไลน์ เข้าสู่กระบวนการผลิต (#/production)" },
-  { step: 6, phase: "PRODUCE", title: "ผลิตหน้าไลน์ & ตัด BOM อัตโนมัติ", route: "#/production + #/scan-barcode + #/paint-chem", actor: "พนักงานผลิต / หัวหน้าไลน์", inputs: ["คิวงานหน้าไลน์ KDS และวัตถุดิบ WIP", "ค่าเคมีบ่อสี (สายพ่นสี)"], actions: ["สแกนและยิงยอดผลิต FG/WIP/Hold/Scrap บน #/production", "ตัดสต็อก BOM อัตโนมัติผ่าน sp_ExecuteProduction, ผูกคนคำนวณ IPH, พิมพ์แท็ก 4×2 นิ้ว", "บันทึกค่าเคมีสี SPC ที่ #/paint-chem และส่งข้อมูลเข้า #/oee"], outputs: ["ยอดผลิตเรียลไทม์ (PRODUCTION_GENEALOGY)", "ข้อมูล OEE (#/oee) และคะแนน IPH รายบุคคล"], handoff: "ส่งสินค้า FG ไปตรวจสอบคุณภาพ 100% (#/iqs & #/accessories-inspection)" },
+  { step: 1, phase: "PLAN & ORDER", title: "รับ PO ลูกค้า & อ่านข้อมูลอ้างอิงจาก SAP", route: "#/sales (และ #/system-settings)", actor: "ฝ่ายขาย / วางแผน", inputs: ["ใบสั่งซื้อลูกค้า (PO / Forecast)", "Item Master, BOM และต้นทุนมาตรฐานที่อ่านมาจาก SAP (Read-Only)"], actions: ["บันทึกติดตาม PO บน #/sales (ผู้ใช้อัปเดตข้อมูลใน SAP เอง ระบบไม่เขียนกลับลง SAP)", "คำนวณความต้องการวัตถุดิบ (RM Shortage Forecast) จาก PRODUCT_BOM"], outputs: ["ตาราง SALES_ORDERS", "แผนความต้องการวัตถุดิบส่งให้จัดหาและคลัง"], handoff: "ส่งแผน RM ไปจุดรับเข้า (#/inbound-hub, #/store) และส่งยอด PO เข้าวางแผนผลิต (#/planning)" },
+  { step: 2, phase: "INBOUND", title: "นัดรับของเข้า & ออกป้ายแท็ก QR", route: "#/store (แท็บ RM Receiving) + #/inbound-hub", actor: "สโตร์ (WH) & SCM", inputs: ["Invoice / Packing List จากคู่ค้า (#/partner-portal)", "รถขนส่งขาเข้า (#/fleet-log)"], actions: ["SCM เทียบราคา Invoice กับข้อมูลอ้างอิง SAP/ตลาดโลกที่ #/inbound-hub (อยู่ระหว่างพัฒนา — ซ่อนราคาจากสโตร์)", "สโตร์ตรวจนับรับเข้าและสั่งพิมพ์ป้าย QR Tag (RM_SERIAL_TAGS)"], outputs: ["ป้าย QR Tag ชี้บ่งวัตถุดิบ", "ประวัติการรับเข้าเชื่อม Tag Genealogy"], handoff: "ส่งวัตถุดิบติดป้ายไปตรวจรับคุณภาพ (#/iqs) หรือจัดเก็บลงพิกัดคลัง (#/store)" },
+  { step: 3, phase: "WAREHOUSE", title: "ตรวจรับคุณภาพ & จัดเก็บลงพิกัดคลัง", route: "#/store (Visual Map) + #/iqs + #/forklift", actor: "สโตร์, QC & คนขับโฟล์คลิฟต์", inputs: ["พาเลทติด QR Tag แล้ว", "เกณฑ์ตรวจมาตรฐาน IQS"], actions: ["QC ตรวจรับที่ #/iqs (หากเสียเปิด NCR ที่ #/qms)", "เรียกรถยก QR (#/forklift) นำวางลงพิกัดแผนผัง Visual Map (#/store)", "ตรวจนับสต็อก Blind Count บนมือถือ (รองรับออฟไลน์ + หัวหน้ากดอนุมัติ)"], outputs: ["ยอดสต็อกปัจจุบัน (INVENTORY_ONHAND)", "ใบรับรองตรวจนับ ISO/IATF (FM-WH-CC-01)"], handoff: "วัตถุดิบพร้อมให้หน้าไลน์กดเบิกจ่ายในขั้นตอนที่ 5 (#/requisition)" },
+  { step: 4, phase: "PLANNING", title: "วางแผนผลิต & จัดกำลังคนลงไลน์", route: "#/planning + #/manpower", actor: "Planner / หัวหน้าไลน์", inputs: ["ยอด PO (#/sales) และสต็อกพร้อมใช้ (#/store)", "เวลาสแกนนิ้ว HR และ Skill Matrix"], actions: ["สรุปแผน Plan vs Actual รายวัน (#/planning)", "จัดคนลง 6 สายผลิตบน #/manpower (มีโครงการ AI Line Balancing ช่วยคำนวณ อยู่ระหว่างการพัฒนา)"], outputs: ["คิวงานผลิต (PRODUCTION_PLANS / JOB_ORDERS)", "ผังกำลังพลประจำกะ Day/Night"], handoff: "ส่งคิวงานเข้า Store KDS (#/store) และหน้าจอไลน์ผลิต (#/production)" },
+  { step: 5, phase: "ISSUE", title: "หน้าไลน์กดเบิกพัสดุ & สโตร์จ่าย FIFO", route: "#/requisition → #/store (KDS Queue)", actor: "พนักงานหน้าไลน์ & สโตร์", inputs: ["คิวงานผลิต / Internal Job", "ยอดวัตถุดิบคงเหลือพร้อม Lot/Tag"], actions: ["หน้าไลน์เลือกเบิกพัสดุที่ #/requisition", "สโตร์จัดจ่ายแท็กตาม FIFO ใน #/store (รองรับรับคืน PRD Return และเบิกทดแทนของเสีย)"], outputs: ["ใบโอนสต็อก RM → WIP (STOCK_TRANSFER_ORDERS)", "ประวัติตัดจ่ายผูก Tag Genealogy"], handoff: "วัตถุดิบพร้อมที่หน้าไลน์ เข้าสู่กระบวนการผลิต (#/production)" },
+  { step: 6, phase: "PRODUCE", title: "ผลิตหน้าไลน์ & ตัด BOM อัตโนมัติ", route: "#/production + #/scan-barcode + #/paint-chem", actor: "พนักงานผลิต / หัวหน้าไลน์", inputs: ["คิวงานหน้าไลน์ KDS และวัตถุดิบ WIP", "ค่าเคมีบ่อสี (สายพ่นสี)"], actions: ["สแกนและยิงยอดผลิต FG/WIP/Hold/Scrap บน #/production", "ตัดสต็อก BOM อัตโนมัติผ่าน sp_ExecuteProduction, ผูกคนคำนวณ IPH, พิมพ์แท็ก 4×2 นิ้ว", "บันทึกค่าเคมีสี SPC ที่ #/paint-chem และส่งข้อมูลเข้า #/oee"], outputs: ["ยอดผลิตในฐานข้อมูลกลาง (PRODUCTION_GENEALOGY)", "ข้อมูล OEE (#/oee) และคะแนน IPH รายบุคคล"], handoff: "ส่งสินค้า FG ไปตรวจสอบคุณภาพ 100% (#/iqs & #/accessories-inspection)" },
   { step: 7, phase: "QUALITY", title: "ตรวจคุณภาพ 100%, กล้อง AI & iQMS", route: "#/iqs + #/accessories-inspection + #/qms", actor: "QC / QA / วิศวกรคุณภาพ", inputs: ["ชิ้นงาน FG พร้อมป้ายแท็ก", "ภาพจากกล้อง IP Camera หน้าจุดแพ็ค"], actions: ["ตรวจคุณภาพ 100% ตามมาตรฐาน (#/iqs)", "ตรวจอุปกรณ์เสริมด้วยกล้อง AI (#/accessories-inspection)", "เปิดใบ NCR / วิเคราะห์ 8D CAR / ขออนุมัติ Concession 4 ขั้นตอน / Claim (#/qms)"], outputs: ["สินค้า FG ผ่าน QC พร้อมส่งมอบ", "หลักฐานภาพถ่ายและเคสคุณภาพ (QMS_CASES)"], handoff: "สินค้า FG พร้อมโหลดขึ้นตู้คอนเทนเนอร์ (#/sales?tab=shipping & #/loading-report)" },
-  { step: 8, phase: "SHIPPING", title: "จัดตารางส่ง & ตรวจตู้ C-TPAT", route: "#/loading-report + #/sales?tab=shipping + #/fleet-log", actor: "คลังสำเร็จรูป / จัดส่ง", inputs: ["ตารางปล่อยรถ (#/sales?tab=shipping)", "สินค้า FG ผ่าน QC และรถขนส่ง"], actions: ["ตรวจสภาพตู้ C-TPAT 10 หมวด ถ่ายภาพ 16 จุด บน #/loading-report", "พิมพ์ใบตรวจโหลด A4 และซิงค์ข้อมูลเที่ยวรถเข้า #/fleet-log อัตโนมัติ"], outputs: ["รายงาน C-TPAT (LOADING_REPORTS)", "บัญชีเที่ยวรถและค่าขนส่ง (FLEET_LOGS)"], handoff: "ส่งยอดโหลดจริงให้ฝ่ายบัญชี/เอกสารออกใบแจ้งหนี้ (#/auto-invoice)" },
-  { step: 9, phase: "FINANCE", title: "ออก Invoice & ปิด Daily P&L", route: "#/auto-invoice → #/daily-pl", actor: "ฝ่ายบัญชี / การเงิน / ส่งออก", inputs: ["ยอดโหลดส่งออกจริง (#/loading-report)", "ต้นทุน SAP, ค่าแรง OT (#/manpower), ค่าไฟ/LPG (#/utility)"], actions: ["ออก Commercial Invoice & Packing List (#/auto-invoice)", "สรุปงบกำไรขาดทุนรายวัน Gross Profit & EBITDA Proxy (#/daily-pl)"], outputs: ["เอกสาร CI / PL (FINANCE_INVOICES)", "งบกำไรขาดทุนรายวัน (DAILY_PL_ENTRIES)"], handoff: "ส่งตัวเลขการเงินขึ้นแดชบอร์ดผู้บริหาร (#/management) และ LocalLLM" },
+  { step: 8, phase: "SHIPPING", title: "จัดตารางส่ง & ตรวจตู้ C-TPAT", route: "#/loading-report + #/sales?tab=shipping + #/fleet-log", actor: "คลังสำเร็จรูป / จัดส่ง", inputs: ["ตารางปล่อยรถ (#/sales?tab=shipping)", "สินค้า FG ผ่าน QC และรถขนส่ง"], actions: ["ตรวจสภาพตู้ C-TPAT 10 หมวด ถ่ายภาพ 16 จุด บน #/loading-report", "พิมพ์ใบตรวจโหลด A4 และซิงค์ข้อมูลเที่ยวรถเข้า #/fleet-log"], outputs: ["รายงาน C-TPAT (LOADING_REPORTS)", "บัญชีเที่ยวรถและค่าขนส่ง (FLEET_LOGS)"], handoff: "ส่งยอดโหลดจริงให้ฝ่ายบัญชี/เอกสารออกใบแจ้งหนี้ (#/auto-invoice)" },
+  { step: 9, phase: "FINANCE", title: "ออก Invoice & ปิด Daily P&L", route: "#/auto-invoice → #/daily-pl", actor: "ฝ่ายบัญชี / การเงิน / ส่งออก", inputs: ["ยอดโหลดส่งออกจริง (#/loading-report)", "ต้นทุนอ้างอิง SAP, ค่าแรง OT (#/manpower), ค่าไฟ/LPG (#/utility)"], actions: ["ออก Commercial Invoice & Packing List (#/auto-invoice)", "สรุปงบกำไรขาดทุนรายวัน Gross Profit & EBITDA Proxy (#/daily-pl)"], outputs: ["เอกสาร CI / PL (FINANCE_INVOICES)", "งบกำไรขาดทุนรายวัน (DAILY_PL_ENTRIES)"], handoff: "ส่งตัวเลขการเงินขึ้นแดชบอร์ดผู้บริหาร (#/management) และ LocalLLM (Read-Only)" },
   { step: 10, phase: "EXECUTIVE", title: "ภาพรวมผู้บริหาร & พัฒนาคน 4 มิติ", route: "#/management + #/manpower/grading + #/planner", actor: "ผู้บริหาร / ผู้จัดการโรงงาน", inputs: ["KPI รวมทุกโมดูล (QCDSS, OEE, Margin, Daily P&L)", "คะแนน IPH, 5ส, การมาทำงาน, Learning Hub"], actions: ["ติดตามภาพรวมและ APS บน #/management และสั่งงานผ่าน #/planner", "สรุปเกรดพนักงาน 4 มิติ (#/manpower/grading) และตรวจ 5ส (#/audit-5s)"], outputs: ["การตัดสินใจสั่งการและ Action Items", "แผนพัฒนาทักษะพนักงานครบ 4 มิติ"], handoff: "วนกลับปรับปรุงแผนผลิตและฐานความรู้ AI สำหรับรอบวันถัดไป" }
 ];
 
 const LOOPS = [
-  { badge: "AI ON-PREMISE 100%", hero: true, title: "วงจรผู้ช่วยอัจฉริยะ LocalLLM (Ollama + RAG)", steps: ["1. คลังความรู้ (#/ai-knowledge-center): สแกนความลับ DLP + Admin อนุมัติเข้า Vector Index + 12 Read-Only SQL Tools", "2. สมอง Ollama ในบริษัท: qwen3.5:4b + bge-m3:567m (AI_ALLOW_CLOUD_API = false, Read-Only 100%)", "3. ผลลัพธ์: ถาม-ตอบ KPI & วิเคราะห์สาเหตุผ่าน Global AI Chat, Morning Red Flags และ AI Line Balancing"] },
+  { badge: "LOCAL AI (คอมพิวเตอร์ B9)", hero: true, title: "วงจร LocalLLM (Ollama + RAG + 12 Read-Only Tools)", steps: ["1. คลังความรู้ (#/ai-knowledge-center): สแกนความลับ DLP + Admin อนุมัติเข้า Vector Index + 12 Read-Only SQL Tools อ่านจาก Server ส่วนกลาง", "2. ประมวลผลที่เครื่อง B9: qwen3.5:4b + bge-m3:567m (AI_ALLOW_CLOUD_API = false, Read-Only ไม่สั่งเครื่องจักร ไม่เขียน SAP)", "3. ผลลัพธ์: ตอบ KPI & วิเคราะห์สาเหตุผ่าน Global AI Chat, Morning Red Flags และ AI Line Balancing (อยู่ระหว่างการพัฒนา)"] },
   { badge: "MAINTENANCE", hero: false, title: "วงจรซ่อมบำรุงเครื่องจักร (PE Loop)", steps: ["1. แจ้งซ่อม / เครื่องหยุด (#/pe/request)", "2. ช่างรับงานผ่านมือถือ & เบิกอะไหล่ MRO (#/pe/tech)", "3. วิเคราะห์ MTBF/MTTR และส่ง Downtime เข้า #/oee"] },
   { badge: "ENERGY IOT", hero: false, title: "วงจรพลังงานไฟฟ้า & แก๊ส LPG (IoT)", steps: ["1. มิเตอร์ MDB/รายไลน์ & LPG ส่งข้อมูลผ่าน MQTT", "2. คำนวณค่าไฟเรท TOU On-Peak/Off-Peak (#/utility)", "3. ส่งต้นทุนพลังงานเข้าหักในงบรายวัน (#/daily-pl)"] },
-  { badge: "GOVERNANCE & HR", hero: false, title: "วงจรส่งกะ ความปลอดภัย & สวัสดิการ", steps: ["1. บันทึกส่งกะ & สุขภาพใจ (#/daily-log, #/mood-report)", "2. คุมพื้นที่ (#/area-access), CCTV (#/cctv-downloader), คู่มือ 3D (#/documents)", "3. รถรับส่งพนักงาน (#/transport) และคุมสิทธิ์ PBAC (#/admin/users)"] }
+  { badge: "GOVERNANCE & HR", hero: false, title: "วงจรส่งกะ ความปลอดภัย & สวัสดิการ", steps: ["1. บันทึกส่งกะ & สุขภาพใจ (#/daily-log, #/mood-report)", "2. คุมพื้นที่ (#/area-access), CCTV เก็บที่ B9 (#/cctv-downloader), คู่มือ 3D (#/documents)", "3. รถรับส่งพนักงาน (#/transport) และคุมสิทธิ์ PBAC (#/admin/users)"] }
 ];
 
 const MODULES = [
-  { cat: "Inbound & Store", name: "Sales & Shipping Schedule", route: "#/sales", desc: "ติดตาม PO ลูกค้า, แผนปล่อยรถ (#/sales?tab=shipping), พยากรณ์วัตถุดิบ RM Forecast (SALES_ORDERS, PRODUCT_BOM)" },
-  { cat: "Inbound & Store", name: "Inbound Hub & Partner Portal", route: "#/inbound-hub", desc: "รับเอกสารคู่ค้า (#/partner-portal), เทียบราคา 2 ชั้นกับ SAP/ตลาดโลก, สร้างป้าย RM_SERIAL_TAGS" },
-  { cat: "Inbound & Store", name: "Store & Warehouse (8 Tabs + Offline)", route: "#/store", desc: "รับวัตถุดิบ, พิมพ์ QR Tag, แผนผังตรวจนับ Blind Count + ISO Audit, KDS จ่าย FIFO, รับคืน PRD, เบิกของเสีย (INVENTORY_ONHAND)" },
-  { cat: "Inbound & Store", name: "Material Requisition (หน้าไลน์)", route: "#/requisition", desc: "หน้าไลน์เลือกเบิกพัสดุแบบ Cart ส่งเข้าคิว Store KDS หรือเปิดคำขอ K2 PR" },
-  { cat: "Inbound & Store", name: "Forklift Command & Live Map", route: "#/forklift", desc: "จอง/เบิก-คืนรถยกผ่าน QR (#/forklift/scan), แผนผัง 40×30 Grid (ESP32 Wi-Fi AP) และ Heatmap" },
-  { cat: "Inbound & Store", name: "Fleet Log & Shuttle Bus", route: "#/fleet-log, #/transport", desc: "บัญชีเที่ยวรถขนส่งสินค้า (#/fleet-log) และระบบจองรถรับ-ส่งพนักงานสแกน QR (#/transport)" },
-  { cat: "Production", name: "Daily Command Center (Planning)", route: "#/planning", desc: "แผนผลิต Plan vs Actual, Morning Brief, แผนโหลด 7 วัน และแจ้งเตือนวัตถุดิบขาด" },
-  { cat: "Production", name: "Production Execution & Scan Barcode", route: "#/production, #/scan-barcode", desc: "คิวงาน KDS, ยิงยอดผลิต FG/WIP/Hold/Scrap, ตัด BOM (sp_ExecuteProduction), จัดการ COGI และพิมพ์แท็ก 4×2" },
-  { cat: "Production", name: "Paint Line Chemical & SPC", route: "#/paint-chem", desc: "บันทึกค่าเคมีบ่อชุบสี 6 ช่วงเวลา พร้อมกราฟวิเคราะห์ SPC X-bar R" },
-  { cat: "Production", name: "OEE Executive & Shopfloor Monitor", route: "#/oee", desc: "คำนวณ OEE (A × P × Q) รายชั่วโมง/รายวัน และวิเคราะห์ต้นทุนสูญเสียจาก Downtime" },
-  { cat: "Quality & PE", name: "IQS 100% Inspection", route: "#/iqs", desc: "มาตรฐานการตรวจคุณภาพรายสถานีและบันทึกการตรวจ 100% (IQS_INSPECTIONS)" },
-  { cat: "Quality & PE", name: "iQMS Quality Management", route: "#/qms", desc: "จัดการ NCR, CAR 8D, อนุมัติ Concession 4 ขั้นตอน, Claim ลูกค้า และตาราง QA" },
-  { cat: "Quality & PE", name: "Accessories Inspection AI Vision", route: "#/accessories-inspection", desc: "ตรวจความครบถ้วนชุดอุปกรณ์เสริมด้วยกล้อง IP Camera และเก็บภาพหลักฐาน OK/Alarm" },
-  { cat: "Quality & PE", name: "PE Enterprise & Tech Mobile", route: "#/pe, #/pe/request, #/pe/tech", desc: "แจ้งซ่อม/เครื่องหยุด, พอร์ทัลมือถือช่าง PE, คลังอะไหล่ MRO, Safety/LOTO และ MTBF/MTTR" },
-  { cat: "Quality & PE", name: "Area Access & CCTV Downloader", route: "#/area-access, #/cctv-downloader", desc: "บันทึกการเข้า-ออกพื้นที่ควบคุมและดึงคลิปวิดีโอย้อนหลังจาก NVR" },
-  { cat: "Shipping & Finance", name: "Loading Report (C-TPAT)", route: "#/loading-report", desc: "ตรวจสภาพตู้คอนเทนเนอร์ 10 หมวด ภาพถ่าย 16 จุด พิมพ์ A4 และซิงค์ FleetLog" },
-  { cat: "Shipping & Finance", name: "Auto Invoice & Packing List", route: "#/auto-invoice", desc: "ออก Commercial Invoice & Packing List (Version Control, Excel 30 คอลัมน์, ทศนิยม 0–6 หลัก)" },
-  { cat: "Shipping & Finance", name: "Daily P&L & Financial Statements", route: "#/daily-pl", desc: "งบกำไรขาดทุนรายวัน Gross Profit & EBITDA Proxy เทียบเป้าหมายรายเดือน" },
-  { cat: "Shipping & Finance", name: "Executive Management & APS", route: "#/management", desc: "แดชบอร์ดผู้บริหารระดับสูง QCDSS, Margin, Capacity & APS Planning" },
-  { cat: "Shipping & Finance", name: "Utility & Energy Monitor", route: "#/utility", desc: "ติดตามค่าไฟ TOU และแก๊ส LPG จากมิเตอร์ MQTT/Node-RED ส่งเข้า Daily P&L" },
-  { cat: "AI, HR & Admin", name: "Home & Global AI Assistant", route: "#/", desc: "หน้าหลักปฏิทินกะ, Morning Red Flags และแชตถาม-ตอบ LocalLLM (12 Read-Only Tools)" },
-  { cat: "AI, HR & Admin", name: "AI Knowledge Center (DLP + HITL)", route: "#/ai-knowledge-center", desc: "อัปโหลดคู่มือ SOP/WI/ISO สแกนความลับ DLP และให้ Admin อนุมัติเข้า Vector Index (bge-m3)" },
-  { cat: "AI, HR & Admin", name: "System Blueprint & Flow", route: "#/blueprint", desc: "แผนผังสถาปัตยกรรม 5 ชั้น, เส้นทาง End-to-End Flow และ Roadmap สู่ ISA-95" },
-  { cat: "AI, HR & Admin", name: "Manpower, AI Line Balancing, 4D & 5S", route: "#/manpower, #/manpower/grading, #/audit-5s", desc: "จัดกำลังพลลงไลน์, AI ช่วยเกลี่ยคน (HITL), เกรดพนักงาน 4 มิติ และตรวจ 5ส" },
-  { cat: "AI, HR & Admin", name: "Daily Shift Log & Mood Report", route: "#/daily-log, #/mood-report", desc: "สมุดบันทึกส่งต่อกะ Day/Night และรายงานสุขภาพใจพนักงาน (PDPA Lock)" },
-  { cat: "AI, HR & Admin", name: "Learning Hub, Profile & Planner", route: "#/learning, #/profile, #/planner", desc: "ศูนย์เรียนรู้วิศวกรรมซิงค์เกรด 4D, โปรไฟล์พนักงาน และกระดานงาน Gantt WSM" },
-  { cat: "AI, HR & Admin", name: "Document Center & 3D CAD Viewer", route: "#/documents", desc: "คลังเอกสารกลางพร้อมโปรแกรมเปิดดู 3D CAD (Three.js WebGL + X-Ray)" },
-  { cat: "AI, HR & Admin", name: "User Management & System Settings", route: "#/admin/users, #/system-settings", desc: "จัดการบัญชีผู้ใช้ สิทธิ์ RBAC/PBAC, Item Master, BOM, Locations และซิงค์ SAP" }
+  { cat: "Inbound & Store", name: "Sales & Shipping Schedule", route: "#/sales", desc: "ติดตาม PO ลูกค้า, แผนปล่อยรถ (#/sales?tab=shipping), พยากรณ์วัตถุดิบ RM Forecast (อ้างอิง SAP แบบ Read-Only)", status: "LIVE SPA" },
+  { cat: "Inbound & Store", name: "Inbound Hub & Partner Portal", route: "#/inbound-hub", desc: "รับเอกสารคู่ค้า (#/partner-portal), เทียบราคากับ SAP/ตลาดโลก, สร้างป้าย RM_SERIAL_TAGS", status: "กำลังพัฒนา" },
+  { cat: "Inbound & Store", name: "Store & Warehouse (8 Tabs + Offline)", route: "#/store", desc: "รับวัตถุดิบ, พิมพ์ QR Tag, แผนผังตรวจนับ Blind Count + ISO Audit, KDS จ่าย FIFO, รับคืน PRD, เบิกของเสีย (INVENTORY_ONHAND)", status: "LIVE SPA" },
+  { cat: "Inbound & Store", name: "Material Requisition (หน้าไลน์)", route: "#/requisition", desc: "หน้าไลน์เลือกเบิกพัสดุส่งเข้าคิว Store KDS หรือเปิดคำขอ K2 PR", status: "LIVE SPA" },
+  { cat: "Inbound & Store", name: "Forklift Command & Live Map", route: "#/forklift", desc: "จอง/เบิก-คืนรถยกผ่าน QR (#/forklift/scan), แผนผัง 40×30 Grid (ESP32 Wi-Fi AP) และ Heatmap", status: "LIVE SPA" },
+  { cat: "Inbound & Store", name: "Fleet Log & Shuttle Bus", route: "#/fleet-log, #/transport", desc: "บัญชีเที่ยวรถขนส่งสินค้า (#/fleet-log) และระบบจองรถรับ-ส่งพนักงานสแกน QR (#/transport)", status: "LIVE SPA" },
+  { cat: "Production", name: "Daily Command Center (Planning)", route: "#/planning", desc: "แผนผลิต Plan vs Actual, Morning Brief, แผนโหลด 7 วัน และแจ้งเตือนวัตถุดิบขาด", status: "LIVE SPA" },
+  { cat: "Production", name: "Production Execution & Scan Barcode", route: "#/production, #/scan-barcode", desc: "คิวงาน KDS, ยิงยอดผลิต FG/WIP/Hold/Scrap, ตัด BOM (sp_ExecuteProduction), จัดการ COGI และพิมพ์แท็ก 4×2", status: "LIVE SPA" },
+  { cat: "Production", name: "Paint Line Chemical & SPC", route: "#/paint-chem", desc: "บันทึกค่าเคมีบ่อชุบสี 6 ช่วงเวลา พร้อมกราฟวิเคราะห์ SPC X-bar R", status: "LIVE SPA" },
+  { cat: "Production", name: "OEE Executive & Shopfloor Monitor", route: "#/oee", desc: "คำนวณ OEE (A × P × Q) รายชั่วโมง/รายวัน และวิเคราะห์ต้นทุนสูญเสียจาก Downtime", status: "LIVE SPA" },
+  { cat: "Quality & PE", name: "IQS 100% Inspection", route: "#/iqs", desc: "มาตรฐานการตรวจคุณภาพรายสถานีและบันทึกการตรวจ 100% (IQS_INSPECTIONS)", status: "LIVE SPA" },
+  { cat: "Quality & PE", name: "iQMS Quality Management", route: "#/qms", desc: "จัดการ NCR, CAR 8D, อนุมัติ Concession 4 ขั้นตอน, Claim ลูกค้า และตาราง QA", status: "LIVE SPA" },
+  { cat: "Quality & PE", name: "Accessories Inspection AI Vision", route: "#/accessories-inspection", desc: "ตรวจความครบถ้วนชุดอุปกรณ์เสริมด้วยกล้อง IP Camera และเก็บภาพหลักฐาน OK/Alarm", status: "LIVE SPA" },
+  { cat: "Quality & PE", name: "PE Enterprise & Tech Mobile", route: "#/pe, #/pe/request, #/pe/tech", desc: "แจ้งซ่อม/เครื่องหยุด, พอร์ทัลมือถือช่าง PE, คลังอะไหล่ MRO, Safety/LOTO และ MTBF/MTTR", status: "LIVE SPA" },
+  { cat: "Quality & PE", name: "Area Access & CCTV Downloader", route: "#/area-access, #/cctv-downloader", desc: "บันทึกการเข้า-ออกพื้นที่ควบคุมและดึงคลิปวิดีโอย้อนหลัง (ไฟล์วิดีโอจัดเก็บในเครื่องที่ B9)", status: "LIVE SPA" },
+  { cat: "Shipping & Finance", name: "Loading Report (C-TPAT)", route: "#/loading-report", desc: "ตรวจสภาพตู้คอนเทนเนอร์ 10 หมวด ภาพถ่าย 16 จุด พิมพ์ A4 และซิงค์ FleetLog", status: "LIVE SPA" },
+  { cat: "Shipping & Finance", name: "Auto Invoice & Packing List", route: "#/auto-invoice", desc: "ออก Commercial Invoice & Packing List (Version Control, Excel 30 คอลัมน์, ทศนิยม 0–6 หลัก)", status: "LIVE SPA" },
+  { cat: "Shipping & Finance", name: "Daily P&L & Financial Statements", route: "#/daily-pl", desc: "งบกำไรขาดทุนรายวัน Gross Profit & EBITDA Proxy เทียบเป้าหมายรายเดือน", status: "LIVE SPA" },
+  { cat: "Shipping & Finance", name: "Executive Management & APS", route: "#/management", desc: "แดชบอร์ดผู้บริหาร QCDSS, Margin, Capacity & APS Planning", status: "LIVE SPA" },
+  { cat: "Shipping & Finance", name: "Utility & Energy Monitor", route: "#/utility", desc: "ติดตามค่าไฟ TOU และแก๊ส LPG จากมิเตอร์ MQTT/Node-RED ส่งเข้า Daily P&L", status: "LIVE SPA" },
+  { cat: "AI, HR & Admin", name: "Home & Global AI Assistant", route: "#/", desc: "หน้าหลักปฏิทินกะ, Morning Red Flags และแชตถาม-ตอบ LocalLLM ที่เครื่อง B9 (12 Read-Only Tools)", status: "LIVE SPA" },
+  { cat: "AI, HR & Admin", name: "AI Knowledge Center (DLP + HITL)", route: "#/ai-knowledge-center", desc: "อัปโหลดคู่มือ SOP/WI/ISO สแกนความลับ DLP และให้ Admin อนุมัติเข้า Vector Index (bge-m3)", status: "LIVE SPA" },
+  { cat: "AI, HR & Admin", name: "System Blueprint & Flow", route: "#/blueprint", desc: "แผนผังสถาปัตยกรรม 5 ชั้น, เส้นทาง End-to-End Flow และ Roadmap สู่ ISA-95", status: "LIVE SPA" },
+  { cat: "AI, HR & Admin", name: "Manpower, 4D & 5S (+ AI Line Balancing)", route: "#/manpower, #/manpower/grading, #/audit-5s", desc: "จัดกำลังพลลงไลน์, เกรดพนักงาน 4 มิติ, ตรวจ 5ส และโครงการ AI Line Balancing (อยู่ระหว่างการพัฒนา)", status: "LIVE SPA / กำลังพัฒนา" },
+  { cat: "AI, HR & Admin", name: "Daily Shift Log & Mood Report", route: "#/daily-log, #/mood-report", desc: "สมุดบันทึกส่งต่อกะ Day/Night และรายงานสุขภาพใจพนักงาน (PDPA Lock)", status: "LIVE SPA" },
+  { cat: "AI, HR & Admin", name: "Learning Hub, Profile & Planner", route: "#/learning, #/profile, #/planner", desc: "ศูนย์เรียนรู้วิศวกรรมซิงค์เกรด 4D, โปรไฟล์พนักงาน และกระดานงาน Gantt WSM", status: "LIVE SPA" },
+  { cat: "AI, HR & Admin", name: "Document Center & 3D CAD Viewer", route: "#/documents", desc: "คลังเอกสารกลางพร้อมโปรแกรมเปิดดู 3D CAD (Three.js WebGL + X-Ray)", status: "LIVE SPA" },
+  { cat: "AI, HR & Admin", name: "User Management & System Settings", route: "#/admin/users, #/system-settings", desc: "จัดการบัญชีผู้ใช้ สิทธิ์ RBAC/PBAC, Item Master, BOM, Locations และอ่านข้อมูล SAP (Read-Only)", status: "LIVE SPA" }
 ];
 
 let activeStep = 1;
@@ -543,11 +591,11 @@ function renderFlow() {
       </div>
     </div>
     <div class="detail-cols">
-      <div class="io-card"><h4>📥 ข้อมูลรับเข้า (Input)</h4><ul>${cur.inputs.map(x => `<li>${x}</li>`).join('')}</ul></div>
-      <div class="io-card"><h4>⚙️ สิ่งที่ทำในหน้านี้ (Process)</h4><ul>${cur.actions.map(x => `<li>${x}</li>`).join('')}</ul></div>
-      <div class="io-card"><h4>📤 ผลลัพธ์ที่ได้ (Output)</h4><ul>${cur.outputs.map(x => `<li>${x}</li>`).join('')}</ul></div>
+      <div class="io-card"><h4>ข้อมูลรับเข้า (Input)</h4><ul>${cur.inputs.map(x => `<li>${x}</li>`).join('')}</ul></div>
+      <div class="io-card"><h4>สิ่งที่ทำในหน้านี้ (Process)</h4><ul>${cur.actions.map(x => `<li>${x}</li>`).join('')}</ul></div>
+      <div class="io-card"><h4>ผลลัพธ์ที่ได้ (Output)</h4><ul>${cur.outputs.map(x => `<li>${x}</li>`).join('')}</ul></div>
     </div>
-    <div class="handoff-bar">➡️ ส่งต่อไปยังระบบถัดไป: ${cur.handoff}</div>
+    <div class="handoff-bar">ส่งต่อไปยังระบบถัดไป: ${cur.handoff}</div>
   `;
 }
 
@@ -579,7 +627,7 @@ function renderTable() {
       <td>${m.name}</td>
       <td class="mono" style="color:#1d4ed8">${m.route}</td>
       <td>${m.desc}</td>
-      <td><span class="status-pill">LIVE SPA</span></td>
+      <td><span class="status-pill ${m.status.includes('กำลังพัฒนา') ? 'status-dev' : ''}">${m.status}</span></td>
     </tr>
   `).join('');
 }

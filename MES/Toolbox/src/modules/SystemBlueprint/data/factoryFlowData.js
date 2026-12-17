@@ -2,8 +2,8 @@ export const FACTORY_CORE_FLOW = [
   {
     step: 1,
     phase: "PLAN & ORDER",
-    titleTh: "รับ PO ลูกค้า & ซิงค์ต้นทุน SAP",
-    titleEn: "Sales PO & RM Forecast",
+    titleTh: "รับ PO ลูกค้า & อ่านข้อมูลอ้างอิงจาก SAP",
+    titleEn: "Sales PO & SAP Read-Only Reference",
     screenName: "Sales & Shipping Schedule",
     route: "#/sales",
     secondaryRoutes: [
@@ -12,10 +12,10 @@ export const FACTORY_CORE_FLOW = [
     actorRole: "ฝ่ายขาย / วางแผน (Sales & Planner)",
     inputs: [
       "ใบสั่งซื้อลูกค้า (Customer PO / Forecast)",
-      "Item Master, สูตร BOM และต้นทุนมาตรฐานจาก SAP ERP"
+      "Item Master, สูตร BOM และต้นทุนมาตรฐานที่อ่านมาจาก SAP (Read-Only)"
     ],
     actions: [
-      "บันทึกและติดตามคำสั่งซื้อ (PO Tracking) บนหน้า #/sales",
+      "บันทึกและติดตามคำสั่งซื้อ (PO Tracking) บนหน้า #/sales (ผู้ใช้อัปเดตข้อมูลใน SAP เอง ระบบไม่เขียนกลับลง SAP)",
       "ระบบคำนวณความต้องการใช้วัตถุดิบ (RM Shortage Forecast) จาก PRODUCT_BOM อัตโนมัติ"
     ],
     outputs: [
@@ -103,7 +103,7 @@ export const FACTORY_CORE_FLOW = [
     ],
     actions: [
       "สรุปแผนผลิตประจำวัน Plan vs Actual และดูแจ้งเตือนวัตถุดิบขาดแคลนที่ #/planning",
-      "จัดกำลังพลลงสายการผลิต (Press, Bend, Spot, Paint, Assembly, ST/WH) ที่ #/manpower โดยใช้ AI Line Balancing ช่วยคำนวณและรอหัวหน้ากดอนุมัติ (HITL)"
+      "จัดกำลังพลลงสายการผลิต (Press, Bend, Spot, Paint, Assembly, ST/WH) ที่ #/manpower (มีโครงการ AI Line Balancing ช่วยคำนวณ อยู่ระหว่างการพัฒนา)"
     ],
     outputs: [
       "ตารางคิวงานผลิตประจำวัน (PRODUCTION_PLANS / JOB_ORDERS)",
@@ -289,18 +289,18 @@ export const FACTORY_CORE_FLOW = [
 export const FACTORY_PARALLEL_LOOPS = [
   {
     id: "loop_localllm",
-    badge: "AI ON-PREMISE 100%",
-    titleTh: "วงจรผู้ช่วยอัจฉริยะ LocalLLM (ถาม-ตอบ & วิเคราะห์จากข้อมูลจริง)",
-    titleEn: "On-Premise LocalLLM AI Loop (Ollama + RAG + 12 Read-Only Tools)",
+    badge: "LOCAL AI (คอมพิวเตอร์ B9)",
+    titleTh: "วงจร LocalLLM (Ollama + RAG + 12 Read-Only Tools)",
+    titleEn: "On-Premise LocalLLM at B9 -> Reads Central Server DB (Read-Only)",
     highlight: true,
     steps: [
-      { label: "คลังความรู้ & ข้อมูลสด", route: "#/ai-knowledge-center", desc: "เอกสาร SOP/WI ผ่าน DLP + Admin อนุมัติเข้า Vector Index และ 12 SQL Tools อ่านข้อมูลสด" },
-      { label: "สมอง Ollama ในบริษัท", route: "#/blueprint", desc: "qwen3.5:4b + bge-m3:567m (AI_ALLOW_CLOUD_API = false, Read-Only 100%)" },
-      { label: "ตอบแชต & แจ้งเตือน", route: "#/", desc: "ถามยอด/ถามสาเหตุผ่าน Global AI Assistant, Morning Red Flags และ AI Line Balancing (#/manpower)" }
+      { label: "คลังความรู้ & ข้อมูลสด", route: "#/ai-knowledge-center", desc: "เอกสาร SOP/WI ผ่าน DLP + Admin อนุมัติเข้า Vector Index และ 12 Read-Only SQL Tools อ่านจาก Server ส่วนกลาง" },
+      { label: "ประมวลผลที่เครื่อง B9", route: "#/blueprint", desc: "qwen3.5:4b + bge-m3:567m รันบนเครื่องคอมพิวเตอร์ B9 (AI_ALLOW_CLOUD_API = false, Read-Only)" },
+      { label: "ตอบแชต & แจ้งเตือน", route: "#/", desc: "ถามยอด/สาเหตุผ่าน Global AI Chat, Morning Red Flags และ AI Line Balancing (อยู่ระหว่างการพัฒนา)" }
     ],
     guardrails: [
-      "อ่านข้อมูลอย่างเดียว ไม่สั่งเครื่องจักรและไม่แก้สต็อก",
-      "ข้อมูล 100% อยู่ในเซิร์ฟเวอร์บริษัท ไม่ส่งออกนอก",
+      "อ่านข้อมูลอย่างเดียว ไม่สั่งเครื่องจักรและไม่เขียนลง SAP",
+      "LocalLLM รันที่เครื่อง B9 ข้อมูลไม่ออกนอกบริษัท",
       "เอกสารผ่านการสแกนความลับ DLP + Admin อนุมัติก่อนเข้า AI"
     ]
   },
@@ -336,8 +336,28 @@ export const FACTORY_PARALLEL_LOOPS = [
     highlight: false,
     steps: [
       { label: "ส่งต่อกะ & Mood", route: "#/daily-log", desc: "บันทึกเหตุการณ์กะ Day/Night และรายงานสุขภาพใจ (#/mood-report)" },
-      { label: "พื้นที่ & CCTV & คู่มือ", route: "#/area-access", desc: "คุมเข้า-ออกพื้นที่ (#/area-access), คลิป (#/cctv-downloader), แบบ 3D (#/documents)" },
+      { label: "พื้นที่ & CCTV & คู่มือ", route: "#/area-access", desc: "คุมเข้า-ออกพื้นที่ (#/area-access), คลิปวิดีโอเก็บที่ B9 (#/cctv-downloader), แบบ 3D (#/documents)" },
       { label: "รถรับส่ง & สิทธิ์ระบบ", route: "#/transport", desc: "จองรถพนักงาน (#/transport) และคุมสิทธิ์ PBAC (#/admin/users)" }
+    ]
+  }
+];
+
+export const FACTORY_ROADMAP_SUMMARY = [
+  {
+    group: "อยู่ระหว่างการพัฒนา (In Development)",
+    items: [
+      { title: "AI Line Balancing (#/manpower)", desc: "ช่วยคำนวณแนะนำการจัดสมดุลกำลังคนลง 6 สายการผลิตโดยให้หัวหน้ากดอนุมัติก่อนใช้งานจริง" },
+      { title: "Inbound Hub (#/inbound-hub)", desc: "ศูนย์รับเอกสาร Invoice/Packing List คู่ค้าและเทียบราคา 2 ชั้นกับ SAP/ตลาดโลก (รอเอกสารจริงจากผู้บริหาร)" },
+      { title: "Physical Count Re-baseline & Master Binding", desc: "ล้างยอดสต็อกติดลบเดิมและนำเข้าข้อมูลผูกเครื่องจักร 127 เครื่องกับ 774 Routing ให้ครบ" }
+    ]
+  },
+  {
+    group: "แผนพัฒนาในอนาคต (ISA-95 / IATF 16949 / ISO 27001)",
+    items: [
+      { title: "ขยายสิทธิ์ LocalLLM สู่ Engineer / QC / Supervisor", desc: "เปิดให้ถามคู่มือ SOP/WI งานซ่อมบำรุง PE และคุณภาพ QMS โดยจำกัดไม่ให้เห็นข้อมูลการเงิน" },
+      { title: "อัปเกรดเครื่อง Server LocalLLM (98 GB VRAM + pgvector)", desc: "รองรับโมเดลขนาดใหญ่ขึ้นเพื่อเพิ่มความแม่นยำและรองรับผู้ใช้งานพร้อมกันทั้งโรงงาน" },
+      { title: "กระทบยอดสต็อก MES vs SAP (MB52) รายวัน", desc: "แจ้งเตือนส่วนต่างสต็อกระหว่าง MES กับ SAP อัตโนมัติ (ยังคงให้ผู้ใช้อัปเดต SAP ตามสิทธิ์)" },
+      { title: "Actual Costing ราย Cost Center & Finite Capacity APS", desc: "ปันส่วนค่าไฟ MQTT แรงงาน และอะไหล่ PE เข้าต้นทุนจริง พร้อมจัดคิวผลิตตามกำลังเครื่องจักรจริง" }
     ]
   }
 ];

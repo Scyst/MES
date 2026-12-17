@@ -40,8 +40,8 @@ export const BLUEPRINT_DATA = {
       domain: "DOM_QMS_PE",
       type: "hardware_camera",
       status: "LIVE_STREAM",
-      title: "กล้อง AI Vision ตรวจอุปกรณ์เสริม & กล้อง CCTV NVR",
-      desc: "กล้อง IP Camera ตรวจความครบถ้วนของชุดอุปกรณ์ประกอบก่อนแพ็ค และดึงคลิปวิดีโอย้อนหลังจาก NVR โรงงาน",
+      title: "กล้อง AI Vision ตรวจอุปกรณ์เสริม & กล้อง CCTV (ไฟล์วิดีโอที่ B9)",
+      desc: "กล้อง IP Camera ตรวจความครบถ้วนของชุดอุปกรณ์ประกอบก่อนแพ็ค และดึงคลิปวิดีโอย้อนหลังโดยจัดเก็บไฟล์วิดีโอไว้ในเครื่องคอมพิวเตอร์ที่ B9",
       path: "MES/Toolbox/public/api/accessories/",
       protocol: "HTTP RTSP / Snapshot Proxy / NVR API",
       targetTables: ["SYSTEM_LOGS"]
@@ -67,8 +67,8 @@ export const BLUEPRINT_DATA = {
       domain: "DOM_CORE_ADMIN",
       type: "external_system",
       status: "SCHEDULED_SYNC",
-      title: "SAP ERP (RFC ZMM_GET_STOCK & ZCO_GET_STD_COST)",
-      desc: "ซิงค์ยอดสต็อกและต้นทุนมาตรฐานจาก SAP เข้าตาราง Staging เพื่อคำนวณต้นทุนผลิต, Daily P&L และตรวจสอบราคาขาเข้า",
+      title: "SAP ERP (Read-Only: ZMM_GET_STOCK & ZCO_GET_STD_COST)",
+      desc: "อ่านข้อมูลสต็อกและต้นทุนมาตรฐานบางส่วนจาก SAP เข้าตาราง Staging เพื่อใช้อ้างอิงเท่านั้น (ไม่สามารถเขียนกลับลง SAP ผู้ใช้งานต้องอัปเดตใน SAP เอง)",
       path: "MES/page/systemSettings/api/cron_sync_sap_staging.php",
       protocol: "SAP RFC / REST Gateway / Daily Cron Sync",
       targetTables: ["sap_staging_inventory", "sap_staging_costs", "ITEMS"]
@@ -106,8 +106,8 @@ export const BLUEPRINT_DATA = {
       domain: "DOM_CORE_ADMIN",
       type: "database_cluster",
       status: "CORE_ONLINE",
-      title: "SQL Server 2016 (10.1.1.31 : IIOT_TOOLBOX)",
-      desc: "ฐานข้อมูลกลางของโรงงาน รองรับ ACID Transactions, Stored Procedures, 50+ Core Tables และ Vector RAG Index (factory_knowledge_1024.json)",
+      title: "SQL Server 2016 — Server ส่วนกลาง (10.1.1.31 : IIOT_TOOLBOX)",
+      desc: "ฐานข้อมูลกลางของโรงงานรันบน Server ส่วนกลาง (ดูแลโดย IT ส่วนกลาง) รองรับ ACID Transactions, Stored Procedures และ 50+ Core Tables",
       path: "MES/Toolbox/public/db.php",
       protocol: "PDO sqlsrv / Non-clustered Indexes / JSON Vector Store",
       core_tables: [
@@ -160,8 +160,8 @@ export const BLUEPRINT_DATA = {
       domain: "DOM_EXEC_FIN",
       type: "ai_gateway",
       status: "LIVE_STREAM",
-      title: "On-Premise LocalLLM Gateway (Ollama + RAG + 12 Tools)",
-      desc: "สมอง AI ภายในโรงงาน 100% (AI_ALLOW_CLOUD_API = false) ใช้โมเดล qwen3.5:4b และ bge-m3:567m เชื่อม 12 Read-Only SQL Tools และคลังเอกสาร RAG โดยไม่สั่งเครื่องจักรและไม่ส่งข้อมูลออกนอกบริษัท",
+      title: "LocalLLM Gateway — เครื่องคอมพิวเตอร์ B9 (Ollama + RAG + 12 Tools)",
+      desc: "รันบนเครื่องคอมพิวเตอร์ที่ B9 (AI_ALLOW_CLOUD_API = false) ใช้โมเดล qwen3.5:4b และ bge-m3:567m อ่านข้อมูลจาก Server ส่วนกลางผ่าน 12 Read-Only SQL Tools และคลังเอกสาร RAG โดยไม่สั่งเครื่องจักรและไม่เขียนกลับ SAP",
       ui_path: "MES/Toolbox/src/shared/components/GlobalAiAssistant.jsx",
       api_path: "MES/Toolbox/public/api/ai/morningBriefAi.php",
       scripts: ["morningBriefAi.php", "morningBriefTools.php", "ragHelper.php", "knowledgeCenterApi.php", "lineBalancingApi.php"],
@@ -255,8 +255,8 @@ export const BLUEPRINT_DATA = {
       type: "application_spa",
       status: "PORTED_SPA",
       route: "#/manpower",
-      title: "Manpower, AI Line Balancing, 4D & 5S (#/manpower & #/audit-5s)",
-      desc: "จัดคนลงไลน์ผลิต 7 แท็บ, AI Line Balancing ช่วยเกลี่ยกำลังพล (HITL Approval), ประเมินเกรด 4 มิติ (#/manpower/grading), Skill Matrix และตรวจ 5ส (#/audit-5s)",
+      title: "Manpower, 4D & 5S (+ AI Line Balancing อยู่ระหว่างการพัฒนา)",
+      desc: "จัดคนลงไลน์ผลิต 7 แท็บ, AI Line Balancing ช่วยเกลี่ยกำลังพล (อยู่ระหว่างการพัฒนา — รอหัวหน้ากดอนุมัติ), ประเมินเกรด 4 มิติ (#/manpower/grading), Skill Matrix และตรวจ 5ส (#/audit-5s)",
       ui_path: "MES/Toolbox/src/modules/Manpower/pages/ManpowerPage.jsx",
       api_path: "MES/Toolbox/public/api/manpower/dailyOperationsApi.php",
       tables: ["MANPOWER_EMPLOYEES", "MANPOWER_DAILY_LOGS", "EMPLOYEE_GRADES", "EMP_SKILLS", "MACHINE_REQUIRED_SKILLS"]
@@ -554,7 +554,7 @@ export const BLUEPRINT_DATA = {
     { from: "hw_electric_mqtt", to: "db_sql_server", label: "ส่งค่าไฟฟ้า (kWh) และก๊าซ LPG รายชั่วโมง", type: "DATA_INGESTION" },
     { from: "hw_barcode_scanners", to: "db_sql_server", label: "อัปเดตสต็อก พิกัดรถยก และป้ายแท็ก QR", type: "INPUT" },
     { from: "hw_ai_camera_cctv", to: "mod_toolbox_accessories", label: "ส่งภาพตรวจอุปกรณ์เสริม & วิดีโอ NVR", type: "STREAMING" },
-    { from: "ext_sap_erp", to: "db_sql_server", label: "Sync สต็อก & ต้นทุนมาตรฐานเข้า sap_staging_*", type: "SYNC" },
+    { from: "ext_sap_erp", to: "db_sql_server", label: "อ่านข้อมูลสต็อก & ต้นทุนบางส่วนแบบ Read-Only (ไม่เขียนกลับ SAP)", type: "SYNC" },
     { from: "ext_hr_manpower", to: "db_sql_server", label: "Sync พนักงานและเวลาสแกนนิ้วเข้างาน", type: "SYNC" },
     { from: "ext_partner_portal", to: "mod_toolbox_inbound", label: "ส่งไฟล์ Invoice & Packing List ขาเข้า", type: "INPUT" },
 
@@ -566,7 +566,7 @@ export const BLUEPRINT_DATA = {
     // Layer 4 -> Layer 5 (SSO + LocalLLM Intelligence)
     { from: "gw_auth_sso", to: "mod_toolbox_home", label: "SSO Session & Cross-Tab BroadcastChannel", type: "SESSION" },
     { from: "ai_local_llm_ollama", to: "mod_toolbox_home", label: "Global AI Chat & Morning Brief Red Flags", type: "AI_INSIGHT" },
-    { from: "ai_local_llm_ollama", to: "mod_toolbox_manpower", label: "AI Line Balancing แนะนำเกลี่ยคน (รอ HITL อนุมัติ)", type: "AI_INSIGHT" },
+    { from: "ai_local_llm_ollama", to: "mod_toolbox_manpower", label: "AI Line Balancing แนะนำเกลี่ยคน (อยู่ระหว่างการพัฒนา)", type: "AI_INSIGHT" },
     { from: "ai_local_llm_ollama", to: "mod_toolbox_management", label: "ถาม-ตอบ KPI ผู้บริหาร & วิเคราะห์สาเหตุทันที", type: "AI_INSIGHT" },
 
     // End-to-End Operational Value Chain (L5 -> L3 -> Next L5)

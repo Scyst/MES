@@ -5,18 +5,11 @@ import {
   Globe,
   Database,
   ShieldCheck,
-  CheckCircle2,
-  ExternalLink,
   Info,
-  Sparkles,
   Workflow,
   Eye,
   EyeOff,
-  RotateCcw,
-  Maximize2,
-  ArrowRight,
-  Filter,
-  Activity
+  RotateCcw
 } from 'lucide-react';
 
 const LAYER_CONFIGS = [
@@ -87,44 +80,32 @@ export default function TopologyCanvas({
   // This completely prevents hover layout shift flickering and path hijacking!
   const activeFocusId = selectedNodeId;
 
-  // Filter nodes by domain if not ALL
-  const activeDomainNodes = useMemo(() => {
-    if (selectedDomain === 'ALL') return nodes;
-    return nodes.filter(n => n.domain === selectedDomain);
-  }, [nodes, selectedDomain]);
-
-  const activeDomainNodeIds = useMemo(() => {
-    return new Set(activeDomainNodes.map(n => n.id));
-  }, [activeDomainNodes]);
-
   // Compute connected nodes and edges for the focused node
-  const { connectedNodeIds, connectedEdgeIndices, relatedEdgesCount } = useMemo(() => {
+  const { connectedNodeIds, relatedEdgesCount } = useMemo(() => {
     if (!activeFocusId) {
       return {
         connectedNodeIds: new Set(),
-        connectedEdgeIndices: new Set(),
         relatedEdgesCount: 0
       };
     }
 
     const cNodes = new Set([activeFocusId]);
-    const cEdges = new Set();
+    let edgeCount = 0;
 
-    edges.forEach((edge, idx) => {
+    edges.forEach((edge) => {
       if (edge.from === activeFocusId) {
         cNodes.add(edge.to);
-        cEdges.add(idx);
+        edgeCount += 1;
       }
       if (edge.to === activeFocusId) {
         cNodes.add(edge.from);
-        cEdges.add(idx);
+        edgeCount += 1;
       }
     });
 
     return {
       connectedNodeIds: cNodes,
-      connectedEdgeIndices: cEdges,
-      relatedEdgesCount: cEdges.size
+      relatedEdgesCount: edgeCount
     };
   }, [activeFocusId, edges]);
 
