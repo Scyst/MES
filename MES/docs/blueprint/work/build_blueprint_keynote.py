@@ -29,7 +29,8 @@ t.css(r"""
 
 /* Slide 3: 3D Stage & Billboard fix so label3d stays upright above boxes */
 .bp-3dwrap{display:grid;grid-template-columns:760px 1fr;gap:32px;align-items:center;margin-top:16px}
-.bp-3dstage{position:relative}
+.bp-3dstage{position:relative;overflow:hidden;border-radius:18px}
+.bp-3dstage .m3{overflow:hidden}
 .bp-3dcards{display:flex;flex-direction:column;gap:14px}
 .bp-3dc{background:var(--soft);border-radius:18px;padding:16px 20px;border-left:6px solid var(--c,var(--pc))}
 .bp-3dc b{display:block;font-size:20px;line-height:1.3;color:var(--ink)}
@@ -102,38 +103,16 @@ t.css(r"""
 .bp-rmi{background:#fff;border-radius:12px;padding:11px 14px}
 .bp-rmi b{display:block;font-size:17px;color:var(--ink)}
 .bp-rmi span{display:block;font-size:15px;color:var(--muted);line-height:1.4;margin-top:3px}
+
+/* Print / PDF exact 1:1 preservation for 3D billboards & trailing break */
+@media print{
+  .s:last-of-type{break-after:auto!important;page-break-after:auto!important}
+  .m3 .bb[data-s]{opacity:1!important;visibility:visible!important;transform:var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)) translate(-50%,-100%)!important}
+  .bp-rag-lane[data-s]{opacity:1!important;transform:none!important}
+}
 """)
 
-# 1. Cover with interactive CSS-3D architecture block
-cover_art = model(
-    floor(900, 900)
-    + "".join(
-        plane(0, 0, 2, 372, 8, d, cls="wire3", style="--c:#F5A524;")
-        for d in (-143.75, -36.25, 143.75, 36.25)
-    )
-    + box(-365, -285, 130, 130, 95, icon="store")
-    + box(235, -285, 130, 130, 125, icon="factory")
-    + box(-365, 155, 130, 130, 110, icon="scan-eye")
-    + box(235, 155, 130, 130, 85, icon="receipt")
-    + '<div class="g3 bob">'
-    + box(-110, -110, 220, 220, 220, color="#F5A524", icon="brain-circuit", cls="glow")
-    + "</div>",
-    height=900,
-    rx=60,
-    rz=-28,
-    sway=12,
-    k=0.78,
-    cy="52%",
-)
-t.cover(
-    kicker="SNC Former (B9) · พิมพ์เขียวระบบโรงงาน",
-    title="ระบบโรงงาน B9<br><em>และ Local AI ในบริษัท</em>",
-    sub="เส้นทางงานรับของเข้าถึงปิดงบ · สถาปัตยกรรม Server · วิธีสอน AI",
-    art=cover_art,
-    notes="หน้าปก 3 มิติหมุนได้ · กดลูกศรขวาเพื่อเริ่มอธิบาย Flow ทั้งโรงงาน",
-)
-
-# 2. End-to-End Flow (6 core stages, click-to-reveal)
+# 1. End-to-End Flow (6 core stages, click-to-reveal)
 t.slide(
     t.head("ข้อมูลไหลต่อเนื่อง <em>ตั้งแต่รับของเข้าถึงปิดงบรายวัน</em>")
     + """
@@ -150,23 +129,23 @@ t.slide(
     notes="คลิก 1–6 เพื่อไล่ทีละขั้นตั้งแต่รับ PO จนถึงปิดงบ Daily P&L",
 )
 
-# 3. Server Split + SAP Read-Only in Interactive CSS-3D Model
+# 2. Server Split + SAP Read-Only in Interactive CSS-3D Hub-and-Spoke Triangle Model
 infra_3d = model(
-    floor(860, 620)
-    + plane(-260, 0, 2, 520, 10, 0, cls="wire3", style="--c:#3B9EFF;")
-    + plane(-60, 10, 2, 240, 8, 52, cls="wire3", style="--c:#F5A524;")
-    + box(-330, -80, 170, 160, 165, color="#1D4ED8", icon="database")
-    + box(-80, -80, 160, 160, 115, color="#F5A524", icon="brain-circuit", cls="glow")
-    + box(180, -80, 160, 160, 130, color="#2C3E55", icon="sheet")
-    + label3d(-245, -10, 210, '<div class="tag3 bp-tag3"><div><b>Server ส่วนกลาง</b><small>Web + SQL Server (IT ดูแล)</small></div></div>', step=1)
-    + label3d(0, 40, 155, '<div class="tag3 bp-tag3"><div><b>เครื่อง PoC ที่ B9</b><small>LocalLLM + ไฟล์วิดีโอ</small></div></div>', step=2)
-    + label3d(260, -10, 175, '<div class="tag3 bp-tag3"><div><b>SAP ERP</b><small>อ่านอย่างเดียว ไม่เขียนกลับ</small></div></div>', step=3),
-    height=460,
+    floor(820, 620)
+    + plane(45, -72, 2, 235, 8, -1, cls="wire3", style="--c:#3B9EFF;")
+    + plane(45, -70, 2, 355, 8, 134, cls="wire3", style="--c:#F5A524;")
+    + box(-40, -150, 170, 160, 170, color="#1D4ED8", icon="database")
+    + box(-280, 110, 155, 150, 115, color="#F5A524", icon="brain-circuit", cls="glow")
+    + box(200, -150, 155, 150, 125, color="#2C3E55", icon="sheet")
+    + label3d(45, -70, 200, '<div class="tag3 bp-tag3"><div><b>Server ส่วนกลาง</b><small>Web + SQL Server (IT ดูแล)</small></div></div>', step=1)
+    + label3d(-202, 185, 145, '<div class="tag3 bp-tag3"><div><b>เครื่อง PoC ที่ B9</b><small>เชื่อม Server กลาง (LocalLLM + วิดีโอ)</small></div></div>', step=2)
+    + label3d(278, -75, 160, '<div class="tag3 bp-tag3"><div><b>SAP ERP</b><small>ส่งข้อมูลเข้า Server กลางทางเดียว</small></div></div>', step=3),
+    height=480,
     rx=58,
-    rz=-20,
+    rz=-22,
     sway=6,
-    k=0.72,
-    cy="58%",
+    k=0.68,
+    cy="52%",
 )
 t.slide(
     t.head("แยกหน้าที่ชัดระหว่าง <em>Server ส่วนกลาง เครื่อง B9 และ SAP</em>")
@@ -174,19 +153,19 @@ t.slide(
 <div class="bp-3dwrap">
   <div class="bp-3dstage">
     {infra_3d}
-    <div class="hint3">{{{{ic:rotate-3d}}}} ลากเพื่อหมุนดูตำแหน่งเซิร์ฟเวอร์</div>
+    <div class="hint3">{{{{ic:rotate-3d}}}} ลากเพื่อหมุนดูความสัมพันธ์</div>
   </div>
   <div class="bp-3dcards">
-    <div class="bp-3dc" style="--c:#3B9EFF" data-s="1"><b>1. Server ส่วนกลาง (IT ส่วนกลางดูแล)</b><span>รันหน้าเว็บ TOOLBOX OS และฐานข้อมูลกลาง SQL Server</span></div>
-    <div class="bp-3dc" style="--c:#F5A524" data-s="2"><b>2. เครื่องคอมพิวเตอร์ PoC ที่ B9</b><span>รัน LocalLLM ชั่วคราวระหว่างรอ Server IT และเก็บไฟล์วิดีโอ CCTV</span></div>
-    <div class="bp-3dc" style="--c:#475569" data-s="3"><b>3. SAP ERP เชื่อมแบบอ่านอย่างเดียว</b><span>ดึงสต็อกและต้นทุนบางส่วนมาอ้างอิง ไม่เขียนกลับ (ผู้ใช้อัปเดต SAP เอง)</span></div>
+    <div class="bp-3dc" style="--c:#3B9EFF" data-s="1"><b>1. Server ส่วนกลาง — ศูนย์กลาง (IT ส่วนกลางดูแล)</b><span>รันหน้าเว็บ TOOLBOX OS และฐานข้อมูลกลาง SQL Server</span></div>
+    <div class="bp-3dc" style="--c:#F5A524" data-s="2"><b>2. เครื่อง PoC ที่ B9 — ต่อเฉพาะ Server ส่วนกลาง</b><span>ไม่ได้ต่อ SAP ตรง · ใช้รัน LocalLLM ชั่วคราวและเก็บไฟล์วิดีโอ</span></div>
+    <div class="bp-3dc" style="--c:#475569" data-s="3"><b>3. SAP ERP — ส่งเข้า Server ส่วนกลางทางเดียว</b><span>ระบบอ่านสต็อกและต้นทุนบางส่วนมาอ้างอิง ไม่เขียนกลับ (ผู้ใช้อัปเดต SAP เอง)</span></div>
   </div>
 </div>""",
     src="สถาปัตยกรรมระบบ B9 (17 ธ.ค. 2569)",
     concept="ภาพแนวคิด",
     steps=True,
     accent="#3B9EFF",
-    notes="คลิก 1 เปิด Server ส่วนกลาง · คลิก 2 เปิดเครื่อง PoC B9 · คลิก 3 เปิด SAP Read-Only",
+    notes="คลิก 1 Server ส่วนกลางเป็นศูนย์กลาง · คลิก 2 เครื่อง PoC B9 ต่อเข้า Server กลาง · คลิก 3 SAP ส่งเข้า Server กลางทางเดียว",
 )
 
 # 4. Executive Workflow (Ask AI from Dashboard)
@@ -355,14 +334,6 @@ t.slide(
     src="worldClassRoadmapData.js · AI_COPILOT_NEXT_PHASE_ROADMAP.md",
     accent="#7C6BFF",
     notes="สรุปงานที่ค้างอยู่และแผนระยะถัดไปตามมาตรฐาน ISA-95 / IATF 16949 / ISO 27001",
-)
-
-# 10. Closing
-t.closing(
-    kicker="SNC Former (B9) · ก้าวถัดไป",
-    title="พร้อมใช้งานจริง<br><em>รอขึ้น Server กลาง IT</em>",
-    art=cover_art,
-    notes="ขอบคุณผู้บริหาร · หากต้องการเปิดดูแบบพิมพ์ PDF ให้ต่อท้าย URL ด้วย ?all แล้วกด Ctrl+P",
 )
 
 if __name__ == "__main__":
