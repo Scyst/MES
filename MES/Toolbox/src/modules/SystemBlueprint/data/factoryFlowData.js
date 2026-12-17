@@ -289,19 +289,19 @@ export const FACTORY_CORE_FLOW = [
 export const FACTORY_PARALLEL_LOOPS = [
   {
     id: "loop_localllm",
-    badge: "LOCAL AI (คอมพิวเตอร์ B9)",
-    titleTh: "วงจร LocalLLM (Ollama + RAG + 12 Read-Only Tools)",
-    titleEn: "On-Premise LocalLLM at B9 -> Reads Central Server DB (Read-Only)",
+    badge: "LOCAL AI (เครื่อง PoC ที่ B9)",
+    titleTh: "วงจร LocalLLM (PoC 8 GB VRAM · โมเดล 4B · สอนด้วย RAG เท่านั้น)",
+    titleEn: "B9 PoC LocalLLM (Waiting for IT 98 GB Server) -> Reads Central Server DB (Read-Only)",
     highlight: true,
     steps: [
-      { label: "คลังความรู้ & ข้อมูลสด", route: "#/ai-knowledge-center", desc: "เอกสาร SOP/WI ผ่าน DLP + Admin อนุมัติเข้า Vector Index และ 12 Read-Only SQL Tools อ่านจาก Server ส่วนกลาง" },
-      { label: "ประมวลผลที่เครื่อง B9", route: "#/blueprint", desc: "qwen3.5:4b + bge-m3:567m รันบนเครื่องคอมพิวเตอร์ B9 (AI_ALLOW_CLOUD_API = false, Read-Only)" },
+      { label: "วิธีสอน AI: นำเข้า RAG", route: "#/ai-knowledge-center", desc: "ยังไม่ได้ Fine-Tune โมเดล ใช้การนำ SOP/WI เข้าคลัง RAG (168 เอกสาร / 2,252 ย่อหน้า) ผ่าน DLP + Admin อนุมัติ" },
+      { label: "เครื่อง PoC ที่ B9 (โมเดลเล็ก)", route: "#/blueprint", desc: "รัน qwen3.5:4b (8 GB VRAM) ระหว่างรอเครื่องส่วนกลาง IT จึงวิเคราะห์ซับซ้อนได้จำกัด (Read-Only 100%)" },
       { label: "ตอบแชต & แจ้งเตือน", route: "#/", desc: "ถามยอด/สาเหตุผ่าน Global AI Chat, Morning Red Flags และ AI Line Balancing (อยู่ระหว่างการพัฒนา)" }
     ],
     guardrails: [
       "อ่านข้อมูลอย่างเดียว ไม่สั่งเครื่องจักรและไม่เขียนลง SAP",
-      "LocalLLM รันที่เครื่อง B9 ข้อมูลไม่ออกนอกบริษัท",
-      "เอกสารผ่านการสแกนความลับ DLP + Admin อนุมัติก่อนเข้า AI"
+      "เครื่อง PoC ที่ B9 ข้อมูลไม่ออกนอกบริษัท (รออัปเกรดขึ้น Server IT)",
+      "สอน AI ผ่าน RAG + สแกนความลับ DLP + Admin อนุมัติก่อนทุกฉบับ"
     ]
   },
   {

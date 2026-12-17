@@ -10,7 +10,7 @@
 
 ระบบของโรงงาน B9 แบ่งการติดตั้งโครงสร้างพื้นฐานชัดเจนดังนี้:
 - **Server ส่วนกลาง (ดูแลโดย IT ส่วนกลาง):** รัน **Web Server (`TOOLBOX OS`)** และ **Database Server (`SQL Server 2016 : IIOT_TOOLBOX`)**
-- **เครื่องคอมพิวเตอร์ที่โรงงาน B9:** รันเฉพาะ **LocalLLM (`Ollama`)** และจัดเก็บ **ไฟล์วิดีโอ (CCTV / กล้องหน้างาน)**
+- **เครื่องคอมพิวเตอร์ที่โรงงาน B9:** รันเฉพาะ **LocalLLM (`Ollama`)** ซึ่งเป็น **เครื่อง PoC ชั่วคราว (RTX A1000 8 GB VRAM)** ระหว่างรอเครื่องส่วนกลางของ IT และจัดเก็บ **ไฟล์วิดีโอ (CCTV / กล้องหน้างาน)**
 - **ระบบ SAP ERP:** เชื่อมต่อแบบ **อ่านได้อย่างเดียว (One-Way Read-Only)** ดึงข้อมูลบางส่วน (สต็อกและต้นทุนมาตรฐาน) มาอ้างอิงเท่านั้น **ไม่สามารถเขียนกลับลง SAP ได้** (ผู้ใช้งานต้องอัปเดตใน SAP เอง)
 
 ```mermaid
@@ -104,12 +104,15 @@ flowchart LR
 
 ---
 
-## 3. สถาปัตยกรรมระบบ LocalLLM ที่เครื่องคอมพิวเตอร์ B9 (AI & RAG Architecture)
+## 3. สถาปัตยกรรม LocalLLM ที่เครื่อง PoC โรงงาน B9 และวิธีสอนความรู้ (RAG)
 
-ระบบ AI รันบน **เครื่องคอมพิวเตอร์ที่โรงงาน B9** (ในขณะที่ Web Server และ Database อยู่ที่ **Server ส่วนกลางของ IT ส่วนกลาง**) ภายใต้กฎ **On-Premise & Read-Only**:
+ระบบ AI ปัจจุบันรันบน **เครื่อง PoC ชั่วคราวที่โรงงาน B9 (`RTX A1000 8 GB VRAM`)** ระหว่างรอจัดสรรเครื่อง Server ส่วนกลางจากฝ่าย IT (`98 GB VRAM`) จึงรันได้เฉพาะโมเดลขนาดเล็ก (`qwen3.5:4b`) ซึ่งส่งผลต่อความลึกในการวิเคราะห์คำถามซับซ้อน ส่วน Web Server และ Database อยู่ที่ **Server ส่วนกลางของ IT ส่วนกลาง**
+
+- **วิธีสอนความรู้ให้ LocalLLM ปัจจุบัน (RAG Ingestion Only — ยังไม่ Fine-Tune):**
+  - ยังไม่ได้ทำ Model Fine-Tuning แต่เพิ่มความรู้ให้ AI ผ่านการนำเอกสาร SOP / WI / ISO เข้าคลัง **RAG** บนหน้า `#/ai-knowledge-center` (อัปโหลด -> สแกนความลับ DLP -> Admin กดอนุมัติ -> แปลงเป็น Vector Index `168` เอกสาร / `2,252` chunks และปิดฉบับเก่าอัตโนมัติเมื่อมี Revision ใหม่)
 - **ไฟล์ควบคุมหลัก:** `Toolbox/public/api/ai/morningBriefAi.php` (`const AI_ALLOW_CLOUD_API = false;`), `morningBriefTools.php`, `ragHelper.php`, `knowledgeCenterApi.php`, `lineBalancingApi.php`
-- **โมเดลที่รันบนเครื่อง B9 (Ollama):**
-  - **Chat & Reasoning:** `qwen3.5:4b` (เชื่อม Tool Calling อ่านข้อมูลจาก SQL Server ส่วนกลาง)
+- **โมเดลที่รันบนเครื่อง PoC B9 (Ollama):**
+  - **Chat & Reasoning:** `qwen3.5:4b` (ขนาดเล็ก 4B ตามข้อจำกัด 8 GB VRAM — เชื่อม Tool Calling อ่านข้อมูลจาก SQL Server ส่วนกลาง)
   - **Vector Embeddings:** `bge-m3:567m` (`1024-dim` L2-normalized เก็บใน `Toolbox/public/api/ai/data/factory_knowledge_1024.json`)
 
 ```mermaid
@@ -153,7 +156,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Web Server (`TOOLBOX OS`)** | **Server ส่วนกลาง (IT ส่วนกลางดูแล)** | `https://oem.sncformer.com/iot-toolbox/sandbox-b9/Toolbox/` (Build จาก `MES/Toolbox/dist/`) |
 | **Database Server (SQL Server)** | **Server ส่วนกลาง (IT ส่วนกลางดูแล)** | IP: `10.1.1.31` \| Database: `IIOT_TOOLBOX` |
-| **LocalLLM Server (Ollama)** | **เครื่องคอมพิวเตอร์ที่โรงงาน B9** | ตั้งค่าผ่าน `OLLAMA_BASE_URL` ใน `.env` (`qwen3.5:4b` & `bge-m3:567m`) |
+| **LocalLLM Server (Ollama)** | **เครื่อง PoC ที่โรงงาน B9 (8 GB VRAM)** | รอเครื่องส่วนกลาง IT (98 GB VRAM); รันโมเดลเล็ก `qwen3.5:4b` + `bge-m3:567m`, สอนด้วย RAG เท่านั้น |
 | **ไฟล์วิดีโอ (CCTV / คลิปหน้างาน)** | **เครื่องคอมพิวเตอร์ที่โรงงาน B9** | จัดเก็บไฟล์วิดีโอในพื้นที่โรงงาน B9 (ไม่เก็บลง Database ส่วนกลาง) |
 | **SAP ERP Integration** | **องค์กร (Read-Only One-Way)** | อ่านข้อมูลสต็อกและต้นทุนมาตรฐานบางส่วนเข้า `sap_staging_*` เท่านั้น ผู้ใช้อัปเดต SAP เอง |
 | **Git Repository** | `https://github.com/Scyst/MES.git` (`main`) | Commit เฉพาะไฟล์ที่แก้ไข พร้อม `git pull origin main --rebase` ก่อน Push |

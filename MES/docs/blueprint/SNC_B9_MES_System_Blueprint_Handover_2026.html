@@ -320,8 +320,8 @@
         <div class="kpi-label">End-to-End Flow รับของเข้า → ผลิต → ส่งออก → ปิดงบ</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-num">คอมพิวเตอร์ B9</div>
-        <div class="kpi-label">รัน LocalLLM (Ollama) และเก็บไฟล์วิดีโอหน้างาน/CCTV</div>
+        <div class="kpi-num">เครื่อง PoC ที่ B9</div>
+        <div class="kpi-label">รัน LocalLLM โมเดลเล็ก 4B (รอ Server IT) และเก็บไฟล์วิดีโอ CCTV</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-num">SAP Read-Only</div>
@@ -390,7 +390,8 @@
           <h3>ชั้นที่ 4: เกตเวย์ความปลอดภัย SSO (Server กลาง) &amp; LocalLLM (เครื่อง B9)</h3>
           <div class="chip-wrap">
             <span class="chip">Unified Session SSO + CSRF + Hybrid RBAC/PBAC + BroadcastChannel</span>
-            <span class="chip">LocalLLM ที่เครื่อง B9: Ollama (qwen3.5:4b + bge-m3:567m) • AI_ALLOW_CLOUD_API = false</span>
+            <span class="chip">LocalLLM (เครื่อง PoC ที่ B9 8 GB VRAM): Ollama (qwen3.5:4b + bge-m3:567m) • AI_ALLOW_CLOUD_API = false</span>
+            <span class="chip">การสอน AI ปัจจุบัน: นำเอกสารเข้า RAG เท่านั้น (168 เอกสาร / 2,252 ย่อหน้า) ยังไม่ Fine-Tune</span>
             <span class="chip">12 Read-Only SQL Tools (morningBriefTools.php) + DLP/HITL Knowledge Gate</span>
           </div>
         </div>
@@ -408,8 +409,8 @@
       </div>
 
       <div class="panel">
-        <h2>สรุปการทำงานของ LocalLLM ที่เครื่อง B9 (Input → LocalLLM → Output)</h2>
-        <p class="sub">ประมวลผลที่เครื่องคอมพิวเตอร์โรงงาน B9 ปิดการเชื่อมต่อ Cloud ภายนอกถาวร</p>
+        <h2>สรุปการทำงานของ LocalLLM (เครื่อง PoC ที่ B9: Input → LocalLLM → Output)</h2>
+        <p class="sub">ปัจจุบันรันบนเครื่อง PoC ที่ B9 (8 GB VRAM, โมเดลเล็ก 4B ทำให้การวิเคราะห์ซับซ้อนมีจำกัด) ระหว่างรอเครื่อง Server ส่วนกลาง IT และสอนความรู้ด้วยวิธี RAG เท่านั้น</p>
         <div class="detail-cols">
           <div class="io-card">
             <h4>Input (3 แหล่งข้อมูลเข้า)</h4>
@@ -423,8 +424,8 @@
             <h4>LocalLLM Engine (คอมพิวเตอร์ B9)</h4>
             <ul>
               <li><strong>Intent Classifier:</strong> เลือก Tool อ่านข้อมูลให้ตรงกับคำถาม</li>
-              <li><strong>Ollama Chat:</strong> <span class="mono">qwen3.5:4b</span> วิเคราะห์และเรียบเรียงคำตอบ</li>
-              <li><strong>Ollama Embed:</strong> <span class="mono">bge-m3:567m</span> ค้นหาคู่มือที่เกี่ยวข้อง</li>
+              <li><strong>LocalLLM (เครื่อง PoC ที่ B9 — 8 GB VRAM):</strong> ใช้โมเดลเล็ก 4B ระหว่างรอ Server ส่วนกลาง IT (98 GB VRAM) ซึ่งส่งผลต่อความลึกในการวิเคราะห์ซับซ้อน</li>
+              <li><strong>วิธีสอน AI ปัจจุบัน (RAG เท่านั้น):</strong> ยังไม่ได้ Fine-Tune โมเดล เพิ่มความรู้ผ่านการนำเอกสาร SOP/WI/ISO เข้าคลัง RAG (168 เอกสาร / 2,252 ย่อหน้า)</li>
             </ul>
           </div>
           <div class="io-card">
