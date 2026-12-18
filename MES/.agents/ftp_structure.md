@@ -193,6 +193,7 @@ Here is the complete list of all directories on the FTP server.
 /MES/MES/uploads/5s_audits
 /MES/MES/uploads/accessories_inspection
 /MES/MES/uploads/documentCenter
+/MES/MES/uploads/iqs_drawings
 /MES/MES/uploads/items
 /MES/MES/uploads/loading_reports
 /MES/MES/uploads/maintenance

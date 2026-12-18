@@ -10,6 +10,7 @@ import { useAuth } from '../../../shared/contexts/AuthContext';
 import { iqsProcessApi, resolveIqsDrawingUrl, resolveDocCenterUrl } from '../../../shared/services/iqsProcessApi';
 import { toLocalDateStr, addDaysStr, getCurrentShiftInfo } from '../utils/iqsI18n';
 import IqsProcessTemplateModal from './IqsProcessTemplateModal';
+import PdfCanvasViewer from './PdfCanvasViewer';
 
 const PROC_SLOTS_DAY = [
   'START 1', 'START 2', '08.00', '09.00', '10.00', '11.00',
@@ -1057,10 +1058,10 @@ export default function IqsProcessWorkspace({
 
                         <div className="bg-white dark:bg-slate-950">
                           {drawingSrc && isPdfDrawing ? (
-                            <iframe
-                              src={`${drawingSrc}#toolbar=0&navpanes=0&view=FitH`}
-                              className="w-full h-[380px] lg:h-[480px] border-0 bg-white"
-                              title={templateDetail.dwg_no || 'Drawing PDF'}
+                            <PdfCanvasViewer
+                              src={drawingSrc}
+                              className="h-[380px] lg:h-[480px]"
+                              onClickZoom={() => setDrawingZoomOpen(true)}
                             />
                           ) : drawingSrc && isImageDrawing ? (
                             <img
@@ -1839,10 +1840,9 @@ export default function IqsProcessWorkspace({
               <X size={16} />
             </button>
             {isPdfDrawing ? (
-              <iframe
-                src={`${drawingSrc}#view=FitH`}
-                className="w-full h-[85vh] border-0 bg-white"
-                title={templateDetail?.dwg_no || 'Drawing PDF Full'}
+              <PdfCanvasViewer
+                src={drawingSrc}
+                className="h-[85vh]"
               />
             ) : (
               <img src={drawingSrc} alt="Drawing" className="w-full max-h-[85vh] object-contain" />
