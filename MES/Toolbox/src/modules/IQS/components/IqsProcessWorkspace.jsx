@@ -697,98 +697,57 @@ export default function IqsProcessWorkspace({
             </div>
           ) : (
             <>
-              {/* Unified Context Strip (Matches Assembly/Paint Strip Geometry & Button Heights) */}
-              <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${getSlotStatusDotClass(selectedTemplateSummary?.status_today)}`} />
-                      {distinctModels.length > 1 && (
-                        <select
-                          value={modelFilter}
-                          onChange={(e) => {
-                            const nextModel = e.target.value;
-                            setModelFilter(nextModel);
-                            const pool = nextModel === 'ALL' ? templates : templates.filter((t) => t.model_no === nextModel);
-                            if (pool.length > 0 && !pool.some((t) => Number(t.template_id) === Number(selectedTemplateId))) {
-                              setSelectedTemplateId(Number(pool[0].template_id));
-                            }
-                          }}
-                          aria-label="Filter Model"
-                          className="h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-mono font-bold text-slate-900 dark:text-white"
-                        >
-                          <option value="ALL">ทุก Model ({templates.length})</option>
-                          {distinctModels.map((m) => (
-                            <option key={m} value={m}>{m}</option>
-                          ))}
-                        </select>
-                      )}
+              {/* Unified 2-Row Deterministic Context Toolbar (Row 1: Controls | Row 2: Metadata & Progress) */}
+              <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+                {/* Row 1: Model + Part Selector | Primary Actions (Always aligned, never floats mid-line) */}
+                <div className="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${getSlotStatusDotClass(selectedTemplateSummary?.status_today)}`} />
+                    {distinctModels.length > 1 && (
                       <select
-                        value={selectedTemplateId || ''}
-                        onChange={(e) => setSelectedTemplateId(Number(e.target.value))}
-                        aria-label="Part Template"
-                        className="h-9 max-w-full sm:max-w-[360px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm font-semibold text-slate-900 dark:text-white"
+                        value={modelFilter}
+                        onChange={(e) => {
+                          const nextModel = e.target.value;
+                          setModelFilter(nextModel);
+                          const pool = nextModel === 'ALL' ? templates : templates.filter((t) => t.model_no === nextModel);
+                          if (pool.length > 0 && !pool.some((t) => Number(t.template_id) === Number(selectedTemplateId))) {
+                            setSelectedTemplateId(Number(pool[0].template_id));
+                          }
+                        }}
+                        aria-label="Filter Model"
+                        className="h-9 shrink-0 max-w-[140px] sm:max-w-[165px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white"
                       >
-                        {visibleTemplates.map((tpl) => {
-                          const cnt = tpl.slot_count || slotCount;
-                          return (
-                            <option key={tpl.template_id} value={tpl.template_id}>
-                              {tpl.model_no} · {tpl.part_name} ({tpl.checked_slots_today || 0}/{cnt})
-                            </option>
-                          );
-                        })}
+                        <option value="ALL">ทุก Model ({templates.length})</option>
+                        {distinctModels.map((m) => (
+                          <option key={m} value={m}>{m}</option>
+                        ))}
                       </select>
-                      <span className="font-mono font-bold text-slate-900 dark:text-white">{prodDate}</span>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs font-medium whitespace-nowrap">
-                        {shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน'} · #{pageNo}
-                      </span>
-                      {templateDetail?.dwg_no && (
-                        <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                          DWG {templateDetail.dwg_no}
-                        </span>
-                      )}
-                      {poNo && (
-                        <span className="font-mono text-xs px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                          PO {poNo}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="font-mono">ตรวจ {kpi.checked}/{slotCount}</span>
-                      <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">OK {kpi.ok}</span>
-                      <span className="font-mono text-rose-600 dark:text-rose-400 font-semibold">NG {kpi.ng}</span>
-                      {kpi.result !== 'EMPTY' && (
-                        <span className={`px-2 py-0.5 rounded font-mono text-[11px] font-bold text-white ${
-                          kpi.result === 'OK' ? 'bg-emerald-600' : 'bg-rose-600'
-                        }`}>
-                          {kpi.result}
-                        </span>
-                      )}
-                      {isPaintSheet && extraHeader.code_color && (
-                        <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                          สี: {extraHeader.code_color}
-                        </span>
-                      )}
-                      {isPaintSheet && extraHeader.gloss && (
-                        <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                          Gloss: {extraHeader.gloss}
-                        </span>
-                      )}
-                      {templateDetail && (
-                        <span className="hidden md:inline truncate">· PART NO: {templateDetail.part_nos || templateDetail.part_code}</span>
-                      )}
-                    </div>
+                    )}
+                    <select
+                      value={selectedTemplateId || ''}
+                      onChange={(e) => setSelectedTemplateId(Number(e.target.value))}
+                      aria-label="Part Template"
+                      className="h-9 flex-1 min-w-0 lg:max-w-[420px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate"
+                    >
+                      {visibleTemplates.map((tpl) => {
+                        const cnt = tpl.slot_count || slotCount;
+                        return (
+                          <option key={tpl.template_id} value={tpl.template_id}>
+                            {tpl.model_no} · {tpl.part_name} ({tpl.checked_slots_today || 0}/{cnt})
+                          </option>
+                        );
+                      })}
+                    </select>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center justify-end gap-1.5 shrink-0">
                     {templateDetail && (
                       <button
                         type="button"
                         onClick={() => setQrTargetTemplate(templateDetail)}
                         className="h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700 inline-flex items-center gap-1"
                       >
-                        <QrCode size={14} /> <span className="hidden sm:inline">QR</span>
+                        <QrCode size={14} /> <span className="hidden md:inline">QR</span>
                       </button>
                     )}
                     <button
@@ -807,6 +766,62 @@ export default function IqsProcessWorkspace({
                     >
                       <Save size={13} /> <span>บันทึก</span>
                     </button>
+                  </div>
+                </div>
+
+                {/* Row 2: Structured Metadata (Left) | Inspection Progress Summary (Right) */}
+                <div className="px-3 py-1.5 bg-slate-50/75 dark:bg-slate-900/40 border-t border-slate-100 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0 text-slate-600 dark:text-slate-300">
+                    <span className="inline-flex items-center gap-1.5 shrink-0">
+                      <span className="font-mono font-bold text-slate-900 dark:text-white">{prodDate}</span>
+                      <span className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-medium whitespace-nowrap">
+                        {shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน'} · #{pageNo}
+                      </span>
+                    </span>
+                    {templateDetail?.dwg_no && (
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                        DWG: {templateDetail.dwg_no}
+                      </span>
+                    )}
+                    {templateDetail && (templateDetail.part_nos || templateDetail.part_code) && (
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 truncate max-w-[200px] sm:max-w-[260px]">
+                        PART: {templateDetail.part_nos || templateDetail.part_code}
+                      </span>
+                    )}
+                    {poNo && (
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 whitespace-nowrap">
+                        PO: {poNo}
+                      </span>
+                    )}
+                    {isPaintSheet && extraHeader.code_color && (
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                        สี: {extraHeader.code_color}
+                      </span>
+                    )}
+                    {isPaintSheet && extraHeader.gloss && (
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                        Gloss: {extraHeader.gloss}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="inline-flex items-center gap-1.5 shrink-0 font-mono tabular-nums text-[11px]">
+                    <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold">
+                      ตรวจ {kpi.checked}/{slotCount}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold">
+                      OK {kpi.ok}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-bold">
+                      NG {kpi.ng}
+                    </span>
+                    {kpi.result !== 'EMPTY' && (
+                      <span className={`px-2 py-0.5 rounded font-bold text-white ${
+                        kpi.result === 'OK' ? 'bg-emerald-600' : 'bg-rose-600'
+                      }`}>
+                        {kpi.result}
+                      </span>
+                    )}
                   </div>
                 </div>
 
