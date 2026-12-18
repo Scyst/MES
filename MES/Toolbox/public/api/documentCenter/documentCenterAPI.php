@@ -37,6 +37,37 @@ function getDocumentUploadDir() {
     return $fallback;
 }
 
+// Extract normalized base document code and revision token (e.g. P003762-01, QT-26-001_Rev.00, CTPAT PROCEDURE 2026 Rev6)
+function parseDocumentCodeAndRevision($fileName) {
+    $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+    $nameOnly = trim(pathinfo($fileName, PATHINFO_FILENAME));
+    $baseCode = $nameOnly;
+    $detectedRev = null;
+
+    if (preg_match('/^(.+?)[\s_\-.]*(?:rev\.?|r)\s*(\d{1,3})$/i', $nameOnly, $m)) {
+        $baseCode = trim($m[1]);
+        $detectedRev = 'Rev.' . str_pad((string)(int)$m[2], 2, '0', STR_PAD_LEFT);
+    } elseif (preg_match('/^([A-Za-z0-9][A-Za-z0-9._\/ ]*?)-(\d{1,2})$/', $nameOnly, $m)) {
+        $baseCode = trim($m[1]);
+        $detectedRev = 'Rev.' . str_pad((string)(int)$m[2], 2, '0', STR_PAD_LEFT);
+    }
+
+    $normalizedBase = strtoupper(preg_replace('/\s+/', ' ', trim($baseCode)));
+    return [
+        'base_code' => $normalizedBase,
+        'ext' => $ext,
+        'detected_rev' => $detectedRev
+    ];
+}
+
+function getNextRevisionNo($currentRev) {
+    if (preg_match('/(\d+)/', (string)$currentRev, $m)) {
+        $n = (int)$m[1];
+        return 'Rev.' . str_pad((string)($n + 1), 2, '0', STR_PAD_LEFT);
+    }
+    return 'Rev.01';
+}
+
 $action = $_REQUEST['action'] ?? '';
 if (empty($action)) {
     $input = json_decode(file_get_contents('php://input'), true);
@@ -44,7 +75,7 @@ if (empty($action)) {
 }
 
 // CSRF check on state-mutating requests
-$writeActions = ['upload', 'update', 'delete', 'revise', 'create_folder', 'rename'];
+$writeActions = ['upload', 'update', 'delete', 'revise', 'create_folder', 'rename', 'archive_obsolete', 'restore_version'];
 if (in_array($action, $writeActions)) {
     $csrfTokenHeader = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $csrfTokenHeader)) {
@@ -75,6 +106,8 @@ try {
             $offset = ($page - 1) * $limit;
             $searchTerm = trim($_GET['search'] ?? '');
             $folderPath = trim($_GET['folderPath'] ?? '');
+            $sortBy = trim($_GET['sortBy'] ?? 'newest');
+            $includeObsolete = $canManage && (($_GET['includeObsolete'] ?? '0') === '1');
 
             $foldersToReturn = [];
 
@@ -156,10 +189,33 @@ try {
                 $whereClauses[] = "d.file_name LIKE '%.pdf'";
             }
 
+            // ISO 9001: Hide OBSOLETE versions from shop-floor users; show unless admin toggles includeObsolete
+            if (!$includeObsolete) {
+                $whereClauses[] = "(d.status = 'ACTIVE' OR d.status IS NULL)";
+            }
+
             $finalWhereClause = 'WHERE ' . implode(' AND ', $whereClauses);
+
+            switch ($sortBy) {
+                case 'name_asc':
+                    $orderBySql = 'ORDER BY d.file_name ASC, d.created_at DESC';
+                    break;
+                case 'name_desc':
+                    $orderBySql = 'ORDER BY d.file_name DESC, d.created_at DESC';
+                    break;
+                default:
+                    $orderBySql = 'ORDER BY d.created_at DESC, d.id DESC';
+                    break;
+            }
 
             $sqlDocs = "
                 SELECT d.id, d.file_name, d.file_description, d.category, d.file_size, d.file_type,
+                       d.doc_group_id,
+                       COALESCE(d.revision_no, 'Rev.00') AS revision_no,
+                       COALESCE(d.status, 'ACTIVE') AS status,
+                       d.revision_note,
+                       CONVERT(VARCHAR, d.superseded_at, 126) AS superseded_at,
+                       (SELECT COUNT(*) FROM dbo.{$documentsTable} v WITH (NOLOCK) WHERE (v.doc_group_id = COALESCE(d.doc_group_id, d.id) OR v.id = COALESCE(d.doc_group_id, d.id)) AND (v.file_type != 'folder' OR v.file_type IS NULL)) AS version_count,
                        CONVERT(VARCHAR, d.created_at, 126) AS created_at,
                        COALESCE(NULLIF(LTRIM(RTRIM(u.fullname)), ''), NULLIF(LTRIM(RTRIM(m.name_th)), ''), u.username) AS uploaded_by,
                        u.username AS uploader_username,
@@ -168,7 +224,7 @@ try {
                 LEFT JOIN dbo.{$usersTable} u WITH (NOLOCK) ON d.uploaded_by_user_id = u.id
                 LEFT JOIN dbo.{$manpowerEmployeesTable} m WITH (NOLOCK) ON u.emp_id = m.emp_id
                 {$finalWhereClause}
-                ORDER BY d.created_at DESC
+                {$orderBySql}
                 OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
             ";
 
@@ -195,7 +251,9 @@ try {
                         SELECT TOP 1 id, file_name 
                         FROM dbo.{$documentsTable} WITH (NOLOCK)
                         WHERE category = ? 
+                        AND (status = 'ACTIVE' OR status IS NULL)
                         AND LOWER(file_name) IN (?, ?, ?, ?, ?, ?, ?, ?)
+                        ORDER BY created_at DESC
                     ";
                     $stmt3D = $pdo->prepare($sql3D);
                     $stmt3D->execute([
@@ -326,6 +384,91 @@ try {
             break;
 
         // ==========================================
+        // 3.5 CHECK UPLOAD MATCHES (BATCH SMART DETECTION)
+        // ==========================================
+        case 'check_upload_matches':
+            if (!$canManage) {
+                http_response_code(403);
+                echo json_encode(['success' => false, 'message' => 'ไม่มีสิทธิ์ตรวจสอบเอกสาร']);
+                exit;
+            }
+            $inputData = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+            $category = trim($inputData['category'] ?? ($_GET['category'] ?? ''));
+            $fileNames = $inputData['file_names'] ?? [];
+            if (!is_array($fileNames)) {
+                $fileNames = [];
+            }
+
+            $sqlExisting = "
+                SELECT id, file_name, doc_group_id,
+                       COALESCE(revision_no, 'Rev.00') AS revision_no,
+                       CONVERT(VARCHAR, created_at, 126) AS created_at
+                FROM dbo.{$documentsTable} WITH (NOLOCK)
+                WHERE category = ?
+                  AND (file_type != 'folder' OR file_type IS NULL)
+                  AND (status = 'ACTIVE' OR status IS NULL)
+                ORDER BY created_at DESC, id DESC
+            ";
+            $stmtExisting = $pdo->prepare($sqlExisting);
+            $stmtExisting->execute([$category]);
+            $existingDocs = $stmtExisting->fetchAll(PDO::FETCH_ASSOC);
+
+            $exactMap = [];
+            $baseCodeMap = [];
+            foreach ($existingDocs as $ex) {
+                $lowerName = strtolower($ex['file_name']);
+                if (!isset($exactMap[$lowerName])) {
+                    $exactMap[$lowerName] = $ex;
+                }
+                $parsedEx = parseDocumentCodeAndRevision($ex['file_name']);
+                if (strlen($parsedEx['base_code']) >= 3) {
+                    $baseKey = $parsedEx['base_code'] . '|' . $parsedEx['ext'];
+                    if (!isset($baseCodeMap[$baseKey])) {
+                        $baseCodeMap[$baseKey] = $ex;
+                    }
+                }
+            }
+
+            $results = [];
+            foreach ($fileNames as $fn) {
+                $cleanName = basename((string)$fn);
+                $parsedIn = parseDocumentCodeAndRevision($cleanName);
+                $lowerIn = strtolower($cleanName);
+                $baseKeyIn = $parsedIn['base_code'] . '|' . $parsedIn['ext'];
+
+                $matchType = null;
+                $matchedDoc = null;
+                if (isset($exactMap[$lowerIn])) {
+                    $matchType = 'exact';
+                    $matchedDoc = $exactMap[$lowerIn];
+                } elseif (strlen($parsedIn['base_code']) >= 3 && isset($baseCodeMap[$baseKeyIn])) {
+                    $matchType = 'base_code';
+                    $matchedDoc = $baseCodeMap[$baseKeyIn];
+                }
+
+                $suggestedRev = $parsedIn['detected_rev'];
+                if ($matchedDoc) {
+                    $oldRev = $matchedDoc['revision_no'] ?? 'Rev.00';
+                    if (!$suggestedRev || strcasecmp($suggestedRev, $oldRev) === 0) {
+                        $suggestedRev = getNextRevisionNo($oldRev);
+                    }
+                } elseif (!$suggestedRev) {
+                    $suggestedRev = 'Rev.00';
+                }
+
+                $results[] = [
+                    'file_name' => $cleanName,
+                    'detected_rev' => $parsedIn['detected_rev'],
+                    'match_type' => $matchType,
+                    'matched_doc' => $matchedDoc,
+                    'suggested_revision_no' => $suggestedRev
+                ];
+            }
+
+            echo json_encode(['success' => true, 'data' => $results]);
+            break;
+
+        // ==========================================
         // 4. UPLOAD DOCUMENT
         // ==========================================
         case 'upload':
@@ -378,8 +521,14 @@ try {
             if (move_uploaded_file($file['tmp_name'], $destination)) {
                 $category = trim($_POST['category'] ?? '');
                 $description = trim($_POST['file_description'] ?? '');
+                $revisionNo = trim($_POST['revision_no'] ?? '');
+                $revisionNote = trim($_POST['revision_note'] ?? '');
+                if ($revisionNo === '') {
+                    $parsedName = parseDocumentCodeAndRevision($originalFileName);
+                    $revisionNo = $parsedName['detected_rev'] ?: 'Rev.00';
+                }
 
-                $sql = "INSERT INTO dbo.{$documentsTable} (file_name, file_description, file_path, file_type, file_size, category, uploaded_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?)";
+                $sql = "INSERT INTO dbo.{$documentsTable} (file_name, file_description, file_path, file_type, file_size, category, uploaded_by_user_id, revision_no, status, revision_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)";
                 $stmt = $pdo->prepare($sql);
                 $stmt->execute([
                     $originalFileName,
@@ -388,9 +537,15 @@ try {
                     $file['type'] ?: 'application/octet-stream',
                     $file['size'],
                     $category,
-                    $currentUser['id']
+                    $currentUser['id'],
+                    $revisionNo,
+                    $revisionNote ?: null
                 ]);
                 $newDocId = (int)$pdo->lastInsertId();
+                if ($newDocId > 0) {
+                    $stmtGroup = $pdo->prepare("UPDATE dbo.{$documentsTable} SET doc_group_id = ? WHERE id = ?");
+                    $stmtGroup->execute([$newDocId, $newDocId]);
+                }
 
                 // Audit Trail Logging
                 writeLog(
@@ -403,13 +558,14 @@ try {
                         'file_name' => $originalFileName,
                         'file_path' => $newFileName,
                         'category' => $category,
+                        'revision_no' => $revisionNo,
                         'size' => $file['size'],
                         'description' => $description
                     ],
-                    "อัปโหลดเอกสาร '{$originalFileName}' ในโฟลเดอร์ '{$category}'"
+                    "อัปโหลดเอกสาร '{$originalFileName}' ({$revisionNo}) ในโฟลเดอร์ '{$category}'"
                 );
 
-                echo json_encode(['success' => true, 'message' => "อัปโหลดเอกสาร '{$originalFileName}' สำเร็จแล้ว"]);
+                echo json_encode(['success' => true, 'message' => "อัปโหลดเอกสาร '{$originalFileName}' ({$revisionNo}) สำเร็จแล้ว"]);
             } else {
                 http_response_code(500);
                 echo json_encode(['success' => false, 'message' => 'ไม่สามารถย้ายไฟล์เข้าสู่ที่จัดเก็บได้ ตรวจสอบสิทธิ์โฟลเดอร์']);
@@ -446,11 +602,23 @@ try {
                 throw new Exception('ไฟล์ไม่ถูกต้อง หรือมีขนาดเกิน 50MB', 400);
             }
 
-            $stmtOld = $pdo->prepare("SELECT id, file_name, file_path, file_type, file_size, category FROM dbo.{$documentsTable} WHERE id = ?");
+            $stmtOld = $pdo->prepare("SELECT id, file_name, file_description, file_path, file_type, file_size, category, doc_group_id, COALESCE(revision_no, 'Rev.00') AS revision_no, COALESCE(status, 'ACTIVE') AS status FROM dbo.{$documentsTable} WHERE id = ?");
             $stmtOld->execute([$documentId]);
             $oldDoc = $stmtOld->fetch(PDO::FETCH_ASSOC);
             if (!$oldDoc) {
                 throw new Exception('ไม่พบเอกสารในระบบ', 404);
+            }
+
+            $revisionNo = trim($_POST['revision_no'] ?? '');
+            $revisionNote = trim($_POST['revision_note'] ?? '');
+            $description = trim($_POST['file_description'] ?? '');
+            if ($revisionNo === '') {
+                $parsedNew = parseDocumentCodeAndRevision($originalFileName);
+                if ($parsedNew['detected_rev'] && strcasecmp($parsedNew['detected_rev'], $oldDoc['revision_no']) !== 0) {
+                    $revisionNo = $parsedNew['detected_rev'];
+                } else {
+                    $revisionNo = getNextRevisionNo($oldDoc['revision_no']);
+                }
             }
 
             $uploadDir = getDocumentUploadDir();
@@ -459,38 +627,244 @@ try {
             $destination = $uploadDir . $newFileName;
 
             if (move_uploaded_file($file['tmp_name'], $destination)) {
-                // Delete previous physical file if exists
-                if (!empty($oldDoc['file_path'])) {
-                    $oldFullPath = $uploadDir . $oldDoc['file_path'];
-                    if (file_exists($oldFullPath)) {
-                        @unlink($oldFullPath);
-                    }
-                }
+                $pdo->beginTransaction();
 
-                $sql = "UPDATE dbo.{$documentsTable} SET file_name = ?, file_path = ?, file_type = ?, file_size = ? WHERE id = ?";
-                $stmt = $pdo->prepare($sql);
-                $stmt->execute([$originalFileName, $newFileName, $file['type'] ?: 'application/octet-stream', $file['size'], $documentId]);
+                $groupId = !empty($oldDoc['doc_group_id']) ? (int)$oldDoc['doc_group_id'] : (int)$oldDoc['id'];
+
+                // ISO 9001 Non-Destructive Revisioning: keep previous file on disk and mark OBSOLETE
+                $stmtObsolete = $pdo->prepare("
+                    UPDATE dbo.{$documentsTable}
+                    SET status = 'OBSOLETE',
+                        doc_group_id = ?,
+                        superseded_at = GETDATE(),
+                        superseded_by_user_id = ?
+                    WHERE (id = ? OR doc_group_id = ?)
+                      AND (status = 'ACTIVE' OR status IS NULL)
+                ");
+                $stmtObsolete->execute([$groupId, $currentUser['id'], $groupId, $groupId]);
+
+                $finalDesc = ($description !== '') ? $description : $oldDoc['file_description'];
+                $sqlIns = "INSERT INTO dbo.{$documentsTable} (file_name, file_description, file_path, file_type, file_size, category, uploaded_by_user_id, doc_group_id, revision_no, status, revision_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)";
+                $stmtIns = $pdo->prepare($sqlIns);
+                $stmtIns->execute([
+                    $originalFileName,
+                    $finalDesc ?: null,
+                    $newFileName,
+                    $file['type'] ?: 'application/octet-stream',
+                    $file['size'],
+                    $oldDoc['category'],
+                    $currentUser['id'],
+                    $groupId,
+                    $revisionNo,
+                    $revisionNote ?: null
+                ]);
+                $newDocId = (int)$pdo->lastInsertId();
 
                 // Audit Trail Logging
                 writeLog(
                     $pdo,
                     'REVISE_DOCUMENT',
                     'DOCUMENT_CENTER',
-                    $documentId,
+                    $newDocId ?: $documentId,
                     $oldDoc,
                     [
+                        'id' => $newDocId,
+                        'doc_group_id' => $groupId,
                         'file_name' => $originalFileName,
                         'file_path' => $newFileName,
-                        'file_size' => $file['size']
+                        'file_size' => $file['size'],
+                        'revision_no' => $revisionNo,
+                        'revision_note' => $revisionNote
                     ],
-                    "อัปเดต Revision เอกสาร ID {$documentId} เป็นไฟล์ '{$originalFileName}'"
+                    "อัปเดต Revision เอกสาร ID {$documentId} → {$newDocId} ('{$originalFileName}' {$revisionNo}) และเก็บฉบับเดิมเข้าประวัติ OBSOLETE"
                 );
 
-                echo json_encode(['success' => true, 'message' => "อัปเดตเวอร์ชันเอกสาร '{$originalFileName}' สำเร็จแล้ว"]);
+                $pdo->commit();
+
+                echo json_encode([
+                    'success' => true,
+                    'data' => [
+                        'id' => $newDocId,
+                        'doc_group_id' => $groupId,
+                        'revision_no' => $revisionNo
+                    ],
+                    'message' => "อัปเดตเวอร์ชันเป็น '{$originalFileName}' ({$revisionNo}) สำเร็จแล้ว (เก็บฉบับเดิมไว้ในประวัติเวอร์ชัน)"
+                ]);
             } else {
                 http_response_code(500);
                 echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการย้ายไฟล์เวอร์ชันใหม่']);
             }
+            break;
+
+        // ==========================================
+        // 5.1 GET DOCUMENT VERSION HISTORY
+        // ==========================================
+        case 'get_versions':
+            if (!$canManage) {
+                http_response_code(403);
+                echo json_encode(['success' => false, 'message' => 'ไม่มีสิทธิ์เข้าถึงประวัติเวอร์ชันเอกสาร']);
+                exit;
+            }
+            $documentId = (int)($_GET['document_id'] ?? 0);
+            if (!$documentId) {
+                throw new Exception('ไม่พบรหัสเอกสาร', 400);
+            }
+            $stmtGroup = $pdo->prepare("SELECT COALESCE(doc_group_id, id) AS group_id FROM dbo.{$documentsTable} WITH (NOLOCK) WHERE id = ?");
+            $stmtGroup->execute([$documentId]);
+            $groupId = (int)$stmtGroup->fetchColumn();
+            if (!$groupId) {
+                throw new Exception('ไม่พบเอกสารในระบบ', 404);
+            }
+
+            $sqlVer = "
+                SELECT d.id, d.file_name, d.file_description, d.category, d.file_size, d.file_type,
+                       d.doc_group_id,
+                       COALESCE(d.revision_no, 'Rev.00') AS revision_no,
+                       COALESCE(d.status, 'ACTIVE') AS status,
+                       d.revision_note,
+                       CONVERT(VARCHAR, d.created_at, 126) AS created_at,
+                       CONVERT(VARCHAR, d.superseded_at, 126) AS superseded_at,
+                       COALESCE(NULLIF(LTRIM(RTRIM(u.fullname)), ''), NULLIF(LTRIM(RTRIM(m.name_th)), ''), u.username) AS uploaded_by,
+                       COALESCE(NULLIF(LTRIM(RTRIM(su.fullname)), ''), su.username) AS superseded_by
+                FROM dbo.{$documentsTable} d WITH (NOLOCK)
+                LEFT JOIN dbo.{$usersTable} u WITH (NOLOCK) ON d.uploaded_by_user_id = u.id
+                LEFT JOIN dbo.{$manpowerEmployeesTable} m WITH (NOLOCK) ON u.emp_id = m.emp_id
+                LEFT JOIN dbo.{$usersTable} su WITH (NOLOCK) ON d.superseded_by_user_id = su.id
+                WHERE (d.doc_group_id = ? OR d.id = ?)
+                  AND (d.file_type != 'folder' OR d.file_type IS NULL)
+                ORDER BY CASE WHEN COALESCE(d.status, 'ACTIVE') = 'ACTIVE' THEN 0 ELSE 1 END, d.created_at DESC, d.id DESC
+            ";
+            $stmtVer = $pdo->prepare($sqlVer);
+            $stmtVer->execute([$groupId, $groupId]);
+            $versions = $stmtVer->fetchAll(PDO::FETCH_ASSOC);
+
+            echo json_encode(['success' => true, 'data' => $versions]);
+            break;
+
+        // ==========================================
+        // 5.2 ARCHIVE DOCUMENT AS OBSOLETE
+        // ==========================================
+        case 'archive_obsolete':
+            if (!$canManage) {
+                http_response_code(403);
+                echo json_encode(['success' => false, 'message' => 'ไม่มีสิทธิ์เปลี่ยนสถานะเอกสาร']);
+                exit;
+            }
+            $inputData = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+            $documentId = (int)($inputData['document_id'] ?? 0);
+            $targetActiveDocId = !empty($inputData['target_active_doc_id']) ? (int)$inputData['target_active_doc_id'] : null;
+            $revisionNote = trim($inputData['revision_note'] ?? '');
+
+            if (!$documentId) {
+                throw new Exception('ไม่พบรหัสเอกสาร', 400);
+            }
+
+            $stmtOld = $pdo->prepare("SELECT id, file_name, category, doc_group_id, status FROM dbo.{$documentsTable} WHERE id = ?");
+            $stmtOld->execute([$documentId]);
+            $oldDoc = $stmtOld->fetch(PDO::FETCH_ASSOC);
+            if (!$oldDoc) {
+                throw new Exception('ไม่พบเอกสารในระบบ', 404);
+            }
+
+            $pdo->beginTransaction();
+
+            $newGroupId = !empty($oldDoc['doc_group_id']) ? (int)$oldDoc['doc_group_id'] : (int)$oldDoc['id'];
+            if ($targetActiveDocId) {
+                $stmtTarget = $pdo->prepare("SELECT id, COALESCE(doc_group_id, id) AS group_id FROM dbo.{$documentsTable} WHERE id = ?");
+                $stmtTarget->execute([$targetActiveDocId]);
+                $targetRow = $stmtTarget->fetch(PDO::FETCH_ASSOC);
+                if ($targetRow) {
+                    $newGroupId = (int)$targetRow['group_id'];
+                    $stmtFixTarget = $pdo->prepare("UPDATE dbo.{$documentsTable} SET doc_group_id = ? WHERE id = ? AND doc_group_id IS NULL");
+                    $stmtFixTarget->execute([$newGroupId, $targetActiveDocId]);
+                }
+            }
+
+            $sqlArc = "
+                UPDATE dbo.{$documentsTable}
+                SET status = 'OBSOLETE',
+                    doc_group_id = ?,
+                    superseded_at = GETDATE(),
+                    superseded_by_user_id = ?,
+                    revision_note = COALESCE(NULLIF(?, ''), revision_note)
+                WHERE id = ?
+            ";
+            $stmtArc = $pdo->prepare($sqlArc);
+            $stmtArc->execute([$newGroupId, $currentUser['id'], $revisionNote, $documentId]);
+
+            writeLog(
+                $pdo,
+                'ARCHIVE_OBSOLETE_DOCUMENT',
+                'DOCUMENT_CENTER',
+                $documentId,
+                $oldDoc,
+                ['status' => 'OBSOLETE', 'doc_group_id' => $newGroupId, 'revision_note' => $revisionNote],
+                "ย้ายเอกสาร ID {$documentId} ('{$oldDoc['file_name']}') เป็นสถานะ OBSOLETE"
+            );
+
+            $pdo->commit();
+            echo json_encode(['success' => true, 'message' => "จัดเก็บเอกสาร '{$oldDoc['file_name']}' เป็นฉบับยกเลิก (OBSOLETE) เรียบร้อยแล้ว"]);
+            break;
+
+        // ==========================================
+        // 5.3 RESTORE OBSOLETE VERSION AS ACTIVE
+        // ==========================================
+        case 'restore_version':
+            if (!$canManage) {
+                http_response_code(403);
+                echo json_encode(['success' => false, 'message' => 'ไม่มีสิทธิ์กู้คืนเวอร์ชันเอกสาร']);
+                exit;
+            }
+            $inputData = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+            $documentId = (int)($inputData['document_id'] ?? 0);
+            if (!$documentId) {
+                throw new Exception('ไม่พบรหัสเอกสาร', 400);
+            }
+
+            $stmtDoc = $pdo->prepare("SELECT id, file_name, COALESCE(doc_group_id, id) AS group_id, status FROM dbo.{$documentsTable} WHERE id = ?");
+            $stmtDoc->execute([$documentId]);
+            $doc = $stmtDoc->fetch(PDO::FETCH_ASSOC);
+            if (!$doc) {
+                throw new Exception('ไม่พบเอกสารในระบบ', 404);
+            }
+
+            $groupId = (int)$doc['group_id'];
+            $pdo->beginTransaction();
+
+            $stmtOthers = $pdo->prepare("
+                UPDATE dbo.{$documentsTable}
+                SET status = 'OBSOLETE',
+                    doc_group_id = ?,
+                    superseded_at = GETDATE(),
+                    superseded_by_user_id = ?
+                WHERE (doc_group_id = ? OR id = ?)
+                  AND id != ?
+                  AND (status = 'ACTIVE' OR status IS NULL)
+            ");
+            $stmtOthers->execute([$groupId, $currentUser['id'], $groupId, $groupId, $documentId]);
+
+            $stmtRestore = $pdo->prepare("
+                UPDATE dbo.{$documentsTable}
+                SET status = 'ACTIVE',
+                    doc_group_id = ?,
+                    superseded_at = NULL,
+                    superseded_by_user_id = NULL
+                WHERE id = ?
+            ");
+            $stmtRestore->execute([$groupId, $documentId]);
+
+            writeLog(
+                $pdo,
+                'RESTORE_DOCUMENT_VERSION',
+                'DOCUMENT_CENTER',
+                $documentId,
+                $doc,
+                ['status' => 'ACTIVE', 'doc_group_id' => $groupId],
+                "กู้คืนเอกสาร ID {$documentId} ('{$doc['file_name']}') กลับมาเป็นฉบับใช้งาน (ACTIVE)"
+            );
+
+            $pdo->commit();
+            echo json_encode(['success' => true, 'message' => "กู้คืน '{$doc['file_name']}' เป็นฉบับใช้งานปัจจุบัน (ACTIVE) เรียบร้อยแล้ว"]);
             break;
 
         // ==========================================

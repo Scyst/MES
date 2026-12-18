@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   FolderOpen, Search, Upload, FolderPlus, Trash2,
-  RefreshCw, CheckCircle2, AlertCircle, X
+  RefreshCw, CheckCircle2, AlertCircle, X, ArrowUpDown, History
 } from 'lucide-react';
 import { useAuth } from '../../../shared/contexts/AuthContext';
 import { documentCenterApi } from '../../../shared/services/documentCenterApi';
@@ -15,6 +15,7 @@ import MoveModal from '../components/MoveModal';
 import ReviseModal from '../components/ReviseModal';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import DocumentPreviewModal from '../components/DocumentPreviewModal';
+import VersionHistoryModal from '../components/VersionHistoryModal';
 
 export default function DocumentCenterPage() {
   const { user } = useAuth();
@@ -33,6 +34,8 @@ export default function DocumentCenterPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [includeObsolete, setIncludeObsolete] = useState(false);
   const [folderTree, setFolderTree] = useState([]);
   const [pagination, setPagination] = useState({
     currentPage: 1,
@@ -52,6 +55,7 @@ export default function DocumentCenterPage() {
   const [reviseTarget, setReviseTarget] = useState({ isOpen: false, item: null });
   const [deleteTarget, setDeleteTarget] = useState({ isOpen: false, items: [] });
   const [previewDoc, setPreviewDoc] = useState({ isOpen: false, doc: null });
+  const [historyTarget, setHistoryTarget] = useState({ isOpen: false, doc: null });
 
   // Toast / Status Message
   const [toast, setToast] = useState(null);
@@ -63,10 +67,10 @@ export default function DocumentCenterPage() {
   };
 
   // Fetch Documents
-  const loadDocuments = useCallback(async (page = 1, search = '', path = '') => {
+  const loadDocuments = useCallback(async (page = 1, search = '', path = '', sort = sortBy, showObsolete = includeObsolete) => {
     try {
       setLoading(true);
-      const res = await documentCenterApi.getDocuments(page, 30, search, path);
+      const res = await documentCenterApi.getDocuments(page, 30, search, path, sort, showObsolete);
       if (res.success) {
         setItems(res.data || []);
         if (res.pagination) {
@@ -80,7 +84,7 @@ export default function DocumentCenterPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [sortBy, includeObsolete]);
 
   // Fetch Folder Tree for dropdowns
   const loadFolderTree = useCallback(async () => {
@@ -99,11 +103,11 @@ export default function DocumentCenterPage() {
     loadFolderTree();
   }, [loadFolderTree]);
 
-  // Load documents whenever currentFolderPath in URL changes
+  // Load documents whenever currentFolderPath, sortBy, or includeObsolete changes
   useEffect(() => {
     setSelectedIds(new Set());
-    loadDocuments(1, searchTerm, currentFolderPath);
-  }, [currentFolderPath, loadDocuments]);
+    loadDocuments(1, searchTerm, currentFolderPath, sortBy, includeObsolete);
+  }, [currentFolderPath, sortBy, includeObsolete, loadDocuments]);
 
   // Handle Search input change with 350ms debounce
   const handleSearchChange = (val) => {
@@ -113,7 +117,7 @@ export default function DocumentCenterPage() {
     }
     searchDebounceRef.current = setTimeout(() => {
       setSelectedIds(new Set());
-      loadDocuments(1, val, currentFolderPath);
+      loadDocuments(1, val, currentFolderPath, sortBy, includeObsolete);
     }, 350);
   };
 
@@ -135,14 +139,54 @@ export default function DocumentCenterPage() {
   // Page change
   const handlePageChange = (newPage) => {
     setSelectedIds(new Set());
-    loadDocuments(newPage, searchTerm, currentFolderPath);
+    loadDocuments(newPage, searchTerm, currentFolderPath, sortBy, includeObsolete);
   };
 
   // Refresh current view
   const handleRefresh = () => {
     setSelectedIds(new Set());
-    loadDocuments(pagination.currentPage, searchTerm, currentFolderPath);
+    loadDocuments(pagination.currentPage, searchTerm, currentFolderPath, sortBy, includeObsolete);
     loadFolderTree();
+  };
+
+  // Archive old/duplicate document as OBSOLETE without deleting physical file
+  const handleMarkObsolete = async (item) => {
+    const confirmed = window.confirm(
+      `ยืนยันจัดเก็บ '${item.file_name}' (${item.revision_no || 'Rev.00'}) เป็นฉบับยกเลิก (OBSOLETE)?\nไฟล์จะไม่ถูกลบทิ้ง แต่จะถูกซ่อนจากพนักงานหน้างาน (ผู้ดูแลดูย้อนหลังได้)`
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await documentCenterApi.archiveObsolete({ document_id: item.id });
+      if (res.success) {
+        showToast(res.message || 'จัดเก็บเอกสารเป็น OBSOLETE เรียบร้อยแล้ว', 'success');
+        handleRefresh();
+      } else {
+        showToast(res.message || 'ไม่สามารถเปลี่ยนสถานะเอกสารได้', 'error');
+      }
+    } catch (err) {
+      showToast(err.message || 'เกิดข้อผิดพลาดในการเปลี่ยนสถานะเอกสาร', 'error');
+    }
+  };
+
+  // Restore an OBSOLETE document back to ACTIVE
+  const handleRestoreVersion = async (item) => {
+    const confirmed = window.confirm(
+      `ยืนยันการกู้คืน '${item.file_name}' (${item.revision_no || 'Rev.00'}) กลับมาเป็นฉบับใช้งานปัจจุบัน (ACTIVE)?`
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await documentCenterApi.restoreVersion(item.id);
+      if (res.success) {
+        showToast(res.message || 'กู้คืนเวอร์ชันเรียบร้อยแล้ว', 'success');
+        handleRefresh();
+      } else {
+        showToast(res.message || 'ไม่สามารถกู้คืนเวอร์ชันได้', 'error');
+      }
+    } catch (err) {
+      showToast(err.message || 'เกิดข้อผิดพลาดในการกู้คืนเวอร์ชัน', 'error');
+    }
   };
 
   // Selection handlers
@@ -259,25 +303,57 @@ export default function DocumentCenterPage() {
           onNavigate={handleNavigateFolder}
         />
 
-        {/* Global Search Input */}
-        <div className="relative w-full lg:w-72">
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="ค้นหาชื่อไฟล์, คำอธิบาย, ผู้อัปโหลด..."
-            className="mes-input pl-8 pr-7"
-          />
-          <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
-          {searchTerm && (
+        {/* Controls: Sort + Obsolete Toggle + Global Search */}
+        <div className="flex items-center gap-2 flex-wrap w-full lg:w-auto">
+          <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+            <ArrowUpDown size={13} className="text-slate-400 shrink-0" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="bg-transparent text-slate-700 dark:text-slate-200 font-medium focus:outline-none cursor-pointer"
+              aria-label="เรียงลำดับเอกสาร"
+            >
+              <option value="newest">อัปเดตล่าสุด</option>
+              <option value="name_asc">ชื่อไฟล์ A → Z</option>
+              <option value="name_desc">ชื่อไฟล์ Z → A</option>
+            </select>
+          </div>
+
+          {canManage && (
             <button
               type="button"
-              onClick={() => handleSearchChange('')}
-              className="absolute right-2 top-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              onClick={() => setIncludeObsolete((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                includeObsolete
+                  ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700'
+                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+              }`}
+              title="เปิด/ปิดการแสดงไฟล์เก่าที่ถูกยกเลิกใช้งานแล้ว (สำหรับผู้ดูแลเอกสาร)"
             >
-              <X size={14} />
+              <History size={13} />
+              <span>แสดงฉบับยกเลิก (Obsolete)</span>
             </button>
           )}
+
+          <div className="relative flex-1 lg:w-72">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder="ค้นหาชื่อไฟล์, คำอธิบาย, ผู้อัปโหลด..."
+              className="mes-input pl-8 pr-7"
+            />
+            <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => handleSearchChange('')}
+                className="absolute right-2 top-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -299,6 +375,9 @@ export default function DocumentCenterPage() {
         onMove={(item) => setMoveTarget({ isOpen: true, item })}
         onRevise={(item) => setReviseTarget({ isOpen: true, item })}
         onDelete={(item) => setDeleteTarget({ isOpen: true, items: [item] })}
+        onShowHistory={(doc) => setHistoryTarget({ isOpen: true, doc })}
+        onMarkObsolete={handleMarkObsolete}
+        onRestoreVersion={handleRestoreVersion}
         pagination={pagination}
         onPageChange={handlePageChange}
       />
@@ -370,6 +449,20 @@ export default function DocumentCenterPage() {
         doc={previewDoc.doc}
         isOpen={previewDoc.isOpen}
         onClose={() => setPreviewDoc({ isOpen: false, doc: null })}
+      />
+
+      <VersionHistoryModal
+        doc={historyTarget.doc}
+        isOpen={historyTarget.isOpen}
+        onClose={() => setHistoryTarget({ isOpen: false, doc: null })}
+        onPreview={(doc) => setPreviewDoc({ isOpen: true, doc })}
+        onDownload={(doc) => {
+          window.location.href = documentCenterApi.getViewUrl(doc.id, true);
+        }}
+        onRestored={(msg) => {
+          showToast(msg, 'success');
+          handleRefresh();
+        }}
       />
     </div>
   );

@@ -4,6 +4,28 @@ All schema changes to the production database must be documented here.
 
 ---
 
+## 2026-12-18 — Document Center ISO Revision Control (`DOCUMENTS`)
+
+**Agent:** Antigravity  
+**Feature:** อัปเกรดระบบควบคุมเอกสาร (`Document Center`) เป็นมาตรฐาน **ISO 9001:2015 Non-Destructive Revision Control** เก็บเอกสารฉบับเก่าไว้ใน Version History (`OBSOLETE`) แทนการลบไฟล์ทิ้ง, ซ่อนเอกสารยกเลิกจากพนักงานหน้างาน, และรองรับ Batch Smart Upload สำหรับDrawing หลายไฟล์
+
+### Schema Alterations
+```sql
+ALTER TABLE dbo.DOCUMENTS ADD doc_group_id INT NULL;
+ALTER TABLE dbo.DOCUMENTS ADD revision_no NVARCHAR(30) NOT NULL CONSTRAINT DF_DOCUMENTS_REV DEFAULT 'Rev.00';
+ALTER TABLE dbo.DOCUMENTS ADD status VARCHAR(20) NOT NULL CONSTRAINT DF_DOCUMENTS_STATUS DEFAULT 'ACTIVE';
+ALTER TABLE dbo.DOCUMENTS ADD revision_note NVARCHAR(500) NULL;
+ALTER TABLE dbo.DOCUMENTS ADD superseded_at DATETIME NULL;
+ALTER TABLE dbo.DOCUMENTS ADD superseded_by_user_id INT NULL;
+
+UPDATE dbo.DOCUMENTS SET doc_group_id = id WHERE doc_group_id IS NULL AND (file_type != 'folder' OR file_type IS NULL);
+
+CREATE NONCLUSTERED INDEX IX_DOCUMENTS_CAT_STATUS_CREATED ON dbo.DOCUMENTS (category, status, created_at DESC);
+CREATE NONCLUSTERED INDEX IX_DOCUMENTS_GROUP_ID ON dbo.DOCUMENTS (doc_group_id);
+```
+
+---
+
 ## 2026-12-16 — Add `po_no` to IQS Tally & Process Sheets
 
 **Agent:** Antigravity  

@@ -109,14 +109,21 @@ try {
 
     $currentUser = $_SESSION['user'];
     $ipAddress = getClientIpAddress();
+    $canManage = hasRole(['admin', 'creator', 'qc']) || hasPermission('manage_documents');
 
-    $stmt = $pdo->prepare("SELECT file_name, file_path, file_type FROM dbo.{$documentsTable} WITH (NOLOCK) WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT file_name, file_path, file_type, COALESCE(status, 'ACTIVE') AS status, COALESCE(revision_no, 'Rev.00') AS revision_no FROM dbo.{$documentsTable} WITH (NOLOCK) WHERE id = ?");
     $stmt->execute([$docId]);
     $document = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$document) {
         http_response_code(404);
         die("Document record not found.");
+    }
+
+    $isObsolete = (strtoupper($document['status'] ?? 'ACTIVE') === 'OBSOLETE');
+    if ($isObsolete && !$canManage) {
+        http_response_code(403);
+        die("Access Denied. เอกสารฉบับนี้ถูกยกเลิกใช้งานแล้ว (OBSOLETE)");
     }
 
     // Log document access to audit tables
@@ -179,6 +186,24 @@ try {
             $pdf->Text($size['width'] - $textWidthIp - $margin, $margin + 3, $watermarkIp);
             $pdf->Text($margin, $size['height'] - $margin, $watermarkUser);
             $pdf->Text($size['width'] - $textWidthIp - $margin, $size['height'] - $margin, $watermarkIp);
+
+            if ($isObsolete) {
+                $obsoleteBanner = "OBSOLETE VERSION (" . $document['revision_no'] . ") - SUPERSEDED";
+                $pdf->SetFont('Helvetica', 'B', 11);
+                $pdf->SetTextColor(220, 38, 38);
+                $bannerW = $pdf->GetStringWidth($obsoleteBanner);
+                $pdf->Text(($size['width'] - $bannerW) / 2, $margin + 6, $obsoleteBanner);
+
+                $stampText = "OBSOLETE - DO NOT USE";
+                $pdf->SetFont('Helvetica', 'B', 32);
+                $pdf->SetTextColor(220, 38, 38);
+                $stampW = $pdf->GetStringWidth($stampText);
+                $cx = $size['width'] / 2;
+                $cy = $size['height'] / 2;
+                $pdf->Rotate(35, $cx, $cy);
+                $pdf->Text($cx - ($stampW / 2), $cy, $stampText);
+                $pdf->Rotate(0);
+            }
         }
 
         header('Cache-Control: private, max-age=0, must-revalidate');

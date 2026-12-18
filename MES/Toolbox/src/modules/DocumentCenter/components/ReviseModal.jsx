@@ -1,19 +1,29 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, RefreshCw, FileText, AlertCircle, Upload } from 'lucide-react';
+import { X, RefreshCw, FileText, AlertCircle, Upload, ShieldCheck } from 'lucide-react';
 import { documentCenterApi } from '../../../shared/services/documentCenterApi';
+
+function suggestNextRevision(currentRev = 'Rev.00') {
+  const m = String(currentRev || '').match(/(\d+)/);
+  const nextNum = m ? parseInt(m[1], 10) + 1 : 1;
+  return `Rev.${String(nextNum).padStart(2, '0')}`;
+}
 
 export default function ReviseModal({ item, isOpen, onClose, onSuccess }) {
   const [file, setFile] = useState(null);
+  const [revisionNo, setRevisionNo] = useState('Rev.01');
+  const [revisionNote, setRevisionNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && item) {
       setFile(null);
+      setRevisionNo(suggestNextRevision(item.revision_no));
+      setRevisionNote('');
       setError('');
     }
-  }, [isOpen]);
+  }, [isOpen, item]);
 
   if (!isOpen || !item) return null;
 
@@ -31,6 +41,8 @@ export default function ReviseModal({ item, isOpen, onClose, onSuccess }) {
       const formData = new FormData();
       formData.append('document_id', item.id);
       formData.append('doc_file', file);
+      formData.append('revision_no', revisionNo.trim() || suggestNextRevision(item.revision_no));
+      formData.append('revision_note', revisionNote.trim());
 
       const res = await documentCenterApi.reviseDocument(formData);
       if (res.success) {
@@ -75,6 +87,13 @@ export default function ReviseModal({ item, isOpen, onClose, onSuccess }) {
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-[11px]">
+            <ShieldCheck size={16} className="shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+            <span>
+              ไฟล์เวอร์ชันเดิมจะ<strong>ไม่ถูกลบทิ้ง</strong> — ระบบจะเก็บไว้ในประวัติเวอร์ชัน (Version History) สถานะ <code>OBSOLETE</code> และแสดงเฉพาะฉบับใหม่นี้ให้พนักงานหน้างาน
+            </span>
+          </div>
+
           {error && (
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs">
               <AlertCircle size={16} className="shrink-0 mt-0.5" />
@@ -116,10 +135,37 @@ export default function ReviseModal({ item, isOpen, onClose, onSuccess }) {
                   คลิกเพื่อเลือกไฟล์เวอร์ชันใหม่
                 </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  ไฟล์เดิมจะถูกแทนที่ด้วยไฟล์นี้ และคงประวัติการเข้าดูไว้
+                  เก็บไฟล์เดิมไว้ในประวัติย้อนหลังอัตโนมัติ (Non-Destructive)
                 </p>
               </div>
             )}
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div className="col-span-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                เลข Revision ใหม่
+              </label>
+              <input
+                type="text"
+                value={revisionNo}
+                onChange={(e) => setRevisionNo(e.target.value)}
+                placeholder="Rev.01"
+                className="w-full px-3 py-2 text-xs font-mono bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none text-slate-800 dark:text-slate-100"
+              />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                เหตุผลการปรับปรุง (ECN / Note)
+              </label>
+              <input
+                type="text"
+                value={revisionNote}
+                onChange={(e) => setRevisionNote(e.target.value)}
+                placeholder="เช่น ปรับ Tolerance / ECN-2026-12"
+                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none text-slate-800 dark:text-slate-100"
+              />
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">

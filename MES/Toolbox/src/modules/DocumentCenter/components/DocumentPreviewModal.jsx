@@ -1,11 +1,12 @@
 import React from 'react';
-import { X, Download, ExternalLink, FileText, Image as ImageIcon, Box } from 'lucide-react';
+import { X, Download, ExternalLink, FileText, Image as ImageIcon, Box, AlertTriangle } from 'lucide-react';
 import { documentCenterApi } from '../../../shared/services/documentCenterApi';
 import ThreeDViewer from './ThreeDViewer';
 
 export default function DocumentPreviewModal({ doc, isOpen, onClose }) {
   if (!isOpen || !doc) return null;
 
+  const isObsolete = String(doc.status || 'ACTIVE').toUpperCase() === 'OBSOLETE';
   const ext = doc.file_name ? doc.file_name.split('.').pop().toLowerCase() : '';
   const isPdf = ext === 'pdf';
   const isImage = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext);
@@ -27,9 +28,22 @@ export default function DocumentPreviewModal({ doc, isOpen, onClose }) {
               {!isPdf && !isImage && !is3D && <FileText size={18} />}
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
-                {doc.file_name}
-              </h3>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+                  {doc.file_name}
+                </h3>
+                {doc.revision_no && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                      isObsolete
+                        ? 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+                        : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                    }`}
+                  >
+                    {doc.revision_no}
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 {doc.category ? `โฟลเดอร์: ${doc.category}` : 'All Files'} •{' '}
                 {doc.file_size ? `${(doc.file_size / 1024 / 1024).toFixed(2)} MB` : '-'}
@@ -63,6 +77,16 @@ export default function DocumentPreviewModal({ doc, isOpen, onClose }) {
             </button>
           </div>
         </div>
+
+        {/* OBSOLETE Warning Banner */}
+        {isObsolete && (
+          <div className="flex items-center justify-center gap-2 px-4 py-2 bg-rose-600 text-white text-xs font-bold shrink-0">
+            <AlertTriangle size={15} className="shrink-0" />
+            <span>
+              คำเตือน: เอกสารฉบับนี้ถูกยกเลิกใช้งานแล้ว (OBSOLETE) — ห้ามนำไปใช้ในการผลิต (สำหรับตรวจสอบย้อนหลังเท่านั้น)
+            </span>
+          </div>
+        )}
 
         {/* Content Preview Area */}
         <div className="flex-1 bg-slate-100 dark:bg-slate-950 relative overflow-hidden flex items-center justify-center">

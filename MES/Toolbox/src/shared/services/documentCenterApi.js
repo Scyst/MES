@@ -7,13 +7,58 @@ export const documentCenterApi = {
   /**
    * Fetch documents and folders
    */
-  getDocuments: async (page = 1, limit = 30, search = '', folderPath = '') => {
+  getDocuments: async (page = 1, limit = 30, search = '', folderPath = '', sortBy = 'newest', includeObsolete = false) => {
     return await apiGet(BASE_URL, {
       action: 'get_documents',
       page,
       limit,
       search,
       folderPath,
+      sortBy,
+      includeObsolete: includeObsolete ? 1 : 0,
+    });
+  },
+
+  /**
+   * Check batch filename matches against active documents in target folder
+   */
+  checkUploadMatches: async (category, fileNames = []) => {
+    return await apiPost(BASE_URL, {
+      action: 'check_upload_matches',
+      category,
+      file_names: fileNames,
+    });
+  },
+
+  /**
+   * Fetch full revision history for a document group
+   */
+  getVersions: async (documentId) => {
+    return await apiGet(BASE_URL, {
+      action: 'get_versions',
+      document_id: documentId,
+    });
+  },
+
+  /**
+   * Archive an old/superseded document as OBSOLETE without deleting it
+   */
+  archiveObsolete: async ({ document_id, target_active_doc_id = null, revision_note = '' }) => {
+    return await apiPost(BASE_URL, {
+      action: 'archive_obsolete',
+      document_id,
+      target_active_doc_id,
+      revision_note,
+    });
+  },
+
+  /**
+   * Restore an obsolete document version back to ACTIVE
+   */
+  restoreVersion: async (documentId) => {
+    return await apiPost(BASE_URL, {
+      action: 'restore_version',
+      document_id: documentId,
     });
   },
 

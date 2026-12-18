@@ -3,7 +3,7 @@ import {
   Folder, FileText, FileSpreadsheet, Image as ImageIcon, Box,
   Archive, File, MoreVertical, Eye, Download, Edit2,
   FolderInput, RefreshCw, Trash2, ChevronLeft, ChevronRight, User,
-  CornerLeftUp
+  CornerLeftUp, History, ArchiveRestore, RotateCcw
 } from 'lucide-react';
 import SecurityWatermark from '../../../shared/components/SecurityWatermark';
 
@@ -53,6 +53,9 @@ export default function DocumentTable({
   onMove,
   onRevise,
   onDelete,
+  onShowHistory,
+  onMarkObsolete,
+  onRestoreVersion,
   pagination,
   onPageChange,
 }) {
@@ -167,6 +170,8 @@ export default function DocumentTable({
             ) : (
               items.map((item, idx) => {
                 const isFolder = item.is_folder || item.file_type === 'folder';
+                const isObsolete = !isFolder && String(item.status || 'ACTIVE').toUpperCase() === 'OBSOLETE';
+                const versionCount = Number(item.version_count || 1);
                 const isSelected = item.id && selectedIds.has(item.id);
                 const isMenuOpen = activeMenuId === (item.id || item.file_name);
 
@@ -186,7 +191,11 @@ export default function DocumentTable({
                     key={item.id ? `doc-${item.id}` : `folder-${item.file_name}-${idx}`}
                     onClick={handleRowClick}
                     className={`cursor-pointer group hover:bg-blue-50/70 dark:hover:bg-slate-800/70 transition-colors select-none ${
-                      isSelected ? 'bg-blue-50/60 dark:bg-blue-950/30' : ''
+                      isSelected
+                        ? 'bg-blue-50/60 dark:bg-blue-950/30'
+                        : isObsolete
+                          ? 'opacity-75 bg-rose-50/30 dark:bg-rose-950/10'
+                          : ''
                     }`}
                   >
                     {/* Checkbox */}
@@ -216,10 +225,39 @@ export default function DocumentTable({
                               {item.file_name}
                             </span>
                           ) : (
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-semibold text-slate-800 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate text-xs">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span
+                                className={`font-semibold transition-colors truncate text-xs ${
+                                  isObsolete
+                                    ? 'text-slate-500 dark:text-slate-400 line-through decoration-rose-400/70'
+                                    : 'text-slate-800 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400'
+                                }`}
+                              >
                                 {item.file_name}
                               </span>
+                              <span
+                                className={`inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-mono font-bold border ${
+                                  isObsolete
+                                    ? 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+                                    : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                }`}
+                              >
+                                {isObsolete ? `OBSOLETE (${item.revision_no || 'Rev.00'})` : (item.revision_no || 'Rev.00')}
+                              </span>
+                              {canManage && versionCount > 1 && onShowHistory && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onShowHistory(item);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-200 transition-colors cursor-pointer"
+                                  title="ดูประวัติเวอร์ชันทั้งหมดของเอกสารนี้"
+                                >
+                                  <History size={10} />
+                                  <span>ประวัติ ({versionCount})</span>
+                                </button>
+                              )}
                               {item.linked_3d_id && (
                                 <button
                                   type="button"
@@ -370,6 +408,48 @@ export default function DocumentTable({
                                     <RefreshCw size={13} className="text-amber-500" />
                                     <span>อัปเดตเวอร์ชัน</span>
                                   </button>
+
+                                  {onShowHistory && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveMenuId(null);
+                                        onShowHistory(item);
+                                      }}
+                                      className="w-full flex items-center gap-2 px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                                    >
+                                      <History size={13} className="text-indigo-500" />
+                                      <span>ประวัติเวอร์ชัน (History)</span>
+                                    </button>
+                                  )}
+
+                                  {!isObsolete && onMarkObsolete && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveMenuId(null);
+                                        onMarkObsolete(item);
+                                      }}
+                                      className="w-full flex items-center gap-2 px-3 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-700 dark:text-rose-300 transition-colors cursor-pointer"
+                                    >
+                                      <ArchiveRestore size={13} className="text-rose-500" />
+                                      <span>เก็บเข้าคลังยกเลิก (Obsolete)</span>
+                                    </button>
+                                  )}
+
+                                  {isObsolete && onRestoreVersion && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveMenuId(null);
+                                        onRestoreVersion(item);
+                                      }}
+                                      className="w-full flex items-center gap-2 px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+                                    >
+                                      <RotateCcw size={13} className="text-emerald-500" />
+                                      <span>กู้คืนเป็นฉบับใช้งาน (Restore)</span>
+                                    </button>
+                                  )}
                                 </>
                               )}
 
