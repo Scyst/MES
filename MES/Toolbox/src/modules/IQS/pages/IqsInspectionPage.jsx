@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2, Search, X, Plus, Minus, Printer, Download, RotateCcw,
   Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, BarChart3,
-  ClipboardCheck, Settings2, SlidersHorizontal, Check, Eye
+  ClipboardCheck, Settings2, SlidersHorizontal, Check, Eye, HelpCircle
 } from 'lucide-react';
 import { useAuth } from '../../../shared/contexts/AuthContext';
 import { iqsApi } from '../../../shared/services/iqsApi';
@@ -18,6 +18,7 @@ import IqsPaperPreviewModal from '../components/IqsPaperPreviewModal';
 import IqsAnalyticsTab from '../components/IqsAnalyticsTab';
 import IqsDefectMasterTab from '../components/IqsDefectMasterTab';
 import IqsProcessWorkspace from '../components/IqsProcessWorkspace';
+import IqsGuideModal from '../components/IqsGuideModal';
 
 const ALL_LINES = [
   { code: 'ASSEMBLY', label: 'Assembly', shortLabel: 'ASM', docNo: 'IQS-OTI-ASM-001', isProcess: false },
@@ -219,6 +220,7 @@ export default function IqsInspectionPage() {
   const [printLang, setPrintLang] = useState(null);
   const [previewSheet, setPreviewSheet] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [processStatus, setProcessStatus] = useState({ docNo: '', saveStatus: 'saved', loading: false });
 
   const saveTimerRef = useRef(null);
@@ -638,26 +640,38 @@ export default function IqsInspectionPage() {
             </div>
           </div>
 
-          {/* Trilingual Switcher (Always pinned top-right) */}
-          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0">
-            {[
-              { code: 'th', label: 'ไทย' },
-              { code: 'zh', label: '中文' },
-              { code: 'en', label: 'EN' },
-            ].map((item) => (
-              <button
-                key={item.code}
-                type="button"
-                onClick={() => handleLangChange(item.code)}
-                className={`h-8 px-2.5 rounded-md text-xs font-semibold transition-colors ${
-                  lang === item.code
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+          {/* Guide Button & Trilingual Switcher (Always pinned top-right) */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="h-9 px-2.5 sm:px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="คู่มือการใช้งานและรายการตรวจรับ UAT"
+            >
+              <HelpCircle size={15} className="text-blue-600 dark:text-blue-400" />
+              <span className="hidden sm:inline">คู่มือการใช้งาน</span>
+              <span className="sm:hidden">คู่มือ</span>
+            </button>
+            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+              {[
+                { code: 'th', label: 'ไทย' },
+                { code: 'zh', label: '中文' },
+                { code: 'en', label: 'EN' },
+              ].map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  onClick={() => handleLangChange(item.code)}
+                  className={`h-8 px-2.5 rounded-md text-xs font-semibold transition-colors ${
+                    lang === item.code
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -1396,6 +1410,8 @@ export default function IqsInspectionPage() {
       <IqsPrintView sheets={printSheets} defectCodes={defectCodes} lang={printLang || lang} />
         </>
       )}
+
+      <IqsGuideModal isOpen={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 }

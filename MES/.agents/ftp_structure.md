@@ -320,6 +320,7 @@ Here is the complete list of all directories on the FTP server.
 /Toolbox/images/courses
 /Toolbox/images/defects
 /Toolbox/images/doc_guide
+/Toolbox/images/iqs_guide
 /Toolbox/images/enterprise_slides
 /Toolbox/images/hardware
 /Toolbox/images/lighting
