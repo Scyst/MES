@@ -617,11 +617,11 @@ export default function IqsInspectionPage() {
   );
 
   return (
-    <div className="w-full space-y-3 pb-24 lg:pb-8">
+    <div className="w-full space-y-2.5 pb-20 md:pb-6">
       {/* Unified 2-Row Fixed-Anchor Shell Header */}
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
         {/* Row 1: Fixed Title + DocNo + Status | Language Switcher */}
-        <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-slate-900 text-white dark:bg-blue-600 flex items-center justify-center shrink-0">
               <CheckCircle2 size={18} />
@@ -675,58 +675,61 @@ export default function IqsInspectionPage() {
           </div>
         </div>
 
-        {/* Row 2: View Tabs Left | 5-Line Switcher Pinned Right */}
-        <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
-          {/* Unified View Tabs (Fixed width & label across all 5 lines) */}
+        {/* Row 2: View Tabs Left | 5-Line Switcher Right (Single-row aligned on tablet portrait & landscape) */}
+        <div className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Unified View Tabs (Compact on tablet portrait to stay aligned on 1 row with 5-Line Switcher) */}
           <div className="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('entry')}
-              className={`h-9 px-3 rounded-md text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+              className={`h-8 xl:h-9 px-2 sm:px-2.5 xl:px-3 rounded-md text-xs xl:text-sm font-semibold flex items-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors ${
                 activeTab === 'entry'
                   ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <ClipboardCheck size={15} />
+              <ClipboardCheck size={14} className="shrink-0" />
               <span>{t.tabEntry}</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('stats')}
-              className={`h-9 px-3 rounded-md text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+              className={`h-8 xl:h-9 px-2 sm:px-2.5 xl:px-3 rounded-md text-xs xl:text-sm font-semibold flex items-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors ${
                 activeTab === 'stats'
                   ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <BarChart3 size={15} />
-              <span>{t.tabStats}</span>
+              <BarChart3 size={14} className="shrink-0" />
+              <span className="xl:hidden">{lang === 'th' ? 'สถิติ' : t.tabStats}</span>
+              <span className="hidden xl:inline">{t.tabStats}</span>
             </button>
             {showMasterTab && (
               <button
                 type="button"
                 onClick={() => setActiveTab('master')}
-                className={`h-9 px-3 rounded-md text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`h-8 xl:h-9 px-2 sm:px-2.5 xl:px-3 rounded-md text-xs xl:text-sm font-semibold flex items-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors ${
                   activeTab === 'master'
                     ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Settings2 size={15} />
+                <Settings2 size={14} className="shrink-0" />
                 <span>ตั้งค่า</span>
               </button>
             )}
           </div>
 
-          {/* 5-Line Tab Strip Pinned Right */}
-          <div className="ml-auto flex items-center gap-1 overflow-x-auto max-w-full">
+          <span className="h-5 w-px bg-slate-200 dark:bg-slate-700 shrink-0 lg:hidden" aria-hidden="true" />
+
+          {/* 5-Line Tab Strip */}
+          <div className="flex items-center gap-1 shrink-0">
             {ALL_LINES.map((l) => (
               <button
                 key={l.code}
                 type="button"
                 onClick={() => setLineCode(l.code)}
-                className={`h-9 px-3.5 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                className={`h-8 xl:h-9 px-2 sm:px-2.5 xl:px-3.5 rounded-lg text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   lineCode === l.code
                     ? 'bg-slate-900 text-white dark:bg-blue-600 shadow-2xs'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
@@ -740,11 +743,12 @@ export default function IqsInspectionPage() {
       </div>
 
       {lineCode === 'PAINT' && (
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-            โหมดบันทึกข้อมูลไลน์ Paint:
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 flex items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+            <span className="hidden sm:inline">โหมดบันทึกข้อมูลไลน์ Paint:</span>
+            <span className="sm:hidden">โหมด Paint:</span>
           </div>
-          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0">
             <button
               type="button"
               onClick={() => setPaintMode('tally')}
@@ -918,14 +922,14 @@ export default function IqsInspectionPage() {
           </div>
 
           {/* Mobile Compact KPI Strip */}
-          <div className="lg:hidden">
+          <div className="md:hidden">
             <KpiStrip totals={totals} totalPct={totalPct} warnLimit={warnLimit} t={t} compact />
           </div>
 
-          {/* Main Split-Pane Workspace */}
-          <div className="lg:grid lg:grid-cols-12 lg:gap-4 items-start">
+          {/* Main Split-Pane Workspace (Activates at Tablet Landscape md: 768px+) */}
+          <div className="md:grid md:grid-cols-12 md:gap-3 lg:gap-4 items-start">
             {/* LEFT PANE: Primary Inspection Pad */}
-            <div className="lg:col-span-8 space-y-3">
+            <div className="md:col-span-8 space-y-2.5">
               {/* Active Slot & Output Qty Control Bar */}
               <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3">
                 <div className="flex items-center gap-1.5 w-full sm:w-auto">
@@ -1171,7 +1175,7 @@ export default function IqsInspectionPage() {
 
               {/* Mobile Inline Contextual Active Slot Summary & Nut Locations */}
               {(currentSlotDefects.length > 0 || currentSlot.loc_03 || currentSlot.loc_04) && (
-                <div className="lg:hidden bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+                <div className="md:hidden bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
                   <div className="text-xs font-bold text-slate-800 dark:text-slate-100">
                     {t.slotActiveDefects} · {slotLabels[activeSlot]}
                   </div>
@@ -1211,8 +1215,8 @@ export default function IqsInspectionPage() {
             </div>
 
             {/* RIGHT PANE (Desktop/Tablet Landscape Sticky): KPI + Active Slot + 11-Slot Timeline + Actions */}
-            <div className="hidden lg:block lg:col-span-4 lg:sticky lg:top-4 space-y-3">
-              <KpiStrip totals={totals} totalPct={totalPct} warnLimit={warnLimit} t={t} />
+            <div className="hidden md:block md:col-span-4 md:sticky md:top-3 space-y-2.5">
+              <KpiStrip totals={totals} totalPct={totalPct} warnLimit={warnLimit} t={t} compact />
 
               {/* Active Slot Defect Summary & Contextual Nut Locations */}
               <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3.5 space-y-2.5">
@@ -1290,8 +1294,8 @@ export default function IqsInspectionPage() {
             </div>
           </div>
 
-          {/* Mobile Sticky Bottom Action Bar */}
-          <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-700 px-2.5 py-2 flex items-center gap-2 shadow-lg">
+          {/* Mobile Sticky Bottom Action Bar (Hidden on Tablet Landscape md:+ where Right Pane is sticky) */}
+          <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-700 px-2.5 py-2 flex items-center gap-2 shadow-lg">
             <button
               type="button"
               disabled={activeSlot <= 0}

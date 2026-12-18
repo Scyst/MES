@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Plus, Edit3, QrCode, Printer, Download, RotateCcw, Save,
-  ChevronLeft, ChevronRight, SlidersHorizontal, Check, X, Maximize2,
+  ChevronLeft, ChevronRight, ChevronUp, ChevronDown, SlidersHorizontal, Check, X, Maximize2,
   FileText, Copy, Clock, AlertCircle, ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../../../shared/contexts/AuthContext';
@@ -94,10 +94,14 @@ function getSlotTopTag(mode, idx, shift) {
   return idx < 2 ? 'START' : (shift === 'NIGHT' ? 'ดึก' : 'เช้า');
 }
 
+function isPassFailType(inputType) {
+  return inputType === 'PASS_FAIL' || inputType === 'OK_NG';
+}
+
 function evaluateSpecDetail(spec, rawVal) {
   const v = rawVal == null ? '' : String(rawVal).trim();
   if (!v) return { status: 'EMPTY', reason: '' };
-  if (spec.input_type === 'PASS_FAIL') {
+  if (isPassFailType(spec.input_type)) {
     if (v === 'OK') return { status: 'OK', reason: '' };
     if (v === 'NG') return { status: 'NG', reason: 'ไม่ผ่านเกณฑ์' };
     return { status: 'EMPTY', reason: '' };
@@ -187,6 +191,7 @@ export default function IqsProcessWorkspace({
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [qrTargetTemplate, setQrTargetTemplate] = useState(null);
   const [drawingZoomOpen, setDrawingZoomOpen] = useState(false);
+  const [drawingCollapsed, setDrawingCollapsed] = useState(false);
 
   const [statsFrom, setStatsFrom] = useState(() => addDaysStr(toLocalDateStr(new Date()), -14));
   const [statsTo, setStatsTo] = useState(() => toLocalDateStr(new Date()));
@@ -458,10 +463,15 @@ export default function IqsProcessWorkspace({
     return '';
   }, [templateDetail]);
 
-  const isPdfDrawing = useMemo(() => {
-    if (!templateDetail || templateDetail.drawing_image_path) return false;
+  const isDocPdf = useMemo(() => {
+    if (!templateDetail) return false;
     return templateDetail.document_file_type === 'application/pdf' || /\.pdf$/i.test(templateDetail.document_file_name || '');
   }, [templateDetail]);
+
+  const isPdfDrawing = useMemo(() => {
+    if (!templateDetail || templateDetail.drawing_image_path) return false;
+    return isDocPdf;
+  }, [templateDetail, isDocPdf]);
 
   const isImageDrawing = useMemo(() => {
     if (!templateDetail) return false;
@@ -511,7 +521,7 @@ export default function IqsProcessWorkspace({
         if (idx !== activeSlotIdx) return sl;
         const nextValues = { ...sl.values };
         groupItems.forEach((sp) => {
-          if (sp.input_type === 'PASS_FAIL') nextValues[sp.spec_id] = 'OK';
+          if (isPassFailType(sp.input_type)) nextValues[sp.spec_id] = 'OK';
         });
         return {
           ...sl,
@@ -998,7 +1008,7 @@ export default function IqsProcessWorkspace({
                     </div>
 
                     {/* Dynamic Slot Tabs (11 / 12 / 13) */}
-                    <div className={`flex overflow-x-auto lg:grid ${slotGridColsClass} gap-1.5 pb-1 lg:pb-0`}>
+                    <div className={`flex overflow-x-auto lg:grid ${slotGridColsClass} gap-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
                       {slots.map((sl, idx) => {
                         const isSel = idx === activeSlotIdx;
                         const st = slotEvaluations[idx];
@@ -1025,15 +1035,23 @@ export default function IqsProcessWorkspace({
                       })}
                     </div>
 
-                    {/* Split Workspace: Sticky Drawing (5 cols) + Compact Checklist (7 cols) */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+                    {/* Split Workspace: Sticky Drawing (5 cols) + Compact Checklist (7 cols) starting at Tablet Landscape md: */}
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                       {/* Left: Drawing Panel */}
-                      <div className="lg:col-span-5 lg:sticky lg:top-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 overflow-hidden">
+                      <div className="md:col-span-5 md:sticky md:top-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 overflow-hidden">
                         <div className="px-3 py-2 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 bg-white dark:bg-slate-800">
                           <span className="text-xs font-bold font-mono text-slate-800 dark:text-slate-100 truncate">
                             Drawing: {templateDetail.dwg_no || templateDetail.document_file_name || '-'}
                           </span>
                           <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setDrawingCollapsed((v) => !v)}
+                              className="md:hidden h-7 px-2 rounded-md border border-slate-300 dark:border-slate-600 text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-700"
+                            >
+                              {drawingCollapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+                              <span>{drawingCollapsed ? 'แสดง' : 'ซ่อน'}</span>
+                            </button>
                             {(isPdfDrawing || isImageDrawing) && drawingSrc && (
                               <button
                                 type="button"
@@ -1050,17 +1068,17 @@ export default function IqsProcessWorkspace({
                                 rel="noreferrer"
                                 className="h-7 px-2 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[11px] font-semibold inline-flex items-center gap-1"
                               >
-                                <ExternalLink size={12} /> เปิด PDF
+                                <ExternalLink size={12} /> {isDocPdf ? 'เปิด PDF' : 'ไฟล์ต้นฉบับ'}
                               </a>
                             )}
                           </div>
                         </div>
 
-                        <div className="bg-white dark:bg-slate-950">
+                        <div className={`bg-white dark:bg-slate-950 ${drawingCollapsed ? 'hidden md:block' : ''}`}>
                           {drawingSrc && isPdfDrawing ? (
                             <PdfCanvasViewer
                               src={drawingSrc}
-                              className="h-[380px] lg:h-[480px]"
+                              className="h-[260px] sm:h-[320px] md:h-[460px]"
                               onClickZoom={() => setDrawingZoomOpen(true)}
                             />
                           ) : drawingSrc && isImageDrawing ? (
@@ -1068,10 +1086,10 @@ export default function IqsProcessWorkspace({
                               src={drawingSrc}
                               alt={templateDetail.dwg_no || templateDetail.part_name}
                               onClick={() => setDrawingZoomOpen(true)}
-                              className="w-full max-h-[460px] object-contain cursor-zoom-in bg-white"
+                              className="w-full max-h-[240px] sm:max-h-[300px] md:max-h-[460px] object-contain cursor-zoom-in bg-white"
                             />
                           ) : drawingSrc ? (
-                            <div className="py-12 px-4 text-center space-y-2">
+                            <div className="py-10 px-4 text-center space-y-2">
                               <FileText size={28} className="mx-auto text-slate-400" />
                               <div className="text-xs text-slate-600 dark:text-slate-300">
                                 ไฟล์แนบ: {templateDetail.document_file_name || templateDetail.dwg_no}
@@ -1086,14 +1104,14 @@ export default function IqsProcessWorkspace({
                               </a>
                             </div>
                           ) : (
-                            <div className="py-14 px-4 text-center text-xs text-slate-400 space-y-1">
+                            <div className="py-12 px-4 text-center text-xs text-slate-400 space-y-1">
                               <FileText size={24} className="mx-auto opacity-50" />
                               <div>ยังไม่มีภาพ Drawing</div>
                             </div>
                           )}
                         </div>
 
-                        {templateDetail.drawing_note && (
+                        {templateDetail.drawing_note && !drawingCollapsed && (
                           <div className="px-3 py-2 border-t border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                             {templateDetail.drawing_note}
                           </div>
@@ -1101,7 +1119,7 @@ export default function IqsProcessWorkspace({
                       </div>
 
                       {/* Right: High-Density Grouped Checklist */}
-                      <div className="lg:col-span-7 space-y-2.5">
+                      <div className="md:col-span-7 space-y-2.5">
                         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-mono font-bold text-slate-900 dark:text-white">
@@ -1130,7 +1148,7 @@ export default function IqsProcessWorkspace({
                         )}
 
                         {groupedSpecs.map((grp) => {
-                          const hasPassFail = grp.items.some((i) => i.input_type === 'PASS_FAIL');
+                          const hasPassFail = grp.items.some((i) => isPassFailType(i.input_type));
                           const hasNumeric = grp.items.some((i) => i.input_type === 'NUMBER');
                           return (
                             <div key={grp.name} className="space-y-1.5">
@@ -1201,12 +1219,12 @@ export default function IqsProcessWorkspace({
                                       </div>
 
                                       <div className="flex items-center gap-1.5 shrink-0">
-                                        {sp.input_type === 'PASS_FAIL' && (
+                                        {isPassFailType(sp.input_type) && (
                                           <>
                                             <button
                                               type="button"
                                               onClick={() => updateSlotValue(activeSlotIdx, sp.spec_id, currentVal === 'OK' ? '' : 'OK')}
-                                              className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 ${
+                                              className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 ${
                                                 currentVal === 'OK'
                                                   ? 'bg-emerald-600 border-emerald-600 text-white'
                                                   : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200'
@@ -1217,7 +1235,7 @@ export default function IqsProcessWorkspace({
                                             <button
                                               type="button"
                                               onClick={() => updateSlotValue(activeSlotIdx, sp.spec_id, currentVal === 'NG' ? '' : 'NG')}
-                                              className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 ${
+                                              className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 ${
                                                 currentVal === 'NG'
                                                   ? 'bg-rose-600 border-rose-600 text-white'
                                                   : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200'
@@ -1238,10 +1256,11 @@ export default function IqsProcessWorkspace({
                                             <input
                                               type="number"
                                               step="any"
+                                              inputMode="decimal"
                                               value={currentVal}
                                               onChange={(e) => updateSlotValue(activeSlotIdx, sp.spec_id, e.target.value)}
                                               placeholder="ค่าที่วัด"
-                                              className={`w-28 h-9 px-2.5 rounded-lg border font-mono tabular-nums text-sm text-center bg-white dark:bg-slate-800 ${
+                                              className={`w-28 h-10 px-2.5 rounded-lg border font-mono tabular-nums text-sm text-center bg-white dark:bg-slate-800 ${
                                                 isOutOfSpec
                                                   ? 'border-rose-500 text-rose-600 font-bold'
                                                   : status === 'OK'
@@ -1258,7 +1277,7 @@ export default function IqsProcessWorkspace({
                                             value={currentVal}
                                             onChange={(e) => updateSlotValue(activeSlotIdx, sp.spec_id, e.target.value)}
                                             placeholder="ระบุผล"
-                                            className="w-36 h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm"
+                                            className="w-36 h-10 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm"
                                           />
                                         )}
                                       </div>
