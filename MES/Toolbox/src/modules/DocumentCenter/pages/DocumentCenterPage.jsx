@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   FolderOpen, Search, Upload, FolderPlus, Trash2,
-  RefreshCw, CheckCircle2, AlertCircle, X, ArrowUpDown, History
+  RefreshCw, CheckCircle2, AlertCircle, X, ArrowUpDown, History, HelpCircle
 } from 'lucide-react';
 import { useAuth } from '../../../shared/contexts/AuthContext';
 import { documentCenterApi } from '../../../shared/services/documentCenterApi';
@@ -16,6 +16,7 @@ import ReviseModal from '../components/ReviseModal';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import DocumentPreviewModal from '../components/DocumentPreviewModal';
 import VersionHistoryModal from '../components/VersionHistoryModal';
+import DocumentGuideModal from '../components/DocumentGuideModal';
 
 export default function DocumentCenterPage() {
   const { user } = useAuth();
@@ -56,6 +57,7 @@ export default function DocumentCenterPage() {
   const [deleteTarget, setDeleteTarget] = useState({ isOpen: false, items: [] });
   const [previewDoc, setPreviewDoc] = useState({ isOpen: false, doc: null });
   const [historyTarget, setHistoryTarget] = useState({ isOpen: false, doc: null });
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   // Toast / Status Message
   const [toast, setToast] = useState(null);
@@ -272,6 +274,16 @@ export default function DocumentCenterPage() {
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
 
+          <button
+            type="button"
+            onClick={() => setIsGuideOpen(true)}
+            title="คู่มือการใช้งานและแบบตรวจรับ UAT"
+            className="mes-btn-secondary cursor-pointer"
+          >
+            <HelpCircle size={14} className="text-blue-600 dark:text-blue-400" />
+            <span>คู่มือการใช้งาน</span>
+          </button>
+
           {canManage && (
             <>
               <button
@@ -463,6 +475,11 @@ export default function DocumentCenterPage() {
           showToast(msg, 'success');
           handleRefresh();
         }}
+      />
+
+      <DocumentGuideModal
+        isOpen={isGuideOpen}
+        onClose={() => setIsGuideOpen(false)}
       />
     </div>
   );

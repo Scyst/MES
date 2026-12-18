@@ -315,9 +315,11 @@ Here is the complete list of all directories on the FTP server.
 /Toolbox/api/transport/schedules
 /Toolbox/api/utility
 /Toolbox/assets
+/Toolbox/docs
 /Toolbox/images
 /Toolbox/images/courses
 /Toolbox/images/defects
+/Toolbox/images/doc_guide
 /Toolbox/images/enterprise_slides
 /Toolbox/images/hardware
 /Toolbox/images/lighting
