@@ -340,7 +340,7 @@ export default function DocumentTable({
 
                       {/* Dropdown Menu */}
                       {isMenuOpen && (
-                        <div className="absolute right-2 top-8 z-30 w-44 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl py-1 text-left text-xs animate-in fade-in zoom-in-95 duration-100">
+                        <div className="absolute right-2 top-8 z-30 w-56 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl py-1 text-left text-xs animate-in fade-in zoom-in-95 duration-100">
                           {!isFolder && (
                             <>
                               <button
@@ -349,9 +349,9 @@ export default function DocumentTable({
                                   setActiveMenuId(null);
                                   onPreview(item);
                                 }}
-                                className="w-full flex items-center gap-2 px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                                className="w-full flex items-center gap-2 px-3 py-2 whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                               >
-                                <Eye size={13} className="text-blue-500" />
+                                <Eye size={13} className="text-blue-500 shrink-0" />
                                 <span>เปิดดูเอกสาร</span>
                               </button>
 
@@ -361,9 +361,9 @@ export default function DocumentTable({
                                   setActiveMenuId(null);
                                   onDownload(item);
                                 }}
-                                className="w-full flex items-center gap-2 px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                                className="w-full flex items-center gap-2 px-3 py-2 whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                               >
-                                <Download size={13} className="text-emerald-500" />
+                                <Download size={13} className="text-emerald-500 shrink-0" />
                                 <span>ดาวน์โหลด</span>
                               </button>
                             </>
@@ -377,9 +377,9 @@ export default function DocumentTable({
                                   setActiveMenuId(null);
                                   onRename(item);
                                 }}
-                                className="w-full flex items-center gap-2 px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                                className="w-full flex items-center gap-2 px-3 py-2 whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                               >
-                                <Edit2 size={13} className="text-indigo-500" />
+                                <Edit2 size={13} className="text-indigo-500 shrink-0" />
                                 <span>เปลี่ยนชื่อ</span>
                               </button>
 
@@ -391,9 +391,9 @@ export default function DocumentTable({
                                       setActiveMenuId(null);
                                       onMove(item);
                                     }}
-                                    className="w-full flex items-center gap-2 px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                                    className="w-full flex items-center gap-2 px-3 py-2 whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                                   >
-                                    <FolderInput size={13} className="text-teal-500" />
+                                    <FolderInput size={13} className="text-teal-500 shrink-0" />
                                     <span>ย้ายโฟลเดอร์</span>
                                   </button>
 
@@ -403,9 +403,9 @@ export default function DocumentTable({
                                       setActiveMenuId(null);
                                       onRevise(item);
                                     }}
-                                    className="w-full flex items-center gap-2 px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                                    className="w-full flex items-center gap-2 px-3 py-2 whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                                   >
-                                    <RefreshCw size={13} className="text-amber-500" />
+                                    <RefreshCw size={13} className="text-amber-500 shrink-0" />
                                     <span>อัปเดตเวอร์ชัน</span>
                                   </button>
 
@@ -416,9 +416,9 @@ export default function DocumentTable({
                                         setActiveMenuId(null);
                                         onShowHistory(item);
                                       }}
-                                      className="w-full flex items-center gap-2 px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                                      className="w-full flex items-center gap-2 px-3 py-2 whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                                     >
-                                      <History size={13} className="text-indigo-500" />
+                                      <History size={13} className="text-indigo-500 shrink-0" />
                                       <span>ประวัติเวอร์ชัน (History)</span>
                                     </button>
                                   )}
@@ -430,9 +430,9 @@ export default function DocumentTable({
                                         setActiveMenuId(null);
                                         onMarkObsolete(item);
                                       }}
-                                      className="w-full flex items-center gap-2 px-3 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-700 dark:text-rose-300 transition-colors cursor-pointer"
+                                      className="w-full flex items-center gap-2 px-3 py-2 whitespace-nowrap hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-700 dark:text-rose-300 transition-colors cursor-pointer"
                                     >
-                                      <ArchiveRestore size={13} className="text-rose-500" />
+                                      <ArchiveRestore size={13} className="text-rose-500 shrink-0" />
                                       <span>เก็บเข้าคลังยกเลิก (Obsolete)</span>
                                     </button>
                                   )}
@@ -444,9 +444,9 @@ export default function DocumentTable({
                                         setActiveMenuId(null);
                                         onRestoreVersion(item);
                                       }}
-                                      className="w-full flex items-center gap-2 px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+                                      className="w-full flex items-center gap-2 px-3 py-2 whitespace-nowrap hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
                                     >
-                                      <RotateCcw size={13} className="text-emerald-500" />
+                                      <RotateCcw size={13} className="text-emerald-500 shrink-0" />
                                       <span>กู้คืนเป็นฉบับใช้งาน (Restore)</span>
                                     </button>
                                   )}
@@ -461,9 +461,9 @@ export default function DocumentTable({
                                   setActiveMenuId(null);
                                   onDelete(item);
                                 }}
-                                className="w-full flex items-center gap-2 px-3 py-2 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 transition-colors cursor-pointer"
+                                className="w-full flex items-center gap-2 px-3 py-2 whitespace-nowrap hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 transition-colors cursor-pointer"
                               >
-                                <Trash2 size={13} />
+                                <Trash2 size={13} className="shrink-0" />
                                 <span>ลบ{isFolder ? 'โฟลเดอร์' : 'เอกสาร'}</span>
                               </button>
                             </>

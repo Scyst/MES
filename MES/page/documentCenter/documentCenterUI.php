@@ -7,6 +7,14 @@ if (!hasRole(['admin', 'creator', 'supervisor', 'operator', 'qc'])) {
     exit;
 }
 
+// Redirect users to the upgraded Toolbox OS Document Center (ISO 9001 Revision Control)
+$targetUrl = '/iot-toolbox/sandbox-b9/Toolbox/#/documents';
+if (!empty($_GET['folder'])) {
+    $targetUrl .= '?folder=' . rawurlencode($_GET['folder']);
+}
+header('Location: ' . $targetUrl);
+exit;
+
 $canManage = hasRole(['admin', 'creator', 'qc']);
 $currentUser = $_SESSION['user'];
 

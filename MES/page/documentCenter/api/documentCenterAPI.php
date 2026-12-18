@@ -135,6 +135,8 @@ try {
                 $whereClauses[] = "d.file_name LIKE '%.pdf'";
             }
 
+            $whereClauses[] = "(d.status = 'ACTIVE' OR d.status IS NULL)";
+
             $finalWhereClause = 'WHERE ' . implode(' AND ', $whereClauses);
             
             $sqlDocs = "
@@ -347,10 +349,14 @@ try {
                 exit;
             }
             try {
-                // Get old file info to delete it
-                $stmt = $pdo->prepare("SELECT file_path FROM dbo.{$documentsTable} WHERE id = ?");
-                $stmt->execute([$documentId]);
-                $oldFile = $stmt->fetchColumn();
+                $stmtOld = $pdo->prepare("SELECT id, file_description, category, doc_group_id, COALESCE(revision_no, 'Rev.00') AS revision_no FROM dbo.{$documentsTable} WHERE id = ?");
+                $stmtOld->execute([$documentId]);
+                $oldDoc = $stmtOld->fetch(PDO::FETCH_ASSOC);
+                if (!$oldDoc) {
+                    http_response_code(404);
+                    echo json_encode(['success' => false, 'error' => 'Document not found.']);
+                    exit;
+                }
 
                 $uploadDir = __DIR__ . '/../../../uploads/documentCenter/';
                 $safeFileName = preg_replace("/[^A-Za-z0-9\\._-]/", '', pathinfo($originalFileName, PATHINFO_FILENAME));
@@ -358,23 +364,49 @@ try {
                 $destination = $uploadDir . $newFileName;
 
                 if (move_uploaded_file($file['tmp_name'], $destination)) {
-                    if ($oldFile) {
-                        $oldFullPath = $uploadDir . $oldFile;
-                        if (file_exists($oldFullPath)) {
-                            unlink($oldFullPath);
-                        }
-                    }
+                    $pdo->beginTransaction();
 
-                    $sql = "UPDATE dbo.{$documentsTable} SET file_name = ?, file_path = ?, file_type = ?, file_size = ? WHERE id = ?";
-                    $stmt = $pdo->prepare($sql);
-                    $stmt->execute([$originalFileName, $newFileName, $file['type'], $file['size'], $documentId]);
-                    
-                    echo json_encode(['success' => true, 'message' => 'Document revised successfully.']);
+                    $groupId = !empty($oldDoc['doc_group_id']) ? (int)$oldDoc['doc_group_id'] : (int)$oldDoc['id'];
+                    $userId = $_SESSION['user']['id'] ?? null;
+                    $revMatch = preg_match('/(\d+)/', (string)$oldDoc['revision_no'], $rm) ? ((int)$rm[1] + 1) : 1;
+                    $nextRev = 'Rev.' . str_pad((string)$revMatch, 2, '0', STR_PAD_LEFT);
+
+                    // Non-destructive: keep physical old file and mark OBSOLETE
+                    $stmtObs = $pdo->prepare("
+                        UPDATE dbo.{$documentsTable}
+                        SET status = 'OBSOLETE',
+                            doc_group_id = ?,
+                            superseded_at = GETDATE(),
+                            superseded_by_user_id = ?
+                        WHERE (id = ? OR doc_group_id = ?)
+                          AND (status = 'ACTIVE' OR status IS NULL)
+                    ");
+                    $stmtObs->execute([$groupId, $userId, $groupId, $groupId]);
+
+                    $sqlIns = "INSERT INTO dbo.{$documentsTable} (file_name, file_description, file_path, file_type, file_size, category, uploaded_by_user_id, doc_group_id, revision_no, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')";
+                    $stmtIns = $pdo->prepare($sqlIns);
+                    $stmtIns->execute([
+                        $originalFileName,
+                        $oldDoc['file_description'],
+                        $newFileName,
+                        $file['type'],
+                        $file['size'],
+                        $oldDoc['category'],
+                        $userId,
+                        $groupId,
+                        $nextRev
+                    ]);
+
+                    $pdo->commit();
+                    echo json_encode(['success' => true, 'message' => 'Document revised successfully (previous version preserved as OBSOLETE).']);
                 } else {
                     http_response_code(500);
                     echo json_encode(['success' => false, 'error' => 'Failed to move uploaded file. Check folder permissions.']);
                 }
             } catch (PDOException $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
                 http_response_code(500);
                 echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
             }

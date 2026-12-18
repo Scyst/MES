@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  X, Upload, FileText, AlertCircle, CheckCircle2, RefreshCw, ShieldCheck, Trash2, Loader2
+  X, Upload, FileText, AlertCircle, CheckCircle2, RefreshCw, ShieldCheck, Trash2, Loader2, FolderPlus
 } from 'lucide-react';
 import { documentCenterApi } from '../../../shared/services/documentCenterApi';
 
@@ -14,6 +14,7 @@ export default function UploadModal({ isOpen, onClose, currentFolderPath, folder
   const [isDragging, setIsDragging] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const fileInputRef = useRef(null);
+  const folderInputRef = useRef(null);
   const matchCheckTimerRef = useRef(null);
 
   useEffect(() => {
@@ -26,7 +27,7 @@ export default function UploadModal({ isOpen, onClose, currentFolderPath, folder
     }
   }, [isOpen, currentFolderPath]);
 
-  const queueFileSignature = queue.map((q) => `${q.id}:${q.file.name}`).join('|');
+  const queueFileSignature = queue.map((q) => `${q.id}:${q.subFolder || ''}:${q.file.name}`).join('|');
 
   useEffect(() => {
     if (!isOpen || queue.length === 0) return undefined;
@@ -38,27 +39,50 @@ export default function UploadModal({ isOpen, onClose, currentFolderPath, folder
     matchCheckTimerRef.current = setTimeout(async () => {
       try {
         setCheckingMatches(true);
-        const fileNames = queue.map((q) => q.file.name);
-        const res = await documentCenterApi.checkUploadMatches(category.trim(), fileNames);
-        if (res.success && Array.isArray(res.data)) {
-          setQueue((prev) =>
-            prev.map((item, idx) => {
-              if (item.status === 'done') return item;
-              const matchInfo = res.data[idx];
-              if (!matchInfo) return item;
-              const matchedDoc = matchInfo.matched_doc || null;
-              return {
-                ...item,
-                matchedDoc,
-                matchType: matchInfo.match_type || null,
-                mode: item.userTouchedMode ? item.mode : matchedDoc ? 'revise' : 'new',
-                revisionNo: item.userTouchedRev
-                  ? item.revisionNo
-                  : matchInfo.suggested_revision_no || item.revisionNo || 'Rev.00',
-              };
-            })
-          );
-        }
+        const baseCat = category.trim();
+        const groups = new Map();
+        queue.forEach((item, idx) => {
+          const effCat = item.subFolder
+            ? (baseCat ? `${baseCat}/${item.subFolder}` : item.subFolder)
+            : baseCat;
+          if (!groups.has(effCat)) groups.set(effCat, []);
+          groups.get(effCat).push({ idx, name: item.file.name });
+        });
+
+        const matchByIndex = new Map();
+        await Promise.all(
+          Array.from(groups.entries()).map(async ([effCat, groupItems]) => {
+            const res = await documentCenterApi.checkUploadMatches(
+              effCat,
+              groupItems.map((g) => g.name)
+            );
+            if (res.success && Array.isArray(res.data)) {
+              groupItems.forEach((g, pos) => {
+                if (res.data[pos]) {
+                  matchByIndex.set(g.idx, res.data[pos]);
+                }
+              });
+            }
+          })
+        );
+
+        setQueue((prev) =>
+          prev.map((item, idx) => {
+            if (item.status === 'done') return item;
+            const matchInfo = matchByIndex.get(idx);
+            if (!matchInfo) return item;
+            const matchedDoc = matchInfo.matched_doc || null;
+            return {
+              ...item,
+              matchedDoc,
+              matchType: matchInfo.match_type || null,
+              mode: item.userTouchedMode ? item.mode : matchedDoc ? 'revise' : 'new',
+              revisionNo: item.userTouchedRev
+                ? item.revisionNo
+                : matchInfo.suggested_revision_no || item.revisionNo || 'Rev.00',
+            };
+          })
+        );
       } catch (err) {
         console.warn('Batch match check failed:', err);
       } finally {
@@ -80,12 +104,19 @@ export default function UploadModal({ isOpen, onClose, currentFolderPath, folder
     if (incoming.length === 0) return;
     setError('');
     setQueue((prev) => {
-      const existingNames = new Set(prev.map((q) => `${q.file.name}:${q.file.size}`));
+      const existingNames = new Set(prev.map((q) => `${q.subFolder || ''}/${q.file.name}:${q.file.size}`));
       const nextItems = incoming
-        .filter((f) => !existingNames.has(`${f.name}:${f.size}`))
-        .map((f, idx) => ({
+        .map((f) => {
+          const relPath = f.webkitRelativePath || '';
+          const relParts = relPath ? relPath.split('/').filter(Boolean) : [];
+          const subFolder = relParts.length > 1 ? relParts.slice(0, -1).join('/') : '';
+          return { file: f, subFolder, dedupeKey: `${subFolder}/${f.name}:${f.size}` };
+        })
+        .filter((entry) => !existingNames.has(entry.dedupeKey))
+        .map((entry, idx) => ({
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${idx}`,
-          file: f,
+          file: entry.file,
+          subFolder: entry.subFolder,
           mode: 'new',
           matchedDoc: null,
           matchType: null,
@@ -171,7 +202,11 @@ export default function UploadModal({ isOpen, onClose, currentFolderPath, folder
           res = await documentCenterApi.reviseDocument(formData);
           if (res.success) revisedExisting += 1;
         } else {
-          formData.append('category', category.trim());
+          const baseCat = category.trim();
+          const effectiveCategory = item.subFolder
+            ? (baseCat ? `${baseCat}/${item.subFolder}` : item.subFolder)
+            : baseCat;
+          formData.append('category', effectiveCategory);
           formData.append('file_description', description.trim());
           res = await documentCenterApi.uploadDocument(formData);
           if (res.success) uploadedNew += 1;
@@ -279,7 +314,7 @@ export default function UploadModal({ isOpen, onClose, currentFolderPath, folder
               </datalist>
             </div>
 
-            {/* Drag & Drop Multi-file Area */}
+            {/* Drag & Drop Multi-file & Folder Area */}
             <div
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
@@ -301,15 +336,51 @@ export default function UploadModal({ isOpen, onClose, currentFolderPath, folder
                 onChange={handleFileChange}
                 className="hidden"
               />
+              <input
+                ref={folderInputRef}
+                type="file"
+                webkitdirectory=""
+                directory=""
+                multiple
+                disabled={loading}
+                onChange={handleFileChange}
+                className="hidden"
+              />
               <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto mb-1.5">
                 <Upload size={20} />
               </div>
               <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                คลิกเพื่อเลือกไฟล์ หรือลากไฟล์หลายๆ ไฟล์มาวางที่นี่ (เพิ่มต่อเนื่องได้)
+                ลากไฟล์หลายๆ ไฟล์มาวางที่นี่ หรือเลือกนำเข้าด้านล่าง (เพิ่มต่อเนื่องได้)
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-slate-400 mt-0.5 mb-2.5">
                 PDF, DOCX, XLSX, STEP, STL, PNG, JPG, ZIP (สูงสุด 50MB ต่อไฟล์)
               </p>
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    fileInputRef.current?.click();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                >
+                  <Upload size={13} />
+                  <span>เลือกไฟล์ (หลายไฟล์)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    folderInputRef.current?.click();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-800 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                >
+                  <FolderPlus size={13} />
+                  <span>เลือกทั้งโฟลเดอร์</span>
+                </button>
+              </div>
             </div>
 
             {/* Queued Files List */}
@@ -373,6 +444,11 @@ export default function UploadModal({ isOpen, onClose, currentFolderPath, folder
                             <span className="text-[10px] text-slate-400 font-mono">
                               {(item.file.size / 1024 / 1024).toFixed(2)} MB
                             </span>
+                            {item.subFolder && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-[10px] font-mono text-slate-600 dark:text-slate-300 truncate max-w-[160px]">
+                                📁 {item.subFolder}
+                              </span>
+                            )}
                           </div>
 
                           {isMatched ? (
