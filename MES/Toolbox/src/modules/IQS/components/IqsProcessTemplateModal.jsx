@@ -3,9 +3,17 @@ import { X, Plus, Trash2, Upload, Save, FileText } from 'lucide-react';
 import { iqsProcessApi, resolveIqsDrawingUrl, resolveDocCenterUrl } from '../../../shared/services/iqsProcessApi';
 
 const DEFAULT_DOC_BY_PROCESS = {
+  PAINT: 'IQS-OTI-PNT-001',
   SPOT: 'IQS-OLY-001',
-  BENDING: 'IQS-OLY-BND-001',
-  PRESS: 'IQS-OLY-PRS-001',
+  BENDING: 'IQS-OLY-002',
+  PRESS: 'IQS-OLY-003',
+};
+
+const DEFAULT_MODE_BY_PROCESS = {
+  PAINT: 'PAINT_12',
+  SPOT: 'HOURLY_13',
+  BENDING: 'LOT_11',
+  PRESS: 'LOT_11',
 };
 
 const EMPTY_SPEC_ROW = {
@@ -17,6 +25,7 @@ const EMPTY_SPEC_ROW = {
   input_type: 'PASS_FAIL',
   min_val: '',
   max_val: '',
+  is_ctq: false,
 };
 
 export default function IqsProcessTemplateModal({
@@ -32,6 +41,7 @@ export default function IqsProcessTemplateModal({
   const [form, setForm] = useState({
     template_id: 0,
     process_code: processCode,
+    sampling_mode: DEFAULT_MODE_BY_PROCESS[processCode] || 'HOURLY_13',
     doc_no: DEFAULT_DOC_BY_PROCESS[processCode] || 'IQS-OLY-001',
     fg_item_id: '',
     model_no: '',
@@ -58,6 +68,7 @@ export default function IqsProcessTemplateModal({
       setForm({
         template_id: initialTemplate.template_id || 0,
         process_code: initialTemplate.process_code || processCode,
+        sampling_mode: initialTemplate.sampling_mode || DEFAULT_MODE_BY_PROCESS[initialTemplate.process_code || processCode] || 'HOURLY_13',
         doc_no: initialTemplate.doc_no || DEFAULT_DOC_BY_PROCESS[processCode] || 'IQS-OLY-001',
         fg_item_id: initialTemplate.fg_item_id ? String(initialTemplate.fg_item_id) : '',
         model_no: initialTemplate.model_no || '',
@@ -77,6 +88,7 @@ export default function IqsProcessTemplateModal({
               ...sp,
               min_val: sp.min_val ?? '',
               max_val: sp.max_val ?? '',
+              is_ctq: Boolean(sp.is_ctq),
             }))
           : [{ ...EMPTY_SPEC_ROW }]
       );
@@ -84,6 +96,7 @@ export default function IqsProcessTemplateModal({
       setForm({
         template_id: 0,
         process_code: processCode,
+        sampling_mode: DEFAULT_MODE_BY_PROCESS[processCode] || 'HOURLY_13',
         doc_no: DEFAULT_DOC_BY_PROCESS[processCode] || 'IQS-OLY-001',
         fg_item_id: '',
         model_no: '',
@@ -231,17 +244,37 @@ export default function IqsProcessTemplateModal({
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {/* System Settings Mapping Section */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-500 mb-1">Process</label>
               <select
                 value={form.process_code}
-                onChange={(e) => setForm((p) => ({ ...p, process_code: e.target.value }))}
+                onChange={(e) => {
+                  const pc = e.target.value;
+                  setForm((p) => ({
+                    ...p,
+                    process_code: pc,
+                    sampling_mode: p.template_id ? p.sampling_mode : (DEFAULT_MODE_BY_PROCESS[pc] || 'HOURLY_13'),
+                  }));
+                }}
                 className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-semibold"
               >
+                <option value="PAINT">PAINT</option>
                 <option value="SPOT">SPOT</option>
                 <option value="BENDING">BENDING</option>
                 <option value="PRESS">PRESS</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-500 mb-1">รูปแบบช่องตรวจ</label>
+              <select
+                value={form.sampling_mode}
+                onChange={(e) => setForm((p) => ({ ...p, sampling_mode: e.target.value }))}
+                className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
+              >
+                <option value="HOURLY_13">รายชั่วโมง 13 ช่อง (SPOT)</option>
+                <option value="LOT_11">หัว-กลาง-ท้าย 11 ช่อง (Bend/Press)</option>
+                <option value="PAINT_12">First + รายชั่วโมง 12 ช่อง (Paint)</option>
               </select>
             </div>
             <div>
@@ -451,6 +484,7 @@ export default function IqsProcessTemplateModal({
                     <th className="p-2 w-28">ชนิดค่า</th>
                     <th className="p-2 w-20">Min</th>
                     <th className="p-2 w-20">Max</th>
+                    <th className="p-2 w-14 text-center">★ CTQ</th>
                     <th className="p-2 w-10"></th>
                   </tr>
                 </thead>
@@ -527,6 +561,15 @@ export default function IqsProcessTemplateModal({
                           value={row.max_val}
                           onChange={(e) => updateSpecRow(idx, 'max_val', e.target.value)}
                           className="w-full h-8 px-2 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono disabled:opacity-40"
+                        />
+                      </td>
+                      <td className="p-1.5 text-center">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(row.is_ctq)}
+                          onChange={(e) => updateSpecRow(idx, 'is_ctq', e.target.checked)}
+                          title="จุด CTQ (แจ้งเตือนหยุดไลน์เมื่อหลุดสเปก)"
+                          className="w-4 h-4 accent-rose-600"
                         />
                       </td>
                       <td className="p-1.5 text-center">

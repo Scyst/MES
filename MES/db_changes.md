@@ -4,6 +4,18 @@ All schema changes to the production database must be documented here.
 
 ---
 
+## 2026-12-18 — IQS Sampling Modes (`LOT_11`, `PAINT_12`), CTQ Flag & First Piece Header (`IQS_PROC_*`)
+
+**Agent:** Antigravity  
+**Feature:** รองรับรูปแบบการตรวจตามเอกสารจริงของไลน์ `Paint` (`PAINT_12` + First Piece Lab), `Bending`/`Press` (`LOT_11` + จุดดาวแดง CTQ) และเพิ่มแม่แบบไลน์พ่นสี 43 ชิ้นส่วนจากข้อมูลจริง 6 Model (`CH-4208`, `TC-4210`, `CH-5608`, `CH-2607`, `TC-2707`, `TC-5608`)
+
+### Modified Tables
+- `dbo.IQS_PROC_TEMPLATES` — เพิ่ม `sampling_mode VARCHAR(20) NOT NULL DEFAULT 'HOURLY_13'` (`HOURLY_13`, `LOT_11`, `PAINT_12`)
+- `dbo.IQS_PROC_SPEC_ITEMS` — เพิ่ม `is_ctq BIT NOT NULL DEFAULT 0` (จุดตรวจสอบสำคัญ CTQ)
+- `dbo.IQS_PROC_SHEETS` — เพิ่ม `extra_header_json NVARCHAR(MAX) NULL` (เก็บผล First Piece Lab: Code Color, Gloss, Cross Cut, Lab ΔE, Lot No.)
+
+---
+
 ## 2026-12-18 — Document Center ISO Revision Control (`DOCUMENTS`)
 
 **Agent:** Antigravity  

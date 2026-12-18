@@ -188,6 +188,9 @@ export default function IqsInspectionPage() {
   );
   const [lang, setLang] = useState(() => localStorage.getItem('iqs_lang') || 'th');
   const [activeTab, setActiveTab] = useState('entry');
+  const [paintMode, setPaintMode] = useState(() =>
+    (initialQueryProcess === 'PAINT' && qrTemplateId ? 'process' : 'tally')
+  );
 
   // Active sheet selector
   const [prodDate, setProdDate] = useState(initialNow.date);
@@ -226,6 +229,7 @@ export default function IqsInspectionPage() {
   const t = IQS_TEXT[lang] || IQS_TEXT.th;
   const lineMeta = LINE_META[lineCode] || LINE_META.ASSEMBLY;
   const isProcessLine = PROCESS_CODES.includes(lineCode);
+  const isProcessView = isProcessLine || (lineCode === 'PAINT' && paintMode === 'process');
   const currentLineDef = ALL_LINES.find((l) => l.code === lineCode) || ALL_LINES[0];
   const isPrivilegedRole = ['admin', 'creator', 'supervisor', 'qa', 'qc'].includes(
     String(user?.role || '').toLowerCase()
@@ -238,7 +242,7 @@ export default function IqsInspectionPage() {
   };
 
   useEffect(() => {
-    if (isProcessLine) return undefined;
+    if (isProcessView) return undefined;
     let cancelled = false;
     iqsApi.bootstrap(lineCode, true).then((res) => {
       if (cancelled || !res?.success || !res?.data) return;
@@ -249,10 +253,10 @@ export default function IqsInspectionPage() {
     return () => {
       cancelled = true;
     };
-  }, [lineCode, isProcessLine]);
+  }, [lineCode, isProcessView]);
 
   useEffect(() => {
-    if (isProcessLine) return undefined;
+    if (isProcessView) return undefined;
     let cancelled = false;
     clearTimeout(saveTimerRef.current);
     setLoadingSheet(true);
@@ -280,7 +284,7 @@ export default function IqsInspectionPage() {
     return () => {
       cancelled = true;
     };
-  }, [lineCode, prodDate, shift, sheetNo, defaultInspector, isProcessLine]);
+  }, [lineCode, prodDate, shift, sheetNo, defaultInspector, isProcessView]);
 
   useEffect(() => {
     return () => {
@@ -538,10 +542,10 @@ export default function IqsInspectionPage() {
     dirty: { text: t.statusDirty, cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800' },
     error: { text: t.statusError, cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800' },
   };
-  const effectiveSaveStatus = isProcessLine ? (processStatus.saveStatus || 'saved') : saveStatus;
-  const effectiveLoading = isProcessLine ? Boolean(processStatus.loading) : loadingSheet;
+  const effectiveSaveStatus = isProcessView ? (processStatus.saveStatus || 'saved') : saveStatus;
+  const effectiveLoading = isProcessView ? Boolean(processStatus.loading) : loadingSheet;
   const statusBadge = statusStyles[effectiveSaveStatus] || statusStyles.saved;
-  const headerDocNo = isProcessLine
+  const headerDocNo = isProcessView
     ? (processStatus.docNo || currentLineDef.docNo)
     : (sheet.doc_no || lineMeta.docNo);
 
@@ -721,7 +725,39 @@ export default function IqsInspectionPage() {
         </div>
       </div>
 
-      {isProcessLine ? (
+      {lineCode === 'PAINT' && (
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            โหมดบันทึกข้อมูลไลน์ Paint:
+          </div>
+          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => setPaintMode('tally')}
+              className={`h-8 px-3 rounded-md text-xs font-semibold transition-colors ${
+                paintMode === 'tally'
+                  ? 'bg-slate-900 text-white dark:bg-blue-600 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              นับ Defect 100%
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaintMode('process')}
+              className={`h-8 px-3 rounded-md text-xs font-semibold transition-colors ${
+                paintMode === 'process'
+                  ? 'bg-slate-900 text-white dark:bg-blue-600 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              วัดความหนาสี (Drawing)
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isProcessView ? (
         <IqsProcessWorkspace
           processCode={lineCode}
           initialTemplateId={qrTemplateId}

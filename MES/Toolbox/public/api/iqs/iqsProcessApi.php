@@ -18,11 +18,12 @@ require_once __DIR__ . '/../../db.php';
 require_once __DIR__ . '/../../utils/check_auth.php';
 require_once __DIR__ . '/../../utils/logger.php';
 
-const PROC_SUPPORTED = ['SPOT', 'BENDING', 'PRESS'];
+const PROC_SUPPORTED = ['PAINT', 'SPOT', 'BENDING', 'PRESS'];
 const PROC_DEFAULT_DOCS = [
+    'PAINT'   => 'IQS-OTI-PNT-001',
     'SPOT'    => 'IQS-OLY-001',
-    'BENDING' => 'IQS-OLY-BND-001',
-    'PRESS'   => 'IQS-OLY-PRS-001',
+    'BENDING' => 'IQS-OLY-002',
+    'PRESS'   => 'IQS-OLY-003',
 ];
 const PROC_SLOTS_DAY = [
     'START 1', 'START 2',
@@ -32,6 +33,24 @@ const PROC_SLOTS_DAY = [
 ];
 const PROC_SLOTS_NIGHT = [
     'START 1', 'START 2',
+    '20.00', '21.00', '22.00', '23.00',
+    '01.00', '02.00', '03.00', '04.00',
+    '05.00', '06.00', '07.00',
+];
+const PROC_SLOTS_LOT_11 = [
+    'HEAD 1', 'HEAD 2', 'HEAD 3',
+    'CTR 1', 'CTR 2', 'CTR 3',
+    'LAST 1', 'LAST 2', 'LAST 3',
+    'QC First', 'QC Last',
+];
+const PROC_SLOTS_PAINT_DAY = [
+    'First',
+    '08.00', '09.00', '10.00', '11.00',
+    '13.00', '14.00', '15.00', '16.00',
+    '17.00', '18.00', '19.00',
+];
+const PROC_SLOTS_PAINT_NIGHT = [
+    'First',
     '20.00', '21.00', '22.00', '23.00',
     '01.00', '02.00', '03.00', '04.00',
     '05.00', '06.00', '07.00',
@@ -85,8 +104,41 @@ function canManageProcTemplates(): bool {
     return hasRole(['admin', 'creator', 'manager', 'supervisor', 'qa', 'qc']);
 }
 
+function defaultSamplingModeForProcess(string $processCode): string {
+    if ($processCode === 'BENDING' || $processCode === 'PRESS') return 'LOT_11';
+    if ($processCode === 'PAINT') return 'PAINT_12';
+    return 'HOURLY_13';
+}
+
+function normalizeSamplingMode(?string $raw, string $processCode = 'SPOT'): string {
+    $m = strtoupper(trim((string)$raw));
+    if (in_array($m, ['HOURLY_13', 'LOT_11', 'PAINT_12'], true)) {
+        return $m;
+    }
+    return defaultSamplingModeForProcess($processCode);
+}
+
+function procSlotLabelsByMode(string $mode, string $shift): array {
+    $m = strtoupper(trim($mode));
+    if ($m === 'LOT_11') return PROC_SLOTS_LOT_11;
+    if ($m === 'PAINT_12') return $shift === 'NIGHT' ? PROC_SLOTS_PAINT_NIGHT : PROC_SLOTS_PAINT_DAY;
+    return $shift === 'NIGHT' ? PROC_SLOTS_NIGHT : PROC_SLOTS_DAY;
+}
+
 function procSlotLabels(string $shift): array {
     return $shift === 'NIGHT' ? PROC_SLOTS_NIGHT : PROC_SLOTS_DAY;
+}
+
+function sanitizeExtraHeader($raw): array {
+    if (!is_array($raw)) return [];
+    $fields = ['code_color', 'gloss', 'cross_cut', 'lab_de', 'lot_no', 'remark'];
+    $clean = [];
+    foreach ($fields as $f) {
+        if (isset($raw[$f])) {
+            $clean[$f] = mb_substr(trim((string)$raw[$f]), 0, 200, 'UTF-8');
+        }
+    }
+    return $clean;
 }
 
 function resolveIqsDrawingsDir(): string {
@@ -145,7 +197,7 @@ function fetchTemplateWithSpecs(PDO $pdo, int $templateId): ?array {
         SELECT TOP 1 t.template_id, t.process_code, t.doc_no, t.fg_item_id, t.model_no,
                t.part_item_id, t.part_code, t.part_name, t.part_nos, t.dwg_no,
                t.document_id, t.drawing_image_path, t.drawing_note, t.default_machine_id,
-               t.is_active, d.file_name AS document_file_name, d.file_type AS document_file_type
+               t.sampling_mode, t.is_active, d.file_name AS document_file_name, d.file_type AS document_file_type
         FROM dbo.IQS_PROC_TEMPLATES t
         LEFT JOIN dbo.DOCUMENTS d ON d.id = t.document_id
         WHERE t.template_id = ?
@@ -156,7 +208,7 @@ function fetchTemplateWithSpecs(PDO $pdo, int $templateId): ?array {
 
     $stmtSpecs = $pdo->prepare("
         SELECT spec_id, template_id, group_name, item_no, spec_label, limit_text,
-               tool_name, input_type, min_val, max_val, pin_x, pin_y, sort_order
+               tool_name, input_type, min_val, max_val, pin_x, pin_y, is_ctq, sort_order
         FROM dbo.IQS_PROC_SPEC_ITEMS
         WHERE template_id = ?
         ORDER BY sort_order ASC, spec_id ASC
@@ -177,13 +229,18 @@ function fetchTemplateWithSpecs(PDO $pdo, int $templateId): ?array {
             'max_val'    => $s['max_val'] !== null ? (float)$s['max_val'] : null,
             'pin_x'      => $s['pin_x'] !== null ? (float)$s['pin_x'] : null,
             'pin_y'      => $s['pin_y'] !== null ? (float)$s['pin_y'] : null,
+            'is_ctq'     => !empty($s['is_ctq']),
             'sort_order' => (int)$s['sort_order'],
         ];
     }, $specs);
 
+    $samplingMode = normalizeSamplingMode($tpl['sampling_mode'] ?? null, (string)$tpl['process_code']);
+
     return [
         'template_id'        => (int)$tpl['template_id'],
         'process_code'       => (string)$tpl['process_code'],
+        'sampling_mode'      => $samplingMode,
+        'slot_count'         => count(procSlotLabelsByMode($samplingMode, 'DAY')),
         'doc_no'             => (string)$tpl['doc_no'],
         'fg_item_id'         => $tpl['fg_item_id'] !== null ? (int)$tpl['fg_item_id'] : null,
         'model_no'           => (string)$tpl['model_no'],
@@ -242,15 +299,16 @@ function evaluateSlotResult(array $specItems, array $rawValues): array {
     return ['values' => $cleanValues, 'result' => $result];
 }
 
-function formatProcSheet(array $sheetRow, array $slotRows, string $shift): array {
-    $labels = procSlotLabels($shift);
+function formatProcSheet(array $sheetRow, array $slotRows, string $shift, string $samplingMode = 'HOURLY_13'): array {
+    $labels = procSlotLabelsByMode($samplingMode, $shift);
+    $slotCount = count($labels);
     $slotMap = [];
     foreach ($slotRows as $sr) {
         $slotMap[(int)$sr['slot_index']] = $sr;
     }
 
     $slots = [];
-    for ($i = 0; $i < 13; $i++) {
+    for ($i = 0; $i < $slotCount; $i++) {
         $sr = $slotMap[$i] ?? null;
         $vals = [];
         if ($sr && !empty($sr['values_json'])) {
@@ -267,10 +325,17 @@ function formatProcSheet(array $sheetRow, array $slotRows, string $shift): array
         ];
     }
 
+    $extraHeader = [];
+    if (!empty($sheetRow['extra_header_json'])) {
+        $decExtra = json_decode((string)$sheetRow['extra_header_json'], true);
+        if (is_array($decExtra)) $extraHeader = sanitizeExtraHeader($decExtra);
+    }
+
     return [
         'sheet_id'        => (int)$sheetRow['sheet_id'],
         'template_id'     => (int)$sheetRow['template_id'],
         'process_code'    => (string)$sheetRow['process_code'],
+        'sampling_mode'   => $samplingMode,
         'prod_date'       => substr((string)$sheetRow['prod_date'], 0, 10),
         'shift'           => (string)$sheetRow['shift'],
         'page_no'         => (int)$sheetRow['page_no'],
@@ -285,6 +350,7 @@ function formatProcSheet(array $sheetRow, array $slotRows, string $shift): array
         'qc_name'         => (string)($sheetRow['qc_name'] ?? ''),
         'qc_approved_by'  => (string)($sheetRow['qc_approved_by'] ?? ''),
         'sup_approved_by' => (string)($sheetRow['sup_approved_by'] ?? ''),
+        'extra_header'    => empty($extraHeader) ? new stdClass() : $extraHeader,
         'checked_slots'   => (int)$sheetRow['checked_slots'],
         'ok_slots'        => (int)$sheetRow['ok_slots'],
         'ng_slots'        => (int)$sheetRow['ng_slots'],
@@ -296,8 +362,10 @@ function formatProcSheet(array $sheetRow, array $slotRows, string $shift): array
 
 function fetchProcSheet(PDO $pdo, int $templateId, string $prodDate, string $shift, int $pageNo): ?array {
     $stmt = $pdo->prepare("
-        SELECT TOP 1 * FROM dbo.IQS_PROC_SHEETS
-        WHERE template_id = ? AND prod_date = ? AND shift = ? AND page_no = ?
+        SELECT TOP 1 s.*, t.sampling_mode
+        FROM dbo.IQS_PROC_SHEETS s
+        LEFT JOIN dbo.IQS_PROC_TEMPLATES t ON t.template_id = s.template_id
+        WHERE s.template_id = ? AND s.prod_date = ? AND s.shift = ? AND s.page_no = ?
     ");
     $stmt->execute([$templateId, $prodDate, $shift, $pageNo]);
     $sheet = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -310,7 +378,8 @@ function fetchProcSheet(PDO $pdo, int $templateId, string $prodDate, string $shi
     ");
     $stmtSlots->execute([(int)$sheet['sheet_id']]);
     $slotRows = $stmtSlots->fetchAll(PDO::FETCH_ASSOC);
-    return formatProcSheet($sheet, $slotRows, $shift);
+    $samplingMode = normalizeSamplingMode($sheet['sampling_mode'] ?? null, (string)$sheet['process_code']);
+    return formatProcSheet($sheet, $slotRows, $shift, $samplingMode);
 }
 
 // ---------- Parse Request ----------
@@ -373,6 +442,7 @@ try {
                 SELECT t.template_id, t.process_code, t.doc_no, t.fg_item_id, t.model_no,
                        t.part_item_id, t.part_code, t.part_name, t.part_nos, t.dwg_no,
                        t.document_id, t.drawing_image_path, t.drawing_note, t.default_machine_id,
+                       t.sampling_mode,
                        COALESCE(s.overall_result, 'EMPTY') AS status_today,
                        COALESCE(s.checked_slots, 0) AS checked_slots_today
                 FROM dbo.IQS_PROC_TEMPLATES t
@@ -386,6 +456,12 @@ try {
             ");
             $stmtTpl->execute([$prodDate, $shift, $pageNo, $processCode]);
             $templates = $stmtTpl->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($templates as &$tplItem) {
+                $mode = normalizeSamplingMode($tplItem['sampling_mode'] ?? null, (string)$tplItem['process_code']);
+                $tplItem['sampling_mode'] = $mode;
+                $tplItem['slot_count'] = count(procSlotLabelsByMode($mode, $shift));
+            }
+            unset($tplItem);
 
             $fgModels = $pdo->query("
                 SELECT TOP 200 item_id, part_no, sku, part_description
@@ -469,6 +545,7 @@ try {
             $drawingPath = mb_substr(trim((string)($input['drawing_image_path'] ?? '')), 0, 300, 'UTF-8');
             $drawingNote = mb_substr(trim((string)($input['drawing_note'] ?? '')), 0, 500, 'UTF-8');
             $defaultMachineId = intval($input['default_machine_id'] ?? 0) ?: null;
+            $samplingMode = normalizeSamplingMode($input['sampling_mode'] ?? null, $processCode);
 
             if ($modelNo === '' || $partCode === '' || $partName === '') {
                 procJsonError('กรุณาระบุ Model, Part Code และชื่อชิ้นส่วนให้ครบถ้วน', 400);
@@ -487,14 +564,14 @@ try {
                     UPDATE dbo.IQS_PROC_TEMPLATES
                     SET process_code = ?, doc_no = ?, fg_item_id = ?, model_no = ?, part_item_id = ?,
                         part_code = ?, part_name = ?, part_nos = ?, dwg_no = ?, document_id = ?,
-                        drawing_image_path = ?, drawing_note = ?, default_machine_id = ?,
+                        drawing_image_path = ?, drawing_note = ?, default_machine_id = ?, sampling_mode = ?,
                         updated_by = ?, updated_at = SYSDATETIME()
                     WHERE template_id = ?
                 ");
                 $stmtUpd->execute([
                     $processCode, $docNo, $fgItemId, $modelNo, $partItemId,
                     $partCode, $partName, $partNos, $dwgNo, $documentId,
-                    $drawingPath, $drawingNote, $defaultMachineId, $userId, $templateId,
+                    $drawingPath, $drawingNote, $defaultMachineId, $samplingMode, $userId, $templateId,
                 ]);
                 $auditAction = 'UPDATE';
             } else {
@@ -502,13 +579,13 @@ try {
                     INSERT INTO dbo.IQS_PROC_TEMPLATES
                         (process_code, doc_no, fg_item_id, model_no, part_item_id, part_code, part_name,
                          part_nos, dwg_no, document_id, drawing_image_path, drawing_note, default_machine_id,
-                         is_active, created_by, updated_by)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+                         sampling_mode, is_active, created_by, updated_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
                 ");
                 $stmtIns->execute([
                     $processCode, $docNo, $fgItemId, $modelNo, $partItemId, $partCode, $partName,
                     $partNos, $dwgNo, $documentId, $drawingPath, $drawingNote, $defaultMachineId,
-                    $userId, $userId,
+                    $samplingMode, $userId, $userId,
                 ]);
                 $templateId = (int)$pdo->lastInsertId();
                 $auditAction = 'CREATE';
@@ -523,14 +600,14 @@ try {
             $stmtSpecUpd = $pdo->prepare("
                 UPDATE dbo.IQS_PROC_SPEC_ITEMS
                 SET group_name = ?, item_no = ?, spec_label = ?, limit_text = ?, tool_name = ?,
-                    input_type = ?, min_val = ?, max_val = ?, pin_x = ?, pin_y = ?, sort_order = ?
+                    input_type = ?, min_val = ?, max_val = ?, pin_x = ?, pin_y = ?, is_ctq = ?, sort_order = ?
                 WHERE spec_id = ? AND template_id = ?
             ");
             $stmtSpecIns = $pdo->prepare("
                 INSERT INTO dbo.IQS_PROC_SPEC_ITEMS
                     (template_id, group_name, item_no, spec_label, limit_text, tool_name,
-                     input_type, min_val, max_val, pin_x, pin_y, sort_order)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     input_type, min_val, max_val, pin_x, pin_y, is_ctq, sort_order)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
 
             foreach ($specItems as $idx => $sp) {
@@ -548,19 +625,20 @@ try {
                 $maxVal = ($sp['max_val'] !== null && $sp['max_val'] !== '' && is_numeric($sp['max_val'])) ? (float)$sp['max_val'] : null;
                 $pinX = ($sp['pin_x'] !== null && $sp['pin_x'] !== '' && is_numeric($sp['pin_x'])) ? (float)$sp['pin_x'] : null;
                 $pinY = ($sp['pin_y'] !== null && $sp['pin_y'] !== '' && is_numeric($sp['pin_y'])) ? (float)$sp['pin_y'] : null;
+                $isCtq = !empty($sp['is_ctq']) ? 1 : 0;
                 $sortOrder = $idx + 1;
 
                 $spId = intval($sp['spec_id'] ?? 0);
                 if ($spId > 0 && isset($validExisting[$spId])) {
                     $stmtSpecUpd->execute([
                         $groupName, $itemNo, $specLabel, $limitText, $toolName,
-                        $inputType, $minVal, $maxVal, $pinX, $pinY, $sortOrder, $spId, $templateId,
+                        $inputType, $minVal, $maxVal, $pinX, $pinY, $isCtq, $sortOrder, $spId, $templateId,
                     ]);
                     $keptIds[] = $spId;
                 } else {
                     $stmtSpecIns->execute([
                         $templateId, $groupName, $itemNo, $specLabel, $limitText, $toolName,
-                        $inputType, $minVal, $maxVal, $pinX, $pinY, $sortOrder,
+                        $inputType, $minVal, $maxVal, $pinX, $pinY, $isCtq, $sortOrder,
                     ]);
                     $keptIds[] = (int)$pdo->lastInsertId();
                 }
@@ -653,15 +731,19 @@ try {
             $qcName = mb_substr(trim((string)($input['qc_name'] ?? '')), 0, 150, 'UTF-8');
             $qcApprovedBy = mb_substr(trim((string)($input['qc_approved_by'] ?? '')), 0, 150, 'UTF-8');
             $supApprovedBy = mb_substr(trim((string)($input['sup_approved_by'] ?? '')), 0, 150, 'UTF-8');
+            $extraHeader = sanitizeExtraHeader($input['extra_header'] ?? []);
+            $extraHeaderJson = empty($extraHeader) ? null : json_encode($extraHeader, JSON_UNESCAPED_UNICODE);
 
             $rawSlots = is_array($input['slots'] ?? null) ? $input['slots'] : [];
-            $labels = procSlotLabels($shift);
+            $samplingMode = normalizeSamplingMode($tpl['sampling_mode'] ?? null, (string)$tpl['process_code']);
+            $labels = procSlotLabelsByMode($samplingMode, $shift);
+            $slotCount = count($labels);
             $checkedSlots = 0;
             $okSlots = 0;
             $ngSlots = 0;
             $preparedSlots = [];
 
-            for ($i = 0; $i < 13; $i++) {
+            for ($i = 0; $i < $slotCount; $i++) {
                 $src = is_array($rawSlots[$i] ?? null) ? $rawSlots[$i] : [];
                 $eval = evaluateSlotResult($tpl['spec_items'], is_array($src['values'] ?? null) ? $src['values'] : []);
                 if ($eval['result'] !== 'EMPTY') $checkedSlots++;
@@ -692,15 +774,16 @@ try {
                     UPDATE dbo.IQS_PROC_SHEETS
                     SET work_order_no = ?, po_no = ?, qty_total = ?, qty_ok = ?, qty_ng = ?,
                         machine_id = ?, machine_name = ?, operator_name = ?, qc_name = ?,
-                        qc_approved_by = ?, sup_approved_by = ?, checked_slots = ?, ok_slots = ?,
-                        ng_slots = ?, overall_result = ?, updated_by = ?, updated_at = SYSDATETIME()
+                        qc_approved_by = ?, sup_approved_by = ?, extra_header_json = ?,
+                        checked_slots = ?, ok_slots = ?, ng_slots = ?, overall_result = ?,
+                        updated_by = ?, updated_at = SYSDATETIME()
                     WHERE sheet_id = ?
                 ");
                 $stmtUpd->execute([
                     $workOrderNo, $poNo, $qtyTotal, $qtyOk, $qtyNg,
                     $machineId, $machineName, $operatorName, $qcName,
-                    $qcApprovedBy, $supApprovedBy, $checkedSlots, $okSlots,
-                    $ngSlots, $overallResult, $userId, $sheetId,
+                    $qcApprovedBy, $supApprovedBy, $extraHeaderJson,
+                    $checkedSlots, $okSlots, $ngSlots, $overallResult, $userId, $sheetId,
                 ]);
                 $auditAction = 'UPDATE';
             } else {
@@ -708,15 +791,15 @@ try {
                     INSERT INTO dbo.IQS_PROC_SHEETS
                         (template_id, process_code, prod_date, shift, page_no, work_order_no, po_no,
                          qty_total, qty_ok, qty_ng, machine_id, machine_name, operator_name,
-                         qc_name, qc_approved_by, sup_approved_by, checked_slots, ok_slots,
-                         ng_slots, overall_result, created_by, updated_by)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         qc_name, qc_approved_by, sup_approved_by, extra_header_json,
+                         checked_slots, ok_slots, ng_slots, overall_result, created_by, updated_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
                 $stmtIns->execute([
                     $templateId, $tpl['process_code'], $prodDate, $shift, $pageNo, $workOrderNo, $poNo,
                     $qtyTotal, $qtyOk, $qtyNg, $machineId, $machineName, $operatorName,
-                    $qcName, $qcApprovedBy, $supApprovedBy, $checkedSlots, $okSlots,
-                    $ngSlots, $overallResult, $userId, $userId,
+                    $qcName, $qcApprovedBy, $supApprovedBy, $extraHeaderJson,
+                    $checkedSlots, $okSlots, $ngSlots, $overallResult, $userId, $userId,
                 ]);
                 $sheetId = (int)$pdo->lastInsertId();
                 $auditAction = 'CREATE';
@@ -816,7 +899,8 @@ try {
                        CONVERT(varchar(10), s.prod_date, 23) AS prod_date,
                        s.shift, s.page_no, s.work_order_no, s.po_no, s.machine_name,
                        s.operator_name, s.qc_name, s.checked_slots, s.ok_slots, s.ng_slots,
-                       s.overall_result, t.model_no, t.part_code, t.part_name
+                       s.overall_result, t.model_no, t.part_code, t.part_name, t.sampling_mode,
+                       (CASE t.sampling_mode WHEN 'LOT_11' THEN 11 WHEN 'PAINT_12' THEN 12 ELSE 13 END) AS slot_count
                 FROM dbo.IQS_PROC_SHEETS s
                 INNER JOIN dbo.IQS_PROC_TEMPLATES t ON t.template_id = s.template_id
                 WHERE " . implode(' AND ', $where) . "

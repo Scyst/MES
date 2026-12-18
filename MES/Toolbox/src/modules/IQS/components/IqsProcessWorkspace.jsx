@@ -19,11 +19,41 @@ const PROC_SLOTS_NIGHT = [
   'START 1', 'START 2', '20.00', '21.00', '22.00', '23.00',
   '01.00', '02.00', '03.00', '04.00', '05.00', '06.00', '07.00'
 ];
+const PROC_SLOTS_LOT_11 = [
+  'HEAD 1', 'HEAD 2', 'HEAD 3',
+  'CTR 1', 'CTR 2', 'CTR 3',
+  'LAST 1', 'LAST 2', 'LAST 3',
+  'QC First', 'QC Last'
+];
+const PROC_SLOTS_PAINT_DAY = [
+  'First', '08.00', '09.00', '10.00', '11.00',
+  '13.00', '14.00', '15.00', '16.00', '17.00', '18.00', '19.00'
+];
+const PROC_SLOTS_PAINT_NIGHT = [
+  'First', '20.00', '21.00', '22.00', '23.00',
+  '01.00', '02.00', '03.00', '04.00', '05.00', '06.00', '07.00'
+];
 const PROC_START_DAY = [480, 480, 480, 540, 600, 660, 780, 840, 900, 960, 1020, 1080, 1140];
 const PROC_START_NIGHT = [1200, 1200, 1200, 1260, 1320, 1380, 1500, 1560, 1620, 1680, 1740, 1800, 1860];
+const PROC_START_PAINT_DAY = [480, 480, 540, 600, 660, 780, 840, 900, 960, 1020, 1080, 1140];
+const PROC_START_PAINT_NIGHT = [1200, 1200, 1260, 1320, 1380, 1500, 1560, 1620, 1680, 1740, 1800, 1860];
 
-function createEmptySlots(shift) {
-  const labels = shift === 'NIGHT' ? PROC_SLOTS_NIGHT : PROC_SLOTS_DAY;
+const DEFAULT_EXTRA_HEADER = { code_color: '', gloss: '', cross_cut: '', lab_de: '', lot_no: '', remark: '' };
+
+function defaultModeForProcess(processCode) {
+  if (processCode === 'BENDING' || processCode === 'PRESS') return 'LOT_11';
+  if (processCode === 'PAINT') return 'PAINT_12';
+  return 'HOURLY_13';
+}
+
+function getSamplingLabels(mode, shift) {
+  if (mode === 'LOT_11') return PROC_SLOTS_LOT_11;
+  if (mode === 'PAINT_12') return shift === 'NIGHT' ? PROC_SLOTS_PAINT_NIGHT : PROC_SLOTS_PAINT_DAY;
+  return shift === 'NIGHT' ? PROC_SLOTS_NIGHT : PROC_SLOTS_DAY;
+}
+
+function createEmptySlots(shift, mode = 'HOURLY_13') {
+  const labels = getSamplingLabels(mode, shift);
   return labels.map((label, idx) => ({
     slot_index: idx,
     slot_label: label,
@@ -34,20 +64,33 @@ function createEmptySlots(shift) {
   }));
 }
 
-function getCurrentProcSlotIndex(shift) {
+function getCurrentProcSlotIndex(shift, mode = 'HOURLY_13') {
+  if (mode === 'LOT_11') return 0;
   const now = new Date();
   let mins = now.getHours() * 60 + now.getMinutes();
-  if (shift === 'NIGHT') {
-    if (mins < 480) mins += 1440;
-    for (let i = PROC_START_NIGHT.length - 1; i >= 2; i--) {
-      if (mins >= PROC_START_NIGHT[i]) return i;
-    }
-    return 0;
-  }
-  for (let i = PROC_START_DAY.length - 1; i >= 2; i--) {
-    if (mins >= PROC_START_DAY[i]) return i;
+  const isPaint = mode === 'PAINT_12';
+  const startArr = shift === 'NIGHT'
+    ? (isPaint ? PROC_START_PAINT_NIGHT : PROC_START_NIGHT)
+    : (isPaint ? PROC_START_PAINT_DAY : PROC_START_DAY);
+  const firstHourIdx = isPaint ? 1 : 2;
+  if (shift === 'NIGHT' && mins < 480) mins += 1440;
+  for (let i = startArr.length - 1; i >= firstHourIdx; i--) {
+    if (mins >= startArr[i]) return i;
   }
   return 0;
+}
+
+function getSlotTopTag(mode, idx, shift) {
+  if (mode === 'LOT_11') {
+    if (idx < 3) return 'HEAD';
+    if (idx < 6) return 'CENTER';
+    if (idx < 9) return 'LAST';
+    return 'QC';
+  }
+  if (mode === 'PAINT_12') {
+    return idx === 0 ? 'FIRST' : (shift === 'NIGHT' ? 'ดึก' : 'เช้า');
+  }
+  return idx < 2 ? 'START' : (shift === 'NIGHT' ? 'ดึก' : 'เช้า');
 }
 
 function evaluateSpecDetail(spec, rawVal) {
@@ -113,6 +156,7 @@ export default function IqsProcessWorkspace({
   const [loadingBootstrap, setLoadingBootstrap] = useState(false);
 
   const [selectedTemplateId, setSelectedTemplateId] = useState(initialTemplateId ? Number(initialTemplateId) : null);
+  const [modelFilter, setModelFilter] = useState('ALL');
   const [templateDetail, setTemplateDetail] = useState(null);
 
   const [headerExpanded, setHeaderExpanded] = useState(false);
@@ -127,10 +171,12 @@ export default function IqsProcessWorkspace({
   const [qcName, setQcName] = useState(defaultUser);
   const [qcApprovedBy, setQcApprovedBy] = useState('');
   const [supApprovedBy, setSupApprovedBy] = useState('');
+  const [extraHeader, setExtraHeader] = useState(DEFAULT_EXTRA_HEADER);
 
-  const [slots, setSlots] = useState(() => createEmptySlots(initialNow.shift === 'N' ? 'NIGHT' : 'DAY'));
+  const initMode = defaultModeForProcess(processCode);
+  const [slots, setSlots] = useState(() => createEmptySlots(initialNow.shift === 'N' ? 'NIGHT' : 'DAY', initMode));
   const [activeSlotIdx, setActiveSlotIdx] = useState(() =>
-    getCurrentProcSlotIndex(initialNow.shift === 'N' ? 'NIGHT' : 'DAY')
+    getCurrentProcSlotIndex(initialNow.shift === 'N' ? 'NIGHT' : 'DAY', initMode)
   );
   const [loadingSheet, setLoadingSheet] = useState(false);
   const [syncStatus, setSyncStatus] = useState('saved');
@@ -185,13 +231,16 @@ export default function IqsProcessWorkspace({
 
   useEffect(() => {
     setTemplateDetail(null);
+    setModelFilter('ALL');
     loadBootstrap(initialTemplateId ? Number(initialTemplateId) : null);
   }, [processCode, prodDate, shift, pageNo, initialTemplateId, loadBootstrap]);
 
   const loadTemplateAndSheet = useCallback(async () => {
+    const fallbackMode = defaultModeForProcess(processCode);
     if (!selectedTemplateId) {
       setTemplateDetail(null);
-      setSlots(createEmptySlots(shift));
+      setSlots(createEmptySlots(shift, fallbackMode));
+      setExtraHeader(DEFAULT_EXTRA_HEADER);
       return;
     }
     setLoadingSheet(true);
@@ -204,6 +253,7 @@ export default function IqsProcessWorkspace({
 
       const tpl = tplRes.success ? tplRes.data?.template : null;
       setTemplateDetail(tpl);
+      const effectiveMode = tpl?.sampling_mode || fallbackMode;
 
       const s = sheetRes.success ? sheetRes.data?.sheet : null;
       if (s) {
@@ -218,8 +268,9 @@ export default function IqsProcessWorkspace({
         setQcName(s.qc_name || defaultUser);
         setQcApprovedBy(s.qc_approved_by || '');
         setSupApprovedBy(s.sup_approved_by || '');
+        setExtraHeader({ ...DEFAULT_EXTRA_HEADER, ...(s.extra_header || {}) });
 
-        const blank = createEmptySlots(shift);
+        const blank = createEmptySlots(shift, effectiveMode);
         const byIdx = {};
         (s.slots || []).forEach((sl) => { byIdx[Number(sl.slot_index)] = sl; });
         setSlots(blank.map((b, idx) => {
@@ -247,8 +298,13 @@ export default function IqsProcessWorkspace({
         setQcName(defaultUser);
         setQcApprovedBy('');
         setSupApprovedBy('');
-        setSlots(createEmptySlots(shift));
+        setExtraHeader(DEFAULT_EXTRA_HEADER);
+        setSlots(createEmptySlots(shift, effectiveMode));
       }
+      setActiveSlotIdx((prev) => {
+        const maxIdx = getSamplingLabels(effectiveMode, shift).length - 1;
+        return prev > maxIdx ? 0 : prev;
+      });
       setSyncStatus('saved');
     } catch (err) {
       console.error('Load IQS process sheet failed:', err);
@@ -257,7 +313,7 @@ export default function IqsProcessWorkspace({
       setTimeout(() => { isHydratingRef.current = false; }, 100);
       setLoadingSheet(false);
     }
-  }, [selectedTemplateId, prodDate, shift, pageNo, defaultUser, machines]);
+  }, [selectedTemplateId, prodDate, shift, pageNo, defaultUser, machines, processCode]);
 
   useEffect(() => {
     loadTemplateAndSheet();
@@ -271,11 +327,12 @@ export default function IqsProcessWorkspace({
     });
   }, [onStatusChange, templateDetail, defaultDocNo, syncStatus, loadingSheet, loadingBootstrap]);
 
-  const executeSave = useCallback(async (overrideSlots = null) => {
+  const executeSave = useCallback(async (overrideSlots = null, overrideExtra = null) => {
     if (!selectedTemplateId) return;
     setSyncStatus('saving');
     try {
       const targetSlots = overrideSlots || slots;
+      const targetExtra = overrideExtra || extraHeader;
       const res = await iqsProcessApi.saveSheet({
         template_id: selectedTemplateId,
         date: prodDate,
@@ -292,6 +349,7 @@ export default function IqsProcessWorkspace({
         qc_name: qcName,
         qc_approved_by: qcApprovedBy,
         sup_approved_by: supApprovedBy,
+        extra_header: targetExtra,
         slots: targetSlots.map((sl) => ({
           slot_index: sl.slot_index,
           values: sl.values,
@@ -317,15 +375,15 @@ export default function IqsProcessWorkspace({
     }
   }, [
     selectedTemplateId, prodDate, shift, pageNo, workOrderNo, poNo, qtyTotal, qtyOk, qtyNg,
-    machineId, machineName, operatorName, qcName, qcApprovedBy, supApprovedBy, slots
+    machineId, machineName, operatorName, qcName, qcApprovedBy, supApprovedBy, extraHeader, slots
   ]);
 
-  const scheduleSave = useCallback((nextSlots = null) => {
+  const scheduleSave = useCallback((nextSlots = null, nextExtra = null) => {
     if (isHydratingRef.current || !selectedTemplateId) return;
     setSyncStatus('dirty');
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
-      executeSave(nextSlots);
+      executeSave(nextSlots, nextExtra);
     }, 900);
   }, [executeSave, selectedTemplateId]);
 
@@ -372,6 +430,25 @@ export default function IqsProcessWorkspace({
     () => templates.find((t) => Number(t.template_id) === Number(selectedTemplateId)) || null,
     [templates, selectedTemplateId]
   );
+
+  const distinctModels = useMemo(() => {
+    const set = new Set();
+    templates.forEach((t) => {
+      if (t.model_no) set.add(t.model_no);
+    });
+    return Array.from(set);
+  }, [templates]);
+
+  const visibleTemplates = useMemo(() => {
+    if (modelFilter === 'ALL') return templates;
+    return templates.filter((t) => t.model_no === modelFilter);
+  }, [templates, modelFilter]);
+
+  const activeSamplingMode = templateDetail?.sampling_mode ||
+    selectedTemplateSummary?.sampling_mode ||
+    defaultModeForProcess(processCode);
+  const slotCount = slots.length || getSamplingLabels(activeSamplingMode, shift).length;
+  const isPaintSheet = processCode === 'PAINT' || activeSamplingMode === 'PAINT_12';
 
   const drawingSrc = useMemo(() => {
     if (!templateDetail) return '';
@@ -481,12 +558,13 @@ export default function IqsProcessWorkspace({
     setResetArmed(false);
     try {
       await iqsProcessApi.resetSheet({ templateId: selectedTemplateId, date: prodDate, shift, pageNo });
-      setSlots(createEmptySlots(shift));
+      setSlots(createEmptySlots(shift, activeSamplingMode));
       setWorkOrderNo('');
       setPoNo('');
       setQtyTotal('');
       setQtyOk('');
       setQtyNg('');
+      setExtraHeader(DEFAULT_EXTRA_HEADER);
       setSyncStatus('saved');
       loadBootstrap(selectedTemplateId);
     } catch (err) {
@@ -496,12 +574,13 @@ export default function IqsProcessWorkspace({
 
   const handleExportExcel = () => {
     if (!templateDetail) return;
-    const slotLabels = shift === 'NIGHT' ? PROC_SLOTS_NIGHT : PROC_SLOTS_DAY;
+    const slotLabels = getSamplingLabels(activeSamplingMode, shift);
     const rows = [
       ['INPROCESS QUALITY SHEET', processCode, templateDetail.doc_no || defaultDocNo],
       ['Model #', templateDetail.model_no, 'Part Name', templateDetail.part_name, 'Part No.', templateDetail.part_nos || templateDetail.part_code],
       ['Drawing No.', templateDetail.dwg_no || '-', 'Date', prodDate, 'Shift', shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน', 'Page', pageNo],
       ['Work Order', workOrderNo || '-', 'PO No.', poNo || '-', 'Machine', machineName || '-', 'Operator', operatorName || '-', 'QC', qcName || '-'],
+      ...(isPaintSheet ? [['Code Color', extraHeader.code_color || '-', 'Gloss (85±5)', extraHeader.gloss || '-', 'Cross Cut (5B)', extraHeader.cross_cut || '-', 'Lab (ΔE)', extraHeader.lab_de || '-', 'Lot No.', extraHeader.lot_no || '-']] : []),
       [],
       ['หัวข้อ / Group', 'No.', 'Spec', 'Limit', 'Tool', ...slotLabels]
     ];
@@ -560,8 +639,16 @@ export default function IqsProcessWorkspace({
     ? `${window.location.origin}${window.location.pathname}#/iqs?process=${processCode}&template_id=${qrTargetTemplate.template_id}`
     : '';
 
-  const activeSlot = slots[activeSlotIdx] || createEmptySlots(shift)[0];
+  const activeSlot = slots[activeSlotIdx] || createEmptySlots(shift, activeSamplingMode)[0];
   const activeSlotResult = slotEvaluations[activeSlotIdx] || 'EMPTY';
+  const ctqNgItems = specItems.filter(
+    (sp) => sp.is_ctq && evaluateSpecDetail(sp, activeSlot.values?.[sp.spec_id]).status === 'NG'
+  );
+  const slotGridColsClass = slotCount === 11
+    ? 'lg:grid-cols-[repeat(11,minmax(0,1fr))]'
+    : slotCount === 12
+    ? 'lg:grid-cols-[repeat(12,minmax(0,1fr))]'
+    : 'lg:grid-cols-[repeat(13,minmax(0,1fr))]';
 
   return (
     <div className="space-y-3">
@@ -605,17 +692,40 @@ export default function IqsProcessWorkspace({
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${getSlotStatusDotClass(selectedTemplateSummary?.status_today)}`} />
+                      {distinctModels.length > 1 && (
+                        <select
+                          value={modelFilter}
+                          onChange={(e) => {
+                            const nextModel = e.target.value;
+                            setModelFilter(nextModel);
+                            const pool = nextModel === 'ALL' ? templates : templates.filter((t) => t.model_no === nextModel);
+                            if (pool.length > 0 && !pool.some((t) => Number(t.template_id) === Number(selectedTemplateId))) {
+                              setSelectedTemplateId(Number(pool[0].template_id));
+                            }
+                          }}
+                          aria-label="Filter Model"
+                          className="h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-mono font-bold text-slate-900 dark:text-white"
+                        >
+                          <option value="ALL">ทุก Model ({templates.length})</option>
+                          {distinctModels.map((m) => (
+                            <option key={m} value={m}>{m}</option>
+                          ))}
+                        </select>
+                      )}
                       <select
                         value={selectedTemplateId || ''}
                         onChange={(e) => setSelectedTemplateId(Number(e.target.value))}
                         aria-label="Part Template"
                         className="h-9 max-w-full sm:max-w-[360px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm font-semibold text-slate-900 dark:text-white"
                       >
-                        {templates.map((tpl) => (
-                          <option key={tpl.template_id} value={tpl.template_id}>
-                            {tpl.model_no} · {tpl.part_name} ({tpl.checked_slots_today || 0}/13)
-                          </option>
-                        ))}
+                        {visibleTemplates.map((tpl) => {
+                          const cnt = tpl.slot_count || slotCount;
+                          return (
+                            <option key={tpl.template_id} value={tpl.template_id}>
+                              {tpl.model_no} · {tpl.part_name} ({tpl.checked_slots_today || 0}/{cnt})
+                            </option>
+                          );
+                        })}
                       </select>
                       <span className="font-mono font-bold text-slate-900 dark:text-white">{prodDate}</span>
                       <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs font-medium whitespace-nowrap">
@@ -634,7 +744,7 @@ export default function IqsProcessWorkspace({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="font-mono">ตรวจ {kpi.checked}/13</span>
+                      <span className="font-mono">ตรวจ {kpi.checked}/{slotCount}</span>
                       <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">OK {kpi.ok}</span>
                       <span className="font-mono text-rose-600 dark:text-rose-400 font-semibold">NG {kpi.ng}</span>
                       {kpi.result !== 'EMPTY' && (
@@ -642,6 +752,16 @@ export default function IqsProcessWorkspace({
                           kpi.result === 'OK' ? 'bg-emerald-600' : 'bg-rose-600'
                         }`}>
                           {kpi.result}
+                        </span>
+                      )}
+                      {isPaintSheet && extraHeader.code_color && (
+                        <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                          สี: {extraHeader.code_color}
+                        </span>
+                      )}
+                      {isPaintSheet && extraHeader.gloss && (
+                        <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                          Gloss: {extraHeader.gloss}
                         </span>
                       )}
                       {templateDetail && (
@@ -777,6 +897,80 @@ export default function IqsProcessWorkspace({
                       <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Supervisor Approved</label>
                       <input type="text" value={supApprovedBy} onChange={(e) => { setSupApprovedBy(e.target.value); scheduleSave(); }} className="w-full h-10 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs" />
                     </div>
+                    {isPaintSheet && (
+                      <div className="col-span-2 sm:col-span-3 lg:col-span-6 pt-2 border-t border-slate-100 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Code Color (First Piece)</label>
+                          <input
+                            type="text"
+                            value={extraHeader.code_color}
+                            onChange={(e) => {
+                              const next = { ...extraHeader, code_color: e.target.value };
+                              setExtraHeader(next);
+                              scheduleSave(null, next);
+                            }}
+                            placeholder="รหัสสี"
+                            className="w-full h-10 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Gloss (85±5)</label>
+                          <input
+                            type="text"
+                            value={extraHeader.gloss}
+                            onChange={(e) => {
+                              const next = { ...extraHeader, gloss: e.target.value };
+                              setExtraHeader(next);
+                              scheduleSave(null, next);
+                            }}
+                            placeholder="ค่าความเงา"
+                            className="w-full h-10 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Cross Cut (5B)</label>
+                          <input
+                            type="text"
+                            value={extraHeader.cross_cut}
+                            onChange={(e) => {
+                              const next = { ...extraHeader, cross_cut: e.target.value };
+                              setExtraHeader(next);
+                              scheduleSave(null, next);
+                            }}
+                            placeholder="5B / 4B"
+                            className="w-full h-10 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Lab (ΔE ≤ 2 / ≤ 3)</label>
+                          <input
+                            type="text"
+                            value={extraHeader.lab_de}
+                            onChange={(e) => {
+                              const next = { ...extraHeader, lab_de: e.target.value };
+                              setExtraHeader(next);
+                              scheduleSave(null, next);
+                            }}
+                            placeholder="ค่า ΔE"
+                            className="w-full h-10 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Lot No.</label>
+                          <input
+                            type="text"
+                            value={extraHeader.lot_no}
+                            onChange={(e) => {
+                              const next = { ...extraHeader, lot_no: e.target.value };
+                              setExtraHeader(next);
+                              scheduleSave(null, next);
+                            }}
+                            placeholder="เลข Lot สี"
+                            className="w-full h-10 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -786,18 +980,24 @@ export default function IqsProcessWorkspace({
                   {/* 13-Slot Inspection Cockpit + Drawing + High-Density Checklist */}
                   <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-xs font-bold text-slate-900 dark:text-white">ลงข้อมูลแต่ละช่วงเวลา</h2>
-                      <button
-                        type="button"
-                        onClick={() => setActiveSlotIdx(getCurrentProcSlotIndex(shift))}
-                        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700"
-                      >
-                        <Clock size={13} /> ไปช่วงเวลาปัจจุบัน
-                      </button>
+                      <h2 className="text-xs font-bold text-slate-900 dark:text-white">
+                        {activeSamplingMode === 'LOT_11'
+                          ? 'ลงข้อมูลตามช่วงล็อตผลิต (HEAD / CENTER / LAST / QC)'
+                          : 'ลงข้อมูลแต่ละช่วงเวลา'}
+                      </h2>
+                      {activeSamplingMode !== 'LOT_11' && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveSlotIdx(getCurrentProcSlotIndex(shift, activeSamplingMode))}
+                          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700"
+                        >
+                          <Clock size={13} /> ไปช่วงเวลาปัจจุบัน
+                        </button>
+                      )}
                     </div>
 
-                    {/* 13 Slot Tabs */}
-                    <div className="flex overflow-x-auto lg:grid lg:grid-cols-[repeat(13,minmax(0,1fr))] gap-1.5 pb-1 lg:pb-0">
+                    {/* Dynamic Slot Tabs (11 / 12 / 13) */}
+                    <div className={`flex overflow-x-auto lg:grid ${slotGridColsClass} gap-1.5 pb-1 lg:pb-0`}>
                       {slots.map((sl, idx) => {
                         const isSel = idx === activeSlotIdx;
                         const st = slotEvaluations[idx];
@@ -806,7 +1006,7 @@ export default function IqsProcessWorkspace({
                             key={sl.slot_label}
                             type="button"
                             onClick={() => setActiveSlotIdx(idx)}
-                            className={`min-w-[66px] lg:min-w-0 px-2 py-1.5 rounded-lg border text-left transition-all ${
+                            className={`min-w-[68px] lg:min-w-0 px-2 py-1.5 rounded-lg border text-left transition-all ${
                               isSel
                                 ? 'bg-slate-900 border-slate-900 text-white dark:bg-blue-600 dark:border-blue-600 shadow-sm'
                                 : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400'
@@ -814,7 +1014,7 @@ export default function IqsProcessWorkspace({
                           >
                             <div className="flex items-center justify-between gap-1">
                               <span className={`text-[9px] font-semibold leading-none ${isSel ? 'text-slate-300' : 'text-slate-400'}`}>
-                                {idx < 2 ? 'START' : (shift === 'NIGHT' ? 'ดึก' : 'เช้า')}
+                                {getSlotTopTag(activeSamplingMode, idx, shift)}
                               </span>
                               <span className={`w-2 h-2 rounded-full shrink-0 ${getSlotStatusDotClass(st)}`} />
                             </div>
@@ -904,7 +1104,7 @@ export default function IqsProcessWorkspace({
                         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-mono font-bold text-slate-900 dark:text-white">
-                              {activeSlotIdx < 2 ? 'START · ' : ''}{activeSlot.slot_label}
+                              {getSlotTopTag(activeSamplingMode, activeSlotIdx, shift)} · {activeSlot.slot_label}
                             </span>
                             <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                               activeSlotResult === 'OK'
@@ -920,6 +1120,13 @@ export default function IqsProcessWorkspace({
                             {activeSlot.first_saved_at ? `บันทึกครั้งแรก: ${String(activeSlot.first_saved_at).slice(0, 19)}` : ''}
                           </div>
                         </div>
+
+                        {ctqNgItems.length > 0 && (
+                          <div className="p-2.5 rounded-lg bg-rose-600 text-white text-xs font-bold flex items-center gap-2">
+                            <AlertCircle size={16} className="shrink-0" />
+                            <span>★ พบจุด CTQ หลุดสเปก (Min–Max) — กรุณาหยุดไลน์ผลิตและแจ้งหัวหน้างานทันที</span>
+                          </div>
+                        )}
 
                         {groupedSpecs.map((grp) => {
                           const hasPassFail = grp.items.some((i) => i.input_type === 'PASS_FAIL');
@@ -972,8 +1179,13 @@ export default function IqsProcessWorkspace({
                                           {sp.item_no}
                                         </span>
                                         <div className="min-w-0">
-                                          <div className="text-sm font-semibold text-slate-900 dark:text-white leading-snug">
-                                            {sp.spec_label}
+                                          <div className="text-sm font-semibold text-slate-900 dark:text-white leading-snug flex items-center gap-1.5 flex-wrap">
+                                            <span>{sp.spec_label}</span>
+                                            {sp.is_ctq && (
+                                              <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[10px] font-bold">
+                                                ★ CTQ
+                                              </span>
+                                            )}
                                           </div>
                                           <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                                             {sp.limit_text && <span>เกณฑ์: {sp.limit_text}</span>}
@@ -1156,12 +1368,15 @@ export default function IqsProcessWorkspace({
                           {groupedSpecs.map((grp) => (
                             <React.Fragment key={grp.name}>
                               <tr className="bg-slate-100/80 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700">
-                                <td colSpan={17} className="px-2 py-1 font-bold text-slate-700 dark:text-slate-200">{grp.name}</td>
+                                <td colSpan={4 + slotCount} className="px-2 py-1 font-bold text-slate-700 dark:text-slate-200">{grp.name}</td>
                               </tr>
                               {grp.items.map((sp) => (
                                 <tr key={sp.spec_id} className="border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50/70 dark:hover:bg-slate-900/30">
                                   <td className="p-1.5 font-mono font-semibold border-r border-slate-200 dark:border-slate-700">{sp.item_no}</td>
-                                  <td className="p-1.5 border-r border-slate-200 dark:border-slate-700">{sp.spec_label}</td>
+                                  <td className="p-1.5 border-r border-slate-200 dark:border-slate-700">
+                                    {sp.is_ctq && <span className="text-rose-600 font-bold mr-1">★</span>}
+                                    {sp.spec_label}
+                                  </td>
                                   <td className="p-1.5 text-slate-500 border-r border-slate-200 dark:border-slate-700">{sp.limit_text || '-'}</td>
                                   <td className="p-1.5 text-slate-500 border-r border-slate-200 dark:border-slate-700">{sp.tool_name || '-'}</td>
                                   {slots.map((sl, idx) => {
@@ -1347,7 +1562,7 @@ export default function IqsProcessWorkspace({
                       <span>{h.machine_name || '-'}</span>
                       {(h.qc_name || h.operator_name) && <span> · {h.qc_name || h.operator_name}</span>}
                     </div>
-                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 shrink-0">{h.checked_slots || 0}/13</span>
+                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 shrink-0">{h.checked_slots || 0}/{h.slot_count || slotCount}</span>
                   </div>
                 </button>
               ))}
@@ -1402,7 +1617,7 @@ export default function IqsProcessWorkspace({
                       <td className="px-4 py-2.5 font-mono">{h.po_no || '-'}</td>
                       <td className="px-4 py-2.5">{h.machine_name || '-'}</td>
                       <td className="px-4 py-2.5">{h.qc_name || h.operator_name || '-'}</td>
-                      <td className="px-4 py-2.5 text-right font-mono">{h.checked_slots || 0}/13</td>
+                      <td className="px-4 py-2.5 text-right font-mono">{h.checked_slots || 0}/{h.slot_count || slotCount}</td>
                       <td className="px-4 py-2.5 text-center">
                         <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                           h.overall_result === 'OK' ? 'bg-emerald-100 text-emerald-700' : h.overall_result === 'NG' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500'
@@ -1453,7 +1668,7 @@ export default function IqsProcessWorkspace({
                   <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">{tpl.model_no}</span>
                   <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-700 dark:text-slate-200">
                     <span className={`w-2 h-2 rounded-full ${getSlotStatusDotClass(tpl.status_today)}`} />
-                    {tpl.checked_slots_today || 0}/13
+                    {tpl.checked_slots_today || 0}/{tpl.slot_count || slotCount}
                   </span>
                 </div>
                 <div className="space-y-0.5">
@@ -1529,7 +1744,7 @@ export default function IqsProcessWorkspace({
                     <td className="px-4 py-2.5 text-center">
                       <span className="inline-flex items-center gap-1.5 font-mono">
                         <span className={`w-2 h-2 rounded-full ${getSlotStatusDotClass(tpl.status_today)}`} />
-                        {tpl.checked_slots_today || 0}/13
+                        {tpl.checked_slots_today || 0}/{tpl.slot_count || slotCount}
                       </span>
                     </td>
                     <td className="px-4 py-2.5 text-right whitespace-nowrap">
@@ -1579,9 +1794,10 @@ export default function IqsProcessWorkspace({
         machines={machines}
         drawings={drawings}
         onClose={() => setTemplateModalOpen(false)}
-        onSaved={(newId) => {
-          loadBootstrap(newId || selectedTemplateId);
-          if (newId) setSelectedTemplateId(Number(newId));
+        onSaved={(saved) => {
+          const savedId = typeof saved === 'object' && saved ? Number(saved.template_id) : Number(saved || 0);
+          loadBootstrap(savedId || selectedTemplateId);
+          if (savedId) setSelectedTemplateId(savedId);
         }}
       />
 
@@ -1648,6 +1864,9 @@ export default function IqsProcessWorkspace({
             <div style={{ textAlign: 'right', fontSize: 11 }}>
               <div>Doc No: {templateDetail.doc_no || defaultDocNo}{poNo ? ` | PO: ${poNo}` : ''}</div>
               <div>Date: {prodDate} | {shift} | Page {pageNo}</div>
+              {isPaintSheet && (extraHeader.code_color || extraHeader.gloss || extraHeader.lab_de) && (
+                <div>Color: {extraHeader.code_color || '-'} | Gloss: {extraHeader.gloss || '-'} | CrossCut: {extraHeader.cross_cut || '-'} | ΔE: {extraHeader.lab_de || '-'}</div>
+              )}
             </div>
           </div>
           <table>
@@ -1663,7 +1882,7 @@ export default function IqsProcessWorkspace({
             <tbody>
               {groupedSpecs.map((grp) => (
                 <React.Fragment key={grp.name}>
-                  <tr><td colSpan={17} style={{ fontWeight: 'bold', background: '#f8fafc' }}>{grp.name}</td></tr>
+                  <tr><td colSpan={4 + slotCount} style={{ fontWeight: 'bold', background: '#f8fafc' }}>{grp.name}</td></tr>
                   {grp.items.map((sp) => (
                     <tr key={sp.spec_id}>
                       <td>{sp.item_no}</td>
