@@ -12,15 +12,17 @@ const TABS = [
 
 const UAT_CASES = [
   { id: 'UAT-01', title: 'อัปโหลดหลายไฟล์ใหม่พร้อมกัน', role: 'Admin / QC', desc: 'ลากวางไฟล์ PDF ใหม่ 3 ไฟล์พร้อมกัน → ยืนยันนำเข้า → แสดงครบ 3 ไฟล์ สถานะ Rev.00' },
-  { id: 'UAT-02', title: 'Batch ตรวจจับไฟล์ซ้ำอัตโนมัติ', role: 'Admin / QC', desc: 'ลากวางไฟล์รุ่นใหม่ (เช่น -01.pdf) ที่รหัสตรงกับของเดิม → ระบบขึ้นแถบเหลือง "พบไฟล์เดิม" และตั้ง Revise ทับอัตโนมัติ' },
-  { id: 'UAT-03', title: 'สลับโหมดอัปโหลดแยกเฉพาะไฟล์', role: 'Admin / QC', desc: 'เปลี่ยน dropdown ของ 1 ไฟล์เป็น "อัปโหลดแยกใหม่" → ไฟล์ที่แยกขึ้นเป็นแถวใหม่โดยไม่ทับของเดิม' },
-  { id: 'UAT-04', title: 'Revise รายไฟล์ + ระบุ Rev / ECN', role: 'Admin / QC', desc: 'กด ⋮ → อัปเดตเวอร์ชัน → ใส่ไฟล์ใหม่, Rev.02, หมายเหตุ ECN → ป้ายเปลี่ยนเป็น Rev.02 และมีป้าย ประวัติ (3)' },
-  { id: 'UAT-05', title: 'ตรวจ History ว่าไฟล์เก่าไม่หาย', role: 'Admin / QC', desc: 'คลิกป้าย ประวัติ (3) → เห็นครบทั้ง Rev.02 ACTIVE, Rev.01 OBSOLETE และ Rev.00 OBSOLETE' },
-  { id: 'UAT-06', title: 'เปิดดูไฟล์ OBSOLETE พร้อมลายน้ำ', role: 'Admin / QC', desc: 'ในหน้าต่าง History กด "เปิดดู" ฉบับ OBSOLETE → แสดงแถบเตือนสีแดงและลายน้ำ OBSOLETE - DO NOT USE บน PDF' },
-  { id: 'UAT-07', title: 'กู้คืนเวอร์ชันเก่า (Restore)', role: 'Admin / QC', desc: 'ในหน้าต่าง History กด "กู้คืน" ที่ Rev.01 → Rev.01 กลับมาเป็น ACTIVE และ Rev.02 เปลี่ยนเป็น OBSOLETE' },
-  { id: 'UAT-08', title: 'เก็บไฟล์ซ้ำเดิมเข้าคลัง Obsolete', role: 'Admin / QC', desc: 'กด ⋮ → เก็บเข้าคลังยกเลิก → ไฟล์เก่าซ่อนจากหน้างาน และแสดงเมื่อ Admin เปิดปุ่ม "แสดงฉบับยกเลิก"' },
-  { id: 'UAT-09', title: 'ป้องกันหน้างานเปิดไฟล์เก่า', role: 'Operator', desc: 'Login บัญชีพนักงานหน้างาน → ค้นหา Part เห็นเฉพาะ ACTIVE และถูกบล็อก HTTP 403 หากเข้าลิงก์ OBSOLETE ตรงๆ' },
-  { id: 'UAT-10', title: 'การเรียงลำดับไฟล์ (Sort)', role: 'All Users', desc: 'สลับตัวเลือก อัปเดตล่าสุด / ชื่อไฟล์ A → Z / Z → A → รายการเรียงลำดับถูกต้อง (โฟลเดอร์อยู่บนเสมอ)' },
+  { id: 'UAT-02', title: 'อัปโหลดทั้งโฟลเดอร์ย่อย', role: 'Admin / QC', desc: 'กด + อัปโหลดเอกสาร → เลือกทั้งโฟลเดอร์ → ระบบดึงไฟล์พร้อมป้ายเส้นทางโฟลเดอร์ย่อยอัตโนมัติ' },
+  { id: 'UAT-03', title: 'Batch ตรวจจับไฟล์ซ้ำอัตโนมัติ', role: 'Admin / QC', desc: 'ลากวางไฟล์รุ่นใหม่ (เช่น -01.pdf) ที่รหัสตรงกับของเดิม → ระบบขึ้นแถบเหลือง "พบไฟล์เดิม" และตั้ง Revise ทับอัตโนมัติ' },
+  { id: 'UAT-04', title: 'สลับโหมดอัปโหลดแยกเฉพาะไฟล์', role: 'Admin / QC', desc: 'เปลี่ยน dropdown ของ 1 ไฟล์เป็น "อัปโหลดแยกใหม่" → ไฟล์ที่แยกขึ้นเป็นแถวใหม่โดยไม่ทับของเดิม' },
+  { id: 'UAT-05', title: 'Revise รายไฟล์ + ระบุ Rev / ECN', role: 'Admin / QC', desc: 'กด ⋮ → อัปเดตเวอร์ชัน → ใส่ไฟล์ใหม่, Rev.02, หมายเหตุ ECN → ป้ายเปลี่ยนเป็น Rev.02 และมีป้าย ประวัติ (3)' },
+  { id: 'UAT-06', title: 'ตรวจ History ว่าไฟล์เก่าไม่หาย', role: 'Admin / QC', desc: 'คลิกป้าย ประวัติ (3) → เห็นครบทั้ง Rev.02 ACTIVE, Rev.01 OBSOLETE และ Rev.00 OBSOLETE' },
+  { id: 'UAT-07', title: 'เปิดดูไฟล์ OBSOLETE พร้อมลายน้ำ', role: 'Admin / QC', desc: 'ในหน้าต่าง History กด "เปิดดู" ฉบับ OBSOLETE → แสดงแถบเตือนสีแดงและลายน้ำ OBSOLETE - DO NOT USE บน PDF' },
+  { id: 'UAT-08', title: 'กู้คืนเวอร์ชันเก่า (Restore)', role: 'Admin / QC', desc: 'ในหน้าต่าง History กด "กู้คืน" ที่ Rev.01 → Rev.01 กลับมาเป็น ACTIVE และ Rev.02 เปลี่ยนเป็น OBSOLETE' },
+  { id: 'UAT-09', title: 'เก็บไฟล์ซ้ำเดิมเข้าคลัง Obsolete', role: 'Admin / QC', desc: 'กด ⋮ → เก็บเข้าคลังยกเลิก → เมนูแสดงบรรทัดเดียว ไฟล์เก่าซ่อนจากหน้างาน และแสดงเมื่อ Admin เปิดปุ่ม "แสดงฉบับยกเลิก"' },
+  { id: 'UAT-10', title: 'ป้องกันหน้างานเปิดไฟล์เก่า', role: 'Operator', desc: 'Login บัญชีพนักงานหน้างาน → ค้นหา Part เห็นเฉพาะ ACTIVE และถูกบล็อก HTTP 403 หากเข้าลิงก์ OBSOLETE ตรงๆ' },
+  { id: 'UAT-11', title: 'เรียงลำดับ & ปุ่มคู่มือ/โหลด PDF', role: 'All Users', desc: 'สลับตัวเลือก อัปเดตล่าสุด / A → Z / Z → A และกด "คู่มือการใช้งาน" → เปิดอ่านและโหลด PDF ได้ถูกต้อง' },
+  { id: 'UAT-12', title: 'ทางเข้าเดิม Redirect มาระบบใหม่', role: 'All Users', desc: 'เปิดลิงก์หน้า Document Center เดิม (documentCenterUI.php) → เบราว์เซอร์พาเข้า /Toolbox/#/documents อัตโนมัติ' },
 ];
 
 export default function DocumentGuideModal({ isOpen, onClose }) {
@@ -119,7 +121,7 @@ export default function DocumentGuideModal({ isOpen, onClose }) {
 
               <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
                 <li>เปิดเข้าโฟลเดอร์ปลายทางแล้วกด <strong>+ อัปโหลดเอกสาร</strong> (แถบสีเขียว <strong>①</strong> ยืนยันว่าไม่ลบไฟล์เก่า)</li>
-                <li>ลากวาง Drawing / SOP หลายๆ ไฟล์พร้อมกันในช่องอัปโหลด (<strong>②</strong>) ระบบจะทยอยอัปโหลดทีละไฟล์ต่อเนื่องอัตโนมัติ</li>
+                <li>ลากวาง Drawing / SOP หลายๆ ไฟล์พร้อมกัน กด <strong>เลือกไฟล์ (หลายไฟล์)</strong> หรือกด <strong>เลือกทั้งโฟลเดอร์</strong> เพื่อนำเข้าพร้อมโฟลเดอร์ย่อย (<strong>②</strong>)</li>
                 <li>ระบบสแกนจับคู่ไฟล์ที่มีรหัสต้นเรื่องตรงกับของเดิมในโฟลเดอร์ให้ทันที (<strong>③</strong>) พร้อมตั้งเป็นโหมด <strong>Revise ทับ</strong> ให้</li>
                 <li>สามารถกดจัดการแบบกลุ่ม <strong>ใช้ Revise ทั้งหมดที่ซ้ำ</strong> หรือสลับแยกเป็นรายไฟล์ได้ (<strong>④</strong>)</li>
                 <li>ระบุเลข <code>Rev.</code> หรือหมายเหตุ ECN ร่วมกัน (<strong>⑤</strong>) แล้วกด <strong>ยืนยันนำเข้า</strong></li>
@@ -181,7 +183,7 @@ export default function DocumentGuideModal({ isOpen, onClose }) {
             <div className="space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <p className="text-xs text-slate-600 dark:text-slate-300">
-                  รายการทดสอบมาตรฐาน <strong>10 กรณี (UAT Checklist)</strong> — สามารถพิมพ์ใบเซ็นตรวจรับฉบับเต็มได้จากปุ่ม <strong>เปิด / ดาวน์โหลดคู่มือ PDF</strong> ด้านบน
+                  รายการทดสอบมาตรฐาน <strong>12 กรณี (UAT Checklist)</strong> — สามารถพิมพ์ใบเซ็นตรวจรับฉบับเต็มได้จากปุ่ม <strong>เปิด / ดาวน์โหลดคู่มือ PDF</strong> ด้านบน
                 </p>
               </div>
               <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
