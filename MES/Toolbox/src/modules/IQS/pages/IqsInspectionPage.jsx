@@ -60,22 +60,22 @@ function computeTotals(slots = []) {
 
 function KpiStrip({ totals, totalPct, warnLimit, t, compact = false }) {
   return (
-    <div className="grid grid-cols-3 gap-2">
-      <div className={`bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 ${compact ? 'px-3 py-2' : 'p-3'}`}>
+    <div className="grid grid-cols-3 gap-1.5 lg:gap-2">
+      <div className={`min-w-0 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 ${compact ? 'px-2 py-1.5 lg:px-3 lg:py-2' : 'p-3'}`}>
         <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{t.totalInspected}</div>
-        <div className={`${compact ? 'text-base' : 'text-xl'} font-bold font-mono tabular-nums text-slate-900 dark:text-white`}>
+        <div className={`${compact ? 'text-sm lg:text-base' : 'text-xl'} font-bold font-mono tabular-nums text-slate-900 dark:text-white truncate`}>
           {totals.totalQty.toLocaleString()}
         </div>
       </div>
-      <div className={`bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 ${compact ? 'px-3 py-2' : 'p-3'}`}>
+      <div className={`min-w-0 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 ${compact ? 'px-2 py-1.5 lg:px-3 lg:py-2' : 'p-3'}`}>
         <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{t.totalDefects}</div>
-        <div className={`${compact ? 'text-base' : 'text-xl'} font-bold font-mono tabular-nums text-slate-900 dark:text-white`}>
+        <div className={`${compact ? 'text-sm lg:text-base' : 'text-xl'} font-bold font-mono tabular-nums text-slate-900 dark:text-white truncate`}>
           {totals.totalDef.toLocaleString()}
         </div>
       </div>
-      <div className={`bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 ${compact ? 'px-3 py-2' : 'p-3'}`}>
+      <div className={`min-w-0 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 ${compact ? 'px-2 py-1.5 lg:px-3 lg:py-2' : 'p-3'}`}>
         <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{t.defectPct}</div>
-        <div className={`${compact ? 'text-base' : 'text-xl'} font-bold font-mono tabular-nums ${totalPct !== null && totalPct > warnLimit ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
+        <div className={`${compact ? 'text-sm lg:text-base' : 'text-xl'} font-bold font-mono tabular-nums truncate ${totalPct !== null && totalPct > warnLimit ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
           {totalPct !== null ? `${totalPct.toFixed(1)}%` : '–'}
         </div>
       </div>
@@ -929,29 +929,29 @@ export default function IqsInspectionPage() {
           {/* Main Split-Pane Workspace (Activates at Tablet Landscape md: 768px+) */}
           <div className="md:grid md:grid-cols-12 md:gap-3 lg:gap-4 items-start">
             {/* LEFT PANE: Primary Inspection Pad */}
-            <div className="md:col-span-8 space-y-2.5">
+            <div className="md:col-span-8 min-w-0 space-y-2.5">
               {/* Active Slot & Output Qty Control Bar */}
-              <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3">
-                <div className="flex items-center gap-1.5 w-full sm:w-auto">
+              <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-1.5 w-full xl:w-auto min-w-0">
                   <button
                     type="button"
                     disabled={activeSlot <= 0}
                     onClick={() => setActiveSlot((i) => Math.max(0, i - 1))}
-                    className="w-11 h-11 rounded-lg border border-slate-300 dark:border-slate-600 flex items-center justify-center shrink-0 disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg border border-slate-300 dark:border-slate-600 flex items-center justify-center shrink-0 disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-700"
                     aria-label="Previous slot"
                   >
                     <ChevronLeft size={18} />
                   </button>
-                  <div className="flex-1 sm:flex-none h-11 px-4 rounded-lg bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center gap-2 whitespace-nowrap">
-                    {activeSlot === liveSlotIdx && <span className="w-2 h-2 rounded-full bg-white animate-pulse" />}
-                    <span className="font-mono font-bold text-sm">{slotLabels[activeSlot]}</span>
-                    <span className="text-xs opacity-85 font-mono">({activeSlot + 1}/11)</span>
+                  <div className="flex-1 xl:flex-none min-w-0 h-10 sm:h-11 px-3 sm:px-4 rounded-lg bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center gap-2 whitespace-nowrap">
+                    {activeSlot === liveSlotIdx && <span className="w-2 h-2 rounded-full bg-white animate-pulse shrink-0" />}
+                    <span className="font-mono font-bold text-sm truncate">{slotLabels[activeSlot]}</span>
+                    <span className="text-xs opacity-85 font-mono shrink-0">({activeSlot + 1}/11)</span>
                   </div>
                   <button
                     type="button"
                     disabled={activeSlot >= 10}
                     onClick={() => setActiveSlot((i) => Math.min(10, i + 1))}
-                    className="w-11 h-11 rounded-lg border border-slate-300 dark:border-slate-600 flex items-center justify-center shrink-0 disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg border border-slate-300 dark:border-slate-600 flex items-center justify-center shrink-0 disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-700"
                     aria-label="Next slot"
                   >
                     <ChevronRight size={18} />
@@ -959,14 +959,14 @@ export default function IqsInspectionPage() {
                 </div>
 
                 {/* Qty Output Controls */}
-                <div className="w-full sm:w-auto">
+                <div className="w-full xl:w-auto min-w-0">
                   <div className="sm:hidden text-[11px] text-slate-500 dark:text-slate-400 mb-1">{t.qtyLabel}</div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="hidden sm:inline text-xs text-slate-500 dark:text-slate-400 mr-1 whitespace-nowrap">{t.qtyLabel}</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="hidden sm:inline text-xs text-slate-500 dark:text-slate-400 mr-1 whitespace-nowrap shrink-0">{t.qtyLabel}</span>
                     <button
                       type="button"
                       onClick={() => handleQtyChange((currentSlot.qty_inspected || 0) - 1)}
-                      className="h-11 w-11 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-lg active:scale-95"
+                      className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-lg active:scale-95"
                     >
                       −
                     </button>
@@ -976,26 +976,26 @@ export default function IqsInspectionPage() {
                       inputMode="numeric"
                       value={currentSlot.qty_inspected}
                       onChange={(e) => handleQtyChange(e.target.value)}
-                      className="flex-1 min-w-0 sm:flex-none sm:w-24 h-11 text-center font-mono font-bold text-lg rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 tabular-nums"
+                      className="flex-1 min-w-[56px] xl:flex-none xl:w-24 h-10 sm:h-11 text-center font-mono font-bold text-lg rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 tabular-nums"
                     />
                     <button
                       type="button"
                       onClick={() => handleQtyChange((currentSlot.qty_inspected || 0) + 1)}
-                      className="h-11 w-11 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-lg active:scale-95"
+                      className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold text-lg active:scale-95"
                     >
                       +
                     </button>
                     <button
                       type="button"
                       onClick={() => handleQtyChange((currentSlot.qty_inspected || 0) + 10)}
-                      className="h-11 w-12 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono font-semibold text-xs active:scale-95"
+                      className="h-10 w-11 sm:h-11 sm:w-12 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono font-semibold text-xs active:scale-95"
                     >
                       +10
                     </button>
                     <button
                       type="button"
                       onClick={() => handleQtyChange((currentSlot.qty_inspected || 0) + 50)}
-                      className="h-11 w-12 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono font-semibold text-xs active:scale-95"
+                      className="h-10 w-11 sm:h-11 sm:w-12 shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono font-semibold text-xs active:scale-95"
                     >
                       +50
                     </button>
@@ -1215,7 +1215,7 @@ export default function IqsInspectionPage() {
             </div>
 
             {/* RIGHT PANE (Desktop/Tablet Landscape Sticky): KPI + Active Slot + 11-Slot Timeline + Actions */}
-            <div className="hidden md:block md:col-span-4 md:sticky md:top-3 space-y-2.5">
+            <div className="hidden md:block md:col-span-4 min-w-0 md:sticky md:top-3 space-y-2.5">
               <KpiStrip totals={totals} totalPct={totalPct} warnLimit={warnLimit} t={t} compact />
 
               {/* Active Slot Defect Summary & Contextual Nut Locations */}

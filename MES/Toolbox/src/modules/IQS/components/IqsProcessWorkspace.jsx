@@ -1038,7 +1038,7 @@ export default function IqsProcessWorkspace({
                     {/* Split Workspace: Sticky Drawing (5 cols) + Compact Checklist (7 cols) starting at Tablet Landscape md: */}
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                       {/* Left: Drawing Panel */}
-                      <div className="md:col-span-5 md:sticky md:top-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 overflow-hidden">
+                      <div className="md:col-span-5 min-w-0 md:sticky md:top-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 overflow-hidden">
                         <div className="px-3 py-2 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 bg-white dark:bg-slate-800">
                           <span className="text-xs font-bold font-mono text-slate-800 dark:text-slate-100 truncate">
                             Drawing: {templateDetail.dwg_no || templateDetail.document_file_name || '-'}
@@ -1119,7 +1119,7 @@ export default function IqsProcessWorkspace({
                       </div>
 
                       {/* Right: High-Density Grouped Checklist */}
-                      <div className="md:col-span-7 space-y-2.5">
+                      <div className="md:col-span-7 min-w-0 space-y-2.5">
                         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-mono font-bold text-slate-900 dark:text-white">
