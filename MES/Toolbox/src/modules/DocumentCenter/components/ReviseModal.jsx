@@ -90,7 +90,7 @@ export default function ReviseModal({ item, isOpen, onClose, onSuccess }) {
           <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-[11px]">
             <ShieldCheck size={16} className="shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
             <span>
-              ไฟล์เวอร์ชันเดิมจะ<strong>ไม่ถูกลบทิ้ง</strong> — ระบบจะเก็บไว้ในประวัติเวอร์ชัน (Version History) สถานะ <code>OBSOLETE</code> และแสดงเฉพาะฉบับใหม่นี้ให้พนักงานหน้างาน
+              <strong>การควบคุมเวอร์ชันเอกสาร (ISO 9001):</strong> ฉบับก่อนหน้าจะถูกเปลี่ยนสถานะเป็น <code>OBSOLETE</code> และจัดเก็บไว้ในประวัติเวอร์ชัน (Version History) โดยระบบจะแสดงเฉพาะฉบับปัจจุบันในมุมมองผู้ใช้งานทั่วไป
             </span>
           </div>
 
@@ -135,7 +135,7 @@ export default function ReviseModal({ item, isOpen, onClose, onSuccess }) {
                   คลิกเพื่อเลือกไฟล์เวอร์ชันใหม่
                 </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  เก็บไฟล์เดิมไว้ในประวัติย้อนหลังอัตโนมัติ (Non-Destructive)
+                  จัดเก็บฉบับก่อนหน้าในประวัติเวอร์ชันอัตโนมัติ (Revision Control)
                 </p>
               </div>
             )}

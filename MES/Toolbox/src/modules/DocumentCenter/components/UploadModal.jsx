@@ -278,11 +278,11 @@ export default function UploadModal({ isOpen, onClose, currentFolderPath, folder
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
-            {/* ISO Assurance Strip */}
+            {/* ISO Revision Control Strip */}
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-200 text-[11px]">
               <ShieldCheck size={16} className="shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
               <span>
-                <strong>มาตรฐาน ISO 9001 (ไม่ลบไฟล์เก่า):</strong> หากเลือกโหมด <strong>อัปเดตเวอร์ชัน (Revise)</strong> ระบบจะเก็บไฟล์เดิมไว้ในประวัติเวอร์ชัน (History) สถานะ <code className="font-bold">OBSOLETE</code> และแสดงเฉพาะฉบับล่าสุดให้พนักงานหน้างาน
+                <strong>การควบคุมเวอร์ชันเอกสาร (ISO 9001):</strong> เมื่อเลือกโหมด Revise เอกสารฉบับเดิมจะถูกเปลี่ยนสถานะเป็น <code className="font-bold">OBSOLETE</code> เพื่อจัดเก็บในประวัติเวอร์ชัน (Version History) และแสดงเฉพาะฉบับล่าสุด (ACTIVE) ในมุมมองผู้ใช้งานทั่วไป
               </span>
             </div>
 
@@ -484,8 +484,8 @@ export default function UploadModal({ isOpen, onClose, currentFolderPath, folder
                                 : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
                             }`}
                           >
-                            <option value="revise">Revise ทับ (เก็บเดิมไว้ History)</option>
-                            <option value="new">อัปโหลดแยกใหม่</option>
+                            <option value="revise">อัปเดตเวอร์ชัน (Revise)</option>
+                            <option value="new">นำเข้าเป็นเอกสารใหม่</option>
                           </select>
                         )}
 

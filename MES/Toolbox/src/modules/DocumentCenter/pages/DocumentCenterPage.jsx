@@ -154,7 +154,7 @@ export default function DocumentCenterPage() {
   // Archive old/duplicate document as OBSOLETE without deleting physical file
   const handleMarkObsolete = async (item) => {
     const confirmed = window.confirm(
-      `ยืนยันจัดเก็บ '${item.file_name}' (${item.revision_no || 'Rev.00'}) เป็นฉบับยกเลิก (OBSOLETE)?\nไฟล์จะไม่ถูกลบทิ้ง แต่จะถูกซ่อนจากพนักงานหน้างาน (ผู้ดูแลดูย้อนหลังได้)`
+      `กรุณายืนยันการจัดเก็บ '${item.file_name}' (${item.revision_no || 'Rev.00'}) เป็นฉบับยกเลิก (OBSOLETE)\nเอกสารจะถูกจัดเก็บในประวัติอ้างอิง และไม่แสดงในมุมมองผู้ใช้งานทั่วไป`
     );
     if (!confirmed) return;
 

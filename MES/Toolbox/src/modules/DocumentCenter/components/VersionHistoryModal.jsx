@@ -58,7 +58,7 @@ export default function VersionHistoryModal({
 
   const handleRestore = async (ver) => {
     const confirmed = window.confirm(
-      `ยืนยันการกู้คืน '${ver.file_name}' (${ver.revision_no}) กลับมาเป็นฉบับใช้งานปัจจุบัน (ACTIVE)?\nฉบับที่ใช้งานอยู่ปัจจุบันจะถูกเปลี่ยนสถานะเป็น OBSOLETE แทน (ไม่มีการลบไฟล์)`
+      `กรุณายืนยันการกู้คืน '${ver.file_name}' (${ver.revision_no}) เป็นฉบับใช้งานปัจจุบัน (ACTIVE)\nเอกสารฉบับปัจจุบันจะถูกเปลี่ยนสถานะเป็น OBSOLETE และจัดเก็บในประวัติเวอร์ชัน`
     );
     if (!confirmed) return;
 

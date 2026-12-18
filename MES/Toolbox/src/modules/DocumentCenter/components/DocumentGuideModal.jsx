@@ -13,14 +13,14 @@ const TABS = [
 const UAT_CASES = [
   { id: 'UAT-01', title: 'อัปโหลดหลายไฟล์ใหม่พร้อมกัน', role: 'Admin / QC', desc: 'ลากวางไฟล์ PDF ใหม่ 3 ไฟล์พร้อมกัน → ยืนยันนำเข้า → แสดงครบ 3 ไฟล์ สถานะ Rev.00' },
   { id: 'UAT-02', title: 'อัปโหลดทั้งโฟลเดอร์ย่อย', role: 'Admin / QC', desc: 'กด + อัปโหลดเอกสาร → เลือกทั้งโฟลเดอร์ → ระบบดึงไฟล์พร้อมป้ายเส้นทางโฟลเดอร์ย่อยอัตโนมัติ' },
-  { id: 'UAT-03', title: 'Batch ตรวจจับไฟล์ซ้ำอัตโนมัติ', role: 'Admin / QC', desc: 'ลากวางไฟล์รุ่นใหม่ (เช่น -01.pdf) ที่รหัสตรงกับของเดิม → ระบบขึ้นแถบเหลือง "พบไฟล์เดิม" และตั้ง Revise ทับอัตโนมัติ' },
-  { id: 'UAT-04', title: 'สลับโหมดอัปโหลดแยกเฉพาะไฟล์', role: 'Admin / QC', desc: 'เปลี่ยน dropdown ของ 1 ไฟล์เป็น "อัปโหลดแยกใหม่" → ไฟล์ที่แยกขึ้นเป็นแถวใหม่โดยไม่ทับของเดิม' },
-  { id: 'UAT-05', title: 'Revise รายไฟล์ + ระบุ Rev / ECN', role: 'Admin / QC', desc: 'กด ⋮ → อัปเดตเวอร์ชัน → ใส่ไฟล์ใหม่, Rev.02, หมายเหตุ ECN → ป้ายเปลี่ยนเป็น Rev.02 และมีป้าย ประวัติ (3)' },
-  { id: 'UAT-06', title: 'ตรวจ History ว่าไฟล์เก่าไม่หาย', role: 'Admin / QC', desc: 'คลิกป้าย ประวัติ (3) → เห็นครบทั้ง Rev.02 ACTIVE, Rev.01 OBSOLETE และ Rev.00 OBSOLETE' },
+  { id: 'UAT-03', title: 'Batch ตรวจจับไฟล์ซ้ำอัตโนมัติ', role: 'Admin / QC', desc: 'ลากวางไฟล์รุ่นใหม่ (เช่น -01.pdf) ที่รหัสตรงกับของเดิม → ระบบแสดงแถบสถานะ "พบไฟล์เดิม" และตั้งค่าเป็นอัปเดตเวอร์ชัน (Revise) อัตโนมัติ' },
+  { id: 'UAT-04', title: 'สลับโหมดนำเข้าแยกเฉพาะไฟล์', role: 'Admin / QC', desc: 'เปลี่ยน dropdown ของ 1 ไฟล์เป็น "นำเข้าเป็นเอกสารใหม่" → เอกสารที่แยกจะถูกบันทึกเป็นรายการใหม่' },
+  { id: 'UAT-05', title: 'Revise รายไฟล์ + ระบุ Rev / ECN', role: 'Admin / QC', desc: 'กด ⋮ → อัปเดตเวอร์ชัน → เลือกไฟล์ใหม่, Rev.02, หมายเหตุ ECN → ป้ายเปลี่ยนเป็น Rev.02 และแสดงป้าย ประวัติ (3)' },
+  { id: 'UAT-06', title: 'ตรวจสอบประวัติเวอร์ชันย้อนหลัง (Version History)', role: 'Admin / QC', desc: 'คลิกป้าย ประวัติ (3) → แสดงรายการครบทุกฉบับ (Rev.02 ACTIVE, Rev.01 OBSOLETE, Rev.00 OBSOLETE) พร้อมข้อมูลผู้บันทึก' },
   { id: 'UAT-07', title: 'เปิดดูไฟล์ OBSOLETE พร้อมลายน้ำ', role: 'Admin / QC', desc: 'ในหน้าต่าง History กด "เปิดดู" ฉบับ OBSOLETE → แสดงแถบเตือนสีแดงและลายน้ำ OBSOLETE - DO NOT USE บน PDF' },
-  { id: 'UAT-08', title: 'กู้คืนเวอร์ชันเก่า (Restore)', role: 'Admin / QC', desc: 'ในหน้าต่าง History กด "กู้คืน" ที่ Rev.01 → Rev.01 กลับมาเป็น ACTIVE และ Rev.02 เปลี่ยนเป็น OBSOLETE' },
-  { id: 'UAT-09', title: 'เก็บไฟล์ซ้ำเดิมเข้าคลัง Obsolete', role: 'Admin / QC', desc: 'กด ⋮ → เก็บเข้าคลังยกเลิก → เมนูแสดงบรรทัดเดียว ไฟล์เก่าซ่อนจากหน้างาน และแสดงเมื่อ Admin เปิดปุ่ม "แสดงฉบับยกเลิก"' },
-  { id: 'UAT-10', title: 'ป้องกันหน้างานเปิดไฟล์เก่า', role: 'Operator', desc: 'Login บัญชีพนักงานหน้างาน → ค้นหา Part เห็นเฉพาะ ACTIVE และถูกบล็อก HTTP 403 หากเข้าลิงก์ OBSOLETE ตรงๆ' },
+  { id: 'UAT-08', title: 'กู้คืนเวอร์ชันเก่า (Restore)', role: 'Admin / QC', desc: 'ในหน้าต่าง History กด "กู้คืน" ที่ Rev.01 → Rev.01 กลับมาเป็น ACTIVE และ Rev.02 เปลี่ยนสถานะเป็น OBSOLETE' },
+  { id: 'UAT-09', title: 'จัดเก็บไฟล์ซ้ำเดิมเข้าคลัง Obsolete', role: 'Admin / QC', desc: 'กด ⋮ → เก็บเข้าคลังยกเลิก → เอกสารเดิมถูกซ่อนจากมุมมองทั่วไป และแสดงเมื่อผู้ดูแลเปิดปุ่ม "แสดงฉบับยกเลิก"' },
+  { id: 'UAT-10', title: 'ควบคุมการแสดงผลเฉพาะฉบับปัจจุบัน (ACTIVE)', role: 'Operator', desc: 'เข้าสู่ระบบด้วยบัญชีผู้ใช้งานทั่วไป → ค้นหา Part แสดงเฉพาะฉบับ ACTIVE และปฏิเสธการเข้าถึง HTTP 403 หากเปิดลิงก์ OBSOLETE โดยตรง' },
   { id: 'UAT-11', title: 'เรียงลำดับ & ปุ่มคู่มือ/โหลด PDF', role: 'All Users', desc: 'สลับตัวเลือก อัปเดตล่าสุด / A → Z / Z → A และกด "คู่มือการใช้งาน" → เปิดอ่านและโหลด PDF ได้ถูกต้อง' },
   { id: 'UAT-12', title: 'ทางเข้าเดิม Redirect มาระบบใหม่', role: 'All Users', desc: 'เปิดลิงก์หน้า Document Center เดิม (documentCenterUI.php) → เบราว์เซอร์พาเข้า /Toolbox/#/documents อัตโนมัติ' },
 ];
@@ -107,7 +107,7 @@ export default function DocumentGuideModal({ isOpen, onClose }) {
               <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs">
                 <ShieldCheck size={18} className="shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
                 <div>
-                  <strong>คำยืนยันความสบายใจ:</strong> การกด <strong>Revise (อัปเดตเวอร์ชัน)</strong> หรือ <strong>เก็บเข้าคลังยกเลิก (Obsolete)</strong> <strong>จะไม่ลบไฟล์เก่าออกจากระบบแม้แต่ไฟล์เดียว</strong> ไฟล์เดิมทุกฉบับถูกเก็บไว้ใน History ให้เปิดดูหรือกู้คืนได้ตลอดเวลา
+                  <strong>หลักการควบคุมเอกสาร (ISO 9001:2015):</strong> การปรับปรุงเวอร์ชัน (Revise) หรือการจัดเก็บเป็นฉบับยกเลิก (Obsolete) จะเปลี่ยนสถานะเอกสารฉบับเดิมเป็น <strong>OBSOLETE</strong> เพื่อจัดเก็บในประวัติเวอร์ชัน (Version History) สำหรับการตรวจสอบย้อนหลังหรือกู้คืนโดยผู้ดูแลเอกสาร
                 </div>
               </div>
 
@@ -120,11 +120,11 @@ export default function DocumentGuideModal({ isOpen, onClose }) {
               </div>
 
               <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-                <li>เปิดเข้าโฟลเดอร์ปลายทางแล้วกด <strong>+ อัปโหลดเอกสาร</strong> (แถบสีเขียว <strong>①</strong> ยืนยันว่าไม่ลบไฟล์เก่า)</li>
+                <li>เปิดเข้าโฟลเดอร์ปลายทางแล้วกด <strong>+ อัปโหลดเอกสาร</strong> (แถบข้อมูล <strong>①</strong> แสดงหลักการควบคุมเวอร์ชันตามมาตรฐาน ISO 9001)</li>
                 <li>ลากวาง Drawing / SOP หลายๆ ไฟล์พร้อมกัน กด <strong>เลือกไฟล์ (หลายไฟล์)</strong> หรือกด <strong>เลือกทั้งโฟลเดอร์</strong> เพื่อนำเข้าพร้อมโฟลเดอร์ย่อย (<strong>②</strong>)</li>
-                <li>ระบบสแกนจับคู่ไฟล์ที่มีรหัสต้นเรื่องตรงกับของเดิมในโฟลเดอร์ให้ทันที (<strong>③</strong>) พร้อมตั้งเป็นโหมด <strong>Revise ทับ</strong> ให้</li>
-                <li>สามารถกดจัดการแบบกลุ่ม <strong>ใช้ Revise ทั้งหมดที่ซ้ำ</strong> หรือสลับแยกเป็นรายไฟล์ได้ (<strong>④</strong>)</li>
-                <li>ระบุเลข <code>Rev.</code> หรือหมายเหตุ ECN ร่วมกัน (<strong>⑤</strong>) แล้วกด <strong>ยืนยันนำเข้า</strong></li>
+                <li>ระบบสแกนจับคู่รหัสเอกสารกับฉบับปัจจุบันในโฟลเดอร์โดยอัตโนมัติ (<strong>③</strong>) พร้อมกำหนดโหมด <strong>อัปเดตเวอร์ชัน (Revise)</strong></li>
+                <li>เลือกดำเนินการแบบกลุ่มด้วยปุ่ม <strong>ใช้ Revise ทั้งหมดที่ซ้ำ</strong> หรือปรับตั้งค่าแยกเป็นรายไฟล์ (<strong>④</strong>)</li>
+                <li>ระบุเลข <code>Rev.</code> หรือหมายเหตุ ECN (<strong>⑤</strong>) จากนั้นกด <strong>ยืนยันนำเข้า</strong></li>
               </ol>
             </>
           )}
@@ -140,10 +140,10 @@ export default function DocumentGuideModal({ isOpen, onClose }) {
               </div>
 
               <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-                <li><strong>จัดเรียง &amp; ดูฉบับยกเลิก (①):</strong> เปลี่ยนการเรียงเป็น <code>ชื่อไฟล์ A → Z</code> เพื่อให้รหัสเดียวกันเรียงติดกัน และผู้ดูแลกดดูรายการยกเลิกได้</li>
-                <li><strong>ดูประวัติเวอร์ชัน (②):</strong> คลิกป้ายสีม่วง <code>ประวัติ (N)</code> หรือเมนู <code>⋮ → ประวัติเวอร์ชัน</code> เพื่อเปิดดู/ดาวน์โหลดฉบับเก่าทั้งหมด</li>
-                <li><strong>จัดการไฟล์เก่าที่วางปนอยู่เดิม (③):</strong> กด <code>⋮ → เก็บเข้าคลังยกเลิก (Obsolete)</code> เพื่อซ่อนไฟล์เก่าออกจากหน้างานโดยไม่ลบไฟล์ทิ้ง</li>
-                <li><strong>กู้คืนเวอร์ชัน (④):</strong> หากต้องการย้อนกลับไปใช้เวอร์ชันก่อนหน้า กดปุ่ม <strong>กู้คืน</strong> ในหน้าต่าง History ได้ทันที</li>
+                <li><strong>จัดเรียง &amp; ดูฉบับยกเลิก (①):</strong> เปลี่ยนการเรียงลำดับเป็น <code>ชื่อไฟล์ A → Z</code> เพื่อให้รหัสเอกสารเดียวกันเรียงต่อกัน และผู้ดูแลเอกสารสามารถเปิดดูรายการ <code>OBSOLETE</code> ได้</li>
+                <li><strong>ตรวจสอบประวัติเวอร์ชัน (②):</strong> คลิกป้าย <code>ประวัติ (N)</code> หรือเมนู <code>⋮ → ประวัติเวอร์ชัน (History)</code> เพื่อเปิดดูหรือดาวน์โหลดฉบับก่อนหน้า</li>
+                <li><strong>จัดระเบียบเอกสารฉบับเก่า (③):</strong> เลือก <code>⋮ → เก็บเข้าคลังยกเลิก (Obsolete)</code> เพื่อซ่อนฉบับเก่าออกจากมุมมองหน้างานโดยยังคงเก็บไฟล์ไว้ในประวัติอ้างอิง</li>
+                <li><strong>กู้คืนเวอร์ชัน (④):</strong> กดปุ่ม <strong>กู้คืน</strong> ในหน้าต่าง History เพื่อนำฉบับก่อนหน้ากลับมาเป็นฉบับใช้งานปัจจุบัน (<code>ACTIVE</code>)</li>
               </ul>
             </>
           )}
@@ -164,7 +164,7 @@ export default function DocumentGuideModal({ isOpen, onClose }) {
                     มุมมองพนักงานหน้างาน (Operator)
                   </h4>
                   <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                    ค้นหาหรือเปิดโฟลเดอร์จะเห็น<strong>เฉพาะไฟล์สถานะ ACTIVE (ฉบับล่าสุด)</strong> เท่านั้น ไม่มีไฟล์เก่าวางปน และหากเปิดลิงก์ URL ของไฟล์เก่าโดยตรง ระบบจะบล็อกด้วย <code>HTTP 403 Access Denied</code> ทันที
+                    ค้นหาหรือเปิดโฟลเดอร์จะแสดง<strong>เฉพาะไฟล์สถานะ ACTIVE (ฉบับปัจจุบัน)</strong> เท่านั้น ไม่มีเอกสารฉบับยกเลิกแสดงปะปน และระบบจะปฏิเสธการเข้าถึงด้วย <code>HTTP 403 Access Denied</code> หากเปิดลิงก์เอกสาร <code>OBSOLETE</code> โดยตรง
                   </p>
                 </div>
                 <div className="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800">
