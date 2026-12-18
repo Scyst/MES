@@ -646,11 +646,11 @@ export default function IqsInspectionPage() {
               type="button"
               onClick={() => setGuideOpen(true)}
               className="h-9 px-2.5 sm:px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="คู่มือการใช้งานและรายการตรวจรับ UAT"
+              title={lang === 'zh' ? '使用指南与 UAT 清单' : lang === 'en' ? 'User Guide & UAT Checklist' : 'คู่มือการใช้งานและรายการตรวจรับ UAT'}
             >
               <HelpCircle size={15} className="text-blue-600 dark:text-blue-400" />
-              <span className="hidden sm:inline">คู่มือการใช้งาน</span>
-              <span className="sm:hidden">คู่มือ</span>
+              <span className="hidden sm:inline">{lang === 'zh' ? '使用指南' : lang === 'en' ? 'User Guide' : 'คู่มือการใช้งาน'}</span>
+              <span className="sm:hidden">{lang === 'zh' ? '指南' : lang === 'en' ? 'Guide' : 'คู่มือ'}</span>
             </button>
             <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
               {[
@@ -701,7 +701,7 @@ export default function IqsInspectionPage() {
               }`}
             >
               <BarChart3 size={14} className="shrink-0" />
-              <span className="xl:hidden">{lang === 'th' ? 'สถิติ' : t.tabStats}</span>
+              <span className="xl:hidden">{lang === 'zh' ? '统计' : lang === 'en' ? 'Stats' : 'สถิติ'}</span>
               <span className="hidden xl:inline">{t.tabStats}</span>
             </button>
             {showMasterTab && (
@@ -715,7 +715,7 @@ export default function IqsInspectionPage() {
                 }`}
               >
                 <Settings2 size={14} className="shrink-0" />
-                <span>ตั้งค่า</span>
+                <span>{lang === 'zh' ? '设置' : lang === 'en' ? 'Settings' : 'ตั้งค่า'}</span>
               </button>
             )}
           </div>
@@ -745,8 +745,12 @@ export default function IqsInspectionPage() {
       {lineCode === 'PAINT' && (
         <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 flex items-center justify-between gap-2">
           <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
-            <span className="hidden sm:inline">โหมดบันทึกข้อมูลไลน์ Paint:</span>
-            <span className="sm:hidden">โหมด Paint:</span>
+            <span className="hidden sm:inline">
+              {lang === 'zh' ? '喷涂线记录模式:' : lang === 'en' ? 'Paint Line Entry Mode:' : 'โหมดบันทึกข้อมูลไลน์ Paint:'}
+            </span>
+            <span className="sm:hidden">
+              {lang === 'zh' ? '喷涂模式:' : lang === 'en' ? 'Paint Mode:' : 'โหมด Paint:'}
+            </span>
           </div>
           <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0">
             <button
@@ -758,7 +762,7 @@ export default function IqsInspectionPage() {
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              นับ Defect 100%
+              {lang === 'zh' ? '100%不良计数' : lang === 'en' ? '100% Defect Count' : 'นับ Defect 100%'}
             </button>
             <button
               type="button"
@@ -769,7 +773,7 @@ export default function IqsInspectionPage() {
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              วัดความหนาสี (Drawing)
+              {lang === 'zh' ? '膜厚测量 (图纸)' : lang === 'en' ? 'Thickness (Drawing)' : 'วัดความหนาสี (Drawing)'}
             </button>
           </div>
         </div>
@@ -782,6 +786,7 @@ export default function IqsInspectionPage() {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           onStatusChange={setProcessStatus}
+          lang={lang}
         />
       ) : (
         <>

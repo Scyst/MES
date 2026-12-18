@@ -14,6 +14,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
 
   const [dateFrom, setDateFrom] = useState(() => addDaysStr(toLocalDateStr(), -29));
   const [dateTo, setDateTo] = useState(() => toLocalDateStr());
+  const [activePreset, setActivePreset] = useState('30');
   const [shiftFilter, setShiftFilter] = useState('ALL');
   const [modelFilter, setModelFilter] = useState('');
   const [loading, setLoading] = useState(false);
@@ -51,6 +52,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
   }, [loadStats]);
 
   const applyPreset = (preset) => {
+    setActivePreset(preset);
     const today = toLocalDateStr();
     if (preset === '7') {
       setDateFrom(addDaysStr(today, -6));
@@ -100,27 +102,24 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
         {/* Mobile Quick Strip */}
         <div className="flex lg:hidden items-center justify-between gap-1.5">
           <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => applyPreset('7')}
-              className="px-2.5 py-1.5 rounded-md text-xs font-medium hover:bg-white dark:hover:bg-slate-700"
-            >
-              {t.d7}
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset('30')}
-              className="px-2.5 py-1.5 rounded-md text-xs font-medium hover:bg-white dark:hover:bg-slate-700"
-            >
-              {t.d30}
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset('all')}
-              className="px-2.5 py-1.5 rounded-md text-xs font-medium hover:bg-white dark:hover:bg-slate-700"
-            >
-              {t.all}
-            </button>
+            {[
+              { id: '7', label: t.d7 },
+              { id: '30', label: t.d30 },
+              { id: 'all', label: t.all },
+            ].map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => applyPreset(p.id)}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  activePreset === p.id
+                    ? 'bg-slate-900 text-white dark:bg-blue-600 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -164,7 +163,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
             <input
               type="date"
               value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
+              onChange={(e) => { setDateFrom(e.target.value); setActivePreset('custom'); }}
               className="w-full min-w-0 max-w-full h-10 px-2.5 sm:px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs sm:text-sm"
             />
           </div>
@@ -173,7 +172,7 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
             <input
               type="date"
               value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
+              onChange={(e) => { setDateTo(e.target.value); setActivePreset('custom'); }}
               className="w-full min-w-0 max-w-full h-10 px-2.5 sm:px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs sm:text-sm"
             />
           </div>
@@ -203,27 +202,24 @@ export default function IqsAnalyticsTab({ lineCode, lang = 'th', onOpenSheet, on
             </select>
           </div>
           <div className="hidden lg:flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => applyPreset('7')}
-              className="flex-1 h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
-            >
-              {t.d7}
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset('30')}
-              className="flex-1 h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
-            >
-              {t.d30}
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset('all')}
-              className="flex-1 h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
-            >
-              {t.all}
-            </button>
+            {[
+              { id: '7', label: t.d7 },
+              { id: '30', label: t.d30 },
+              { id: 'all', label: t.all },
+            ].map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => applyPreset(p.id)}
+                className={`flex-1 h-10 px-2 rounded-lg border text-xs font-semibold transition-colors ${
+                  activePreset === p.id
+                    ? 'bg-slate-900 border-slate-900 text-white dark:bg-blue-600 dark:border-blue-600'
+                    : 'border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
           </div>
           <div className="hidden lg:flex gap-2">
             <button

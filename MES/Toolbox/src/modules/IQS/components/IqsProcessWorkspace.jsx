@@ -41,6 +41,159 @@ const PROC_START_PAINT_NIGHT = [1200, 1200, 1260, 1320, 1380, 1500, 1560, 1620, 
 
 const DEFAULT_EXTRA_HEADER = { code_color: '', gloss: '', cross_cut: '', lab_de: '', lot_no: '', remark: '' };
 
+const PROC_I18N = {
+  th: {
+    allModels: 'ทั้งหมด',
+    editHeader: 'แก้ไขหัวใบ',
+    collapse: 'พับเก็บ',
+    save: 'บันทึก',
+    day: 'กลางวัน',
+    night: 'กลางคืน',
+    checked: 'ตรวจ',
+    lotTitle: 'ลงข้อมูลตามช่วงล็อตผลิต (HEAD / CENTER / LAST / QC)',
+    hourlyTitle: 'ลงข้อมูลแต่ละช่วงเวลา',
+    goCurrentSlot: 'ไปช่วงเวลาปัจจุบัน',
+    show: 'แสดง',
+    hide: 'ซ่อน',
+    fullscreen: 'ขยายเต็มจอ',
+    openPdf: 'เปิด PDF',
+    sourceFile: 'ไฟล์ต้นฉบับ',
+    notChecked: 'ยังไม่ได้ตรวจ',
+    passAll: 'ผ่านทั้งกลุ่ม',
+    copyPrev: 'ใช้ค่าเดิมจากช่วงก่อนหน้า',
+    pass: 'ผ่าน',
+    fail: 'ไม่ผ่าน',
+    measuredVal: 'ค่าที่วัด',
+    enterResult: 'ระบุผล',
+    inspector: 'ผู้ตรวจช่วงนี้:',
+    ctqAlert: '★ พบจุด CTQ หลุดสเปก (Min–Max) — กรุณาหยุดไลน์ผลิตและแจ้งหัวหน้างานทันที',
+    dateFrom: 'ตั้งแต่วันที่',
+    dateTo: 'ถึงวันที่',
+    d7: '7 วัน',
+    d30: '30 วัน',
+    all: 'ทั้งหมด',
+    loading: 'กำลังโหลด...',
+    fetch: 'ดึงข้อมูล',
+    addEntry: 'ลงข้อมูลใบตรวจ',
+    sheetCount: 'จำนวนใบตรวจ',
+    okSheets: 'ใบที่ผ่าน (OK)',
+    ngSheets: 'ใบที่พบ NG',
+    totalCheckedSlots: 'ช่วงเวลาที่ตรวจรวม',
+    historyPrefix: 'ประวัติใบตรวจสอบ',
+    tapToEdit: 'แตะแถวเพื่อเปิดแก้ไข',
+    loadingHistory: 'กำลังโหลดข้อมูลประวัติ...',
+    noHistory: 'ไม่พบประวัติในช่วงที่เลือก',
+    colDate: 'วันที่',
+    colShiftPage: 'กะ / หน้า',
+    colModelPart: 'Model / Part',
+    colMachine: 'เครื่องจักร',
+    colInspector: 'ผู้ตรวจ',
+    colChecked: 'ตรวจแล้ว',
+    colResult: 'ผล',
+    colorLabel: 'สี',
+  },
+  zh: {
+    allModels: '全部',
+    editHeader: '编辑表头',
+    collapse: '收起',
+    save: '保存',
+    day: '白班',
+    night: '夜班',
+    checked: '已检',
+    lotTitle: '按批次区间录入 (HEAD / CENTER / LAST / QC)',
+    hourlyTitle: '按时间段录入',
+    goCurrentSlot: '当前时段',
+    show: '显示',
+    hide: '隐藏',
+    fullscreen: '全屏查看',
+    openPdf: '打开 PDF',
+    sourceFile: '原始文件',
+    notChecked: '未检验',
+    passAll: '全组通过',
+    copyPrev: '沿用上一时段数值',
+    pass: '通过',
+    fail: '不合格',
+    measuredVal: '实测值',
+    enterResult: '输入结果',
+    inspector: '本时段检验员:',
+    ctqAlert: '★ 发现 CTQ 关键点超差 (Min–Max) — 请立即停线并通知主管',
+    dateFrom: '开始日期',
+    dateTo: '结束日期',
+    d7: '7 天',
+    d30: '30 天',
+    all: '全部',
+    loading: '加载中...',
+    fetch: '查询',
+    addEntry: '新建检验单',
+    sheetCount: '检验单总数',
+    okSheets: '合格单 (OK)',
+    ngSheets: '异常单 (NG)',
+    totalCheckedSlots: '累计已检时段',
+    historyPrefix: '检验记录历史',
+    tapToEdit: '点击行可打开编辑',
+    loadingHistory: '正在加载历史记录...',
+    noHistory: '所选时段暂无记录',
+    colDate: '日期',
+    colShiftPage: '班次 / 页',
+    colModelPart: '型号 / 零件',
+    colMachine: '机台',
+    colInspector: '检验员',
+    colChecked: '已检',
+    colResult: '判定',
+    colorLabel: '颜色',
+  },
+  en: {
+    allModels: 'All',
+    editHeader: 'Edit Sheet',
+    collapse: 'Done',
+    save: 'Save',
+    day: 'Day',
+    night: 'Night',
+    checked: 'Checked',
+    lotTitle: 'Lot Sampling Entry (HEAD / CENTER / LAST / QC)',
+    hourlyTitle: 'Hourly Inspection Entry',
+    goCurrentSlot: 'Current Slot',
+    show: 'Show',
+    hide: 'Hide',
+    fullscreen: 'Fullscreen',
+    openPdf: 'Open PDF',
+    sourceFile: 'Source File',
+    notChecked: 'Pending',
+    passAll: 'Pass All',
+    copyPrev: 'Copy Previous Slot',
+    pass: 'OK',
+    fail: 'NG',
+    measuredVal: 'Value',
+    enterResult: 'Enter value',
+    inspector: 'Inspector:',
+    ctqAlert: '★ CTQ Out-of-Spec (Min–Max) — Stop production line and notify supervisor immediately',
+    dateFrom: 'From',
+    dateTo: 'To',
+    d7: '7D',
+    d30: '30D',
+    all: 'All',
+    loading: 'Loading...',
+    fetch: 'Refresh',
+    addEntry: 'New Sheet',
+    sheetCount: 'Total Sheets',
+    okSheets: 'OK Sheets',
+    ngSheets: 'NG Sheets',
+    totalCheckedSlots: 'Checked Slots',
+    historyPrefix: 'Inspection History',
+    tapToEdit: 'Tap a row to edit',
+    loadingHistory: 'Loading inspection history...',
+    noHistory: 'No records found in selected range',
+    colDate: 'Date',
+    colShiftPage: 'Shift / Page',
+    colModelPart: 'Model / Part',
+    colMachine: 'Machine',
+    colInspector: 'Inspector',
+    colChecked: 'Checked',
+    colResult: 'Result',
+    colorLabel: 'Color',
+  }
+};
+
 function defaultModeForProcess(processCode) {
   if (processCode === 'BENDING' || processCode === 'PRESS') return 'LOT_11';
   if (processCode === 'PAINT') return 'PAINT_12';
@@ -142,8 +295,10 @@ export default function IqsProcessWorkspace({
   initialTemplateId = null,
   activeTab = 'entry',
   onTabChange,
-  onStatusChange
+  onStatusChange,
+  lang = 'th'
 }) {
+  const tr = PROC_I18N[lang] || PROC_I18N.th;
   const { user } = useAuth();
   const defaultUser = user?.fullname || user?.username || '';
   const initialNow = useMemo(() => getCurrentShiftInfo(), []);
@@ -193,8 +348,9 @@ export default function IqsProcessWorkspace({
   const [drawingZoomOpen, setDrawingZoomOpen] = useState(false);
   const [drawingCollapsed, setDrawingCollapsed] = useState(false);
 
-  const [statsFrom, setStatsFrom] = useState(() => addDaysStr(toLocalDateStr(new Date()), -14));
+  const [statsFrom, setStatsFrom] = useState(() => addDaysStr(toLocalDateStr(new Date()), -29));
   const [statsTo, setStatsTo] = useState(() => toLocalDateStr(new Date()));
+  const [statsPreset, setStatsPreset] = useState('30');
   const [statsSummary, setStatsSummary] = useState({ sheet_count: 0, ok_sheets: 0, ng_sheets: 0, checked_slots: 0 });
   const [statsHistory, setStatsHistory] = useState([]);
   const [loadingStats, setLoadingStats] = useState(false);
@@ -632,6 +788,7 @@ export default function IqsProcessWorkspace({
   }, [processCode, statsFrom, statsTo]);
 
   const applyStatsPreset = (days) => {
+    setStatsPreset(days);
     if (days === 'all') {
       setStatsFrom('');
       setStatsTo('');
@@ -639,7 +796,7 @@ export default function IqsProcessWorkspace({
     }
     const today = toLocalDateStr(new Date());
     setStatsTo(today);
-    setStatsFrom(addDaysStr(today, -Number(days)));
+    setStatsFrom(addDaysStr(today, -(Number(days) - 1)));
   };
 
   useEffect(() => {
@@ -715,9 +872,9 @@ export default function IqsProcessWorkspace({
                           }
                         }}
                         aria-label="Filter Model"
-                        className="h-9 shrink-0 max-w-[122px] sm:max-w-[165px] px-2 sm:px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white"
+                        className="h-9 shrink-0 max-w-[134px] sm:max-w-[165px] px-2 sm:px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white"
                       >
-                        <option value="ALL">ทุก Model ({templates.length})</option>
+                        <option value="ALL">{tr.allModels} ({templates.length})</option>
                         {distinctModels.map((m) => (
                           <option key={m} value={m}>{m}</option>
                         ))}
@@ -757,7 +914,7 @@ export default function IqsProcessWorkspace({
                       className="h-9 flex-1 min-[540px]:flex-none px-2.5 sm:px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700 inline-flex items-center justify-center gap-1 whitespace-nowrap"
                     >
                       {headerExpanded ? <Check size={13} /> : <SlidersHorizontal size={13} />}
-                      <span>{headerExpanded ? 'พับเก็บ' : 'แก้ไขหัวใบ'}</span>
+                      <span>{headerExpanded ? tr.collapse : tr.editHeader}</span>
                     </button>
                     <button
                       type="button"
@@ -765,18 +922,18 @@ export default function IqsProcessWorkspace({
                       disabled={syncStatus === 'saving'}
                       className="h-9 flex-1 min-[540px]:flex-none px-2.5 sm:px-3 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50"
                     >
-                      <Save size={13} /> <span>บันทึก</span>
+                      <Save size={13} /> <span>{tr.save}</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Row 2: Structured Metadata (Left) | Inspection Progress Summary (Right) */}
-                <div className="px-3 py-1.5 bg-slate-50/75 dark:bg-slate-900/40 border-t border-slate-100 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs">
+                <div className="px-3 py-1.5 bg-slate-50/75 dark:bg-slate-900/40 border-t border-slate-100 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11px] sm:text-xs">
                   <div className="flex flex-wrap items-center gap-1.5 min-w-0 text-slate-600 dark:text-slate-300">
                     <span className="inline-flex items-center gap-1.5 shrink-0">
                       <span className="font-mono font-bold text-slate-900 dark:text-white">{prodDate}</span>
                       <span className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-medium whitespace-nowrap">
-                        {shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน'} · #{pageNo}
+                        {shift === 'NIGHT' ? tr.night : tr.day} · #{pageNo}
                       </span>
                     </span>
                     {templateDetail?.dwg_no && (
@@ -784,11 +941,17 @@ export default function IqsProcessWorkspace({
                         DWG: {templateDetail.dwg_no}
                       </span>
                     )}
-                    {templateDetail && (templateDetail.part_nos || templateDetail.part_code) && (
-                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 truncate max-w-[200px] sm:max-w-[260px]">
-                        PART: {templateDetail.part_nos || templateDetail.part_code}
-                      </span>
-                    )}
+                    {(() => {
+                      const partLabel = String(templateDetail?.part_nos || templateDetail?.part_code || '').trim();
+                      const dwgLabel = String(templateDetail?.dwg_no || '').trim();
+                      const isRedundant = Boolean(dwgLabel && partLabel && dwgLabel.toUpperCase().includes(partLabel.toUpperCase()));
+                      if (!partLabel || isRedundant) return null;
+                      return (
+                        <span className="hidden md:inline-block font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 truncate max-w-[220px]">
+                          PART: {partLabel}
+                        </span>
+                      );
+                    })()}
                     {poNo && (
                       <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 whitespace-nowrap">
                         PO: {poNo}
@@ -796,7 +959,7 @@ export default function IqsProcessWorkspace({
                     )}
                     {isPaintSheet && extraHeader.code_color && (
                       <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                        สี: {extraHeader.code_color}
+                        {tr.colorLabel}: {extraHeader.code_color}
                       </span>
                     )}
                     {isPaintSheet && extraHeader.gloss && (
@@ -806,18 +969,18 @@ export default function IqsProcessWorkspace({
                     )}
                   </div>
 
-                  <div className="inline-flex items-center gap-1.5 shrink-0 font-mono tabular-nums text-[11px]">
-                    <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold">
-                      ตรวจ {kpi.checked}/{slotCount}
+                  <div className="inline-flex items-center gap-1 shrink-0 font-mono tabular-nums text-[11px]">
+                    <span className="px-1.5 sm:px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold">
+                      {tr.checked} {kpi.checked}/{slotCount}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold">
+                    <span className="px-1.5 sm:px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold">
                       OK {kpi.ok}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-bold">
+                    <span className="px-1.5 sm:px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-bold">
                       NG {kpi.ng}
                     </span>
                     {kpi.result !== 'EMPTY' && (
-                      <span className={`px-2 py-0.5 rounded font-bold text-white ${
+                      <span className={`px-1.5 sm:px-2 py-0.5 rounded font-bold text-white ${
                         kpi.result === 'OK' ? 'bg-emerald-600' : 'bg-rose-600'
                       }`}>
                         {kpi.result}
@@ -1008,9 +1171,7 @@ export default function IqsProcessWorkspace({
                   <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <h2 className="text-xs font-bold text-slate-900 dark:text-white">
-                        {activeSamplingMode === 'LOT_11'
-                          ? 'ลงข้อมูลตามช่วงล็อตผลิต (HEAD / CENTER / LAST / QC)'
-                          : 'ลงข้อมูลแต่ละช่วงเวลา'}
+                        {activeSamplingMode === 'LOT_11' ? tr.lotTitle : tr.hourlyTitle}
                       </h2>
                       {activeSamplingMode !== 'LOT_11' && (
                         <button
@@ -1018,7 +1179,7 @@ export default function IqsProcessWorkspace({
                           onClick={() => setActiveSlotIdx(getCurrentProcSlotIndex(shift, activeSamplingMode))}
                           className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700"
                         >
-                          <Clock size={13} /> ไปช่วงเวลาปัจจุบัน
+                          <Clock size={13} /> {tr.goCurrentSlot}
                         </button>
                       )}
                     </div>
@@ -1066,7 +1227,7 @@ export default function IqsProcessWorkspace({
                               className="xl:hidden h-7 px-2 rounded-md border border-slate-300 dark:border-slate-600 text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-700"
                             >
                               {drawingCollapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
-                              <span>{drawingCollapsed ? 'แสดง' : 'ซ่อน'}</span>
+                              <span>{drawingCollapsed ? tr.show : tr.hide}</span>
                             </button>
                             {(isPdfDrawing || isImageDrawing) && drawingSrc && (
                               <button
@@ -1074,7 +1235,7 @@ export default function IqsProcessWorkspace({
                                 onClick={() => setDrawingZoomOpen(true)}
                                 className="h-7 px-2 rounded-md border border-slate-300 dark:border-slate-600 text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-700"
                               >
-                                <Maximize2 size={12} /> ขยายเต็มจอ
+                                <Maximize2 size={12} /> {tr.fullscreen}
                               </button>
                             )}
                             {templateDetail.document_id && (
@@ -1084,7 +1245,7 @@ export default function IqsProcessWorkspace({
                                 rel="noreferrer"
                                 className="h-7 px-2 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[11px] font-semibold inline-flex items-center gap-1"
                               >
-                                <ExternalLink size={12} /> {isDocPdf ? 'เปิด PDF' : 'ไฟล์ต้นฉบับ'}
+                                <ExternalLink size={12} /> {isDocPdf ? tr.openPdf : tr.sourceFile}
                               </a>
                             )}
                           </div>
@@ -1148,18 +1309,18 @@ export default function IqsProcessWorkspace({
                                 ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
                                 : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300'
                             }`}>
-                              {activeSlotResult === 'EMPTY' ? 'ยังไม่ได้ตรวจ' : activeSlotResult}
+                              {activeSlotResult === 'EMPTY' ? tr.notChecked : activeSlotResult}
                             </span>
                           </div>
                           <div className="text-[11px] font-mono text-slate-500">
-                            {activeSlot.first_saved_at ? `บันทึกครั้งแรก: ${String(activeSlot.first_saved_at).slice(0, 19)}` : ''}
+                            {activeSlot.first_saved_at ? `${String(activeSlot.first_saved_at).slice(0, 19)}` : ''}
                           </div>
                         </div>
 
                         {ctqNgItems.length > 0 && (
                           <div className="p-2.5 rounded-lg bg-rose-600 text-white text-xs font-bold flex items-center gap-2">
                             <AlertCircle size={16} className="shrink-0" />
-                            <span>★ พบจุด CTQ หลุดสเปก (Min–Max) — กรุณาหยุดไลน์ผลิตและแจ้งหัวหน้างานทันที</span>
+                            <span>{tr.ctqAlert}</span>
                           </div>
                         )}
 
@@ -1179,7 +1340,7 @@ export default function IqsProcessWorkspace({
                                       onClick={() => passAllInGroup(grp.items)}
                                       className="h-6 px-2 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-semibold inline-flex items-center gap-1"
                                     >
-                                      <Check size={11} /> ผ่านทั้งกลุ่ม
+                                      <Check size={11} /> {tr.passAll}
                                     </button>
                                   )}
                                   {hasNumeric && activeSlotIdx > 0 && (
@@ -1188,7 +1349,7 @@ export default function IqsProcessWorkspace({
                                       onClick={() => copyPrevSlotNumbers(grp.items)}
                                       className="h-6 px-2 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-medium inline-flex items-center gap-1"
                                     >
-                                      <Copy size={11} /> ใช้ค่าเดิมจากช่วงก่อนหน้า
+                                      <Copy size={11} /> {tr.copyPrev}
                                     </button>
                                   )}
                                 </div>
@@ -1246,7 +1407,7 @@ export default function IqsProcessWorkspace({
                                                   : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200'
                                               }`}
                                             >
-                                              <Check size={14} /> ผ่าน
+                                              <Check size={14} /> {tr.pass}
                                             </button>
                                             <button
                                               type="button"
@@ -1257,7 +1418,7 @@ export default function IqsProcessWorkspace({
                                                   : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200'
                                               }`}
                                             >
-                                              <X size={14} /> ไม่ผ่าน
+                                              <X size={14} /> {tr.fail}
                                             </button>
                                           </>
                                         )}
@@ -1275,7 +1436,7 @@ export default function IqsProcessWorkspace({
                                               inputMode="decimal"
                                               value={currentVal}
                                               onChange={(e) => updateSlotValue(activeSlotIdx, sp.spec_id, e.target.value)}
-                                              placeholder="ค่าที่วัด"
+                                              placeholder={tr.measuredVal}
                                               className={`w-28 h-10 px-2.5 rounded-lg border font-mono tabular-nums text-sm text-center bg-white dark:bg-slate-800 ${
                                                 isOutOfSpec
                                                   ? 'border-rose-500 text-rose-600 font-bold'
@@ -1292,7 +1453,7 @@ export default function IqsProcessWorkspace({
                                             type="text"
                                             value={currentVal}
                                             onChange={(e) => updateSlotValue(activeSlotIdx, sp.spec_id, e.target.value)}
-                                            placeholder="ระบุผล"
+                                            placeholder={tr.enterResult}
                                             className="w-36 h-10 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm"
                                           />
                                         )}
@@ -1307,7 +1468,7 @@ export default function IqsProcessWorkspace({
 
                         <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 text-xs">
-                            <span className="text-slate-500">ผู้ตรวจช่วงนี้:</span>
+                            <span className="text-slate-500">{tr.inspector}</span>
                             <input
                               type="text"
                               value={activeSlot.inspector_name}
@@ -1460,106 +1621,105 @@ export default function IqsProcessWorkspace({
       )}
 
       {activeTab === 'stats' && (
-        <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3.5">
-            <div className="grid grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+        <div className="space-y-3.5">
+          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+            <div className="grid grid-cols-2 lg:grid-cols-6 gap-2 items-end">
               <div className="min-w-0">
-                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ตั้งแต่วันที่</label>
+                <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">{tr.dateFrom}</label>
                 <input
                   type="date"
                   value={statsFrom}
-                  onChange={(e) => setStatsFrom(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
+                  onChange={(e) => { setStatsFrom(e.target.value); setStatsPreset('custom'); }}
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs sm:text-sm"
                 />
               </div>
               <div className="min-w-0">
-                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ถึงวันที่</label>
+                <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">{tr.dateTo}</label>
                 <input
                   type="date"
                   value={statsTo}
-                  onChange={(e) => setStatsTo(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
+                  onChange={(e) => { setStatsTo(e.target.value); setStatsPreset('custom'); }}
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs sm:text-sm"
                 />
+              </div>
+              <div className="col-span-2 flex gap-1.5">
+                {[
+                  { id: '7', label: tr.d7 },
+                  { id: '30', label: tr.d30 },
+                  { id: 'all', label: tr.all }
+                ].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => applyStatsPreset(p.id)}
+                    className={`flex-1 h-9 px-2.5 rounded-lg border text-xs font-semibold transition-colors ${
+                      statsPreset === p.id
+                        ? 'bg-slate-900 border-slate-900 text-white dark:bg-blue-600 dark:border-blue-600'
+                        : 'border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
               </div>
               <div className="col-span-2 flex gap-1.5">
                 <button
                   type="button"
-                  onClick={() => applyStatsPreset('7')}
-                  className="flex-1 h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
-                >
-                  7 วัน
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyStatsPreset('30')}
-                  className="flex-1 h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
-                >
-                  30 วัน
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyStatsPreset('all')}
-                  className="flex-1 h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
-                >
-                  ทั้งหมด
-                </button>
-              </div>
-              <div className="col-span-2 flex gap-2">
-                <button
-                  type="button"
                   onClick={loadStats}
                   disabled={loadingStats}
-                  className="h-10 px-4 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-sm font-semibold inline-flex items-center justify-center shrink-0"
+                  className="h-9 px-3.5 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center shrink-0 disabled:opacity-50"
                 >
-                  {loadingStats ? 'กำลังโหลด...' : 'ดึงข้อมูล'}
+                  {loadingStats ? tr.loading : tr.fetch}
                 </button>
                 <button
                   type="button"
                   onClick={() => onTabChange?.('entry')}
-                  className="flex-1 h-10 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="flex-1 h-9 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
-                  <Plus size={15} /> ลงข้อมูลใบตรวจ
+                  <Plus size={14} /> {tr.addEntry}
                 </button>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-              <div className="text-xs text-slate-500 dark:text-slate-400">จำนวนใบตรวจ</div>
-              <div className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-0.5">{statsSummary.sheet_count || 0}</div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 sm:p-4">
+              <div className="text-xs text-slate-500 dark:text-slate-400">{tr.sheetCount}</div>
+              <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-slate-900 dark:text-white mt-0.5">{statsSummary.sheet_count || 0}</div>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-              <div className="text-xs text-slate-500 dark:text-slate-400">ใบที่ผ่าน (OK)</div>
-              <div className="text-2xl font-mono font-bold text-emerald-600 mt-0.5">{statsSummary.ok_sheets || 0}</div>
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 sm:p-4">
+              <div className="text-xs text-slate-500 dark:text-slate-400">{tr.okSheets}</div>
+              <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-emerald-600 mt-0.5">{statsSummary.ok_sheets || 0}</div>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-              <div className="text-xs text-slate-500 dark:text-slate-400">ใบที่พบ NG</div>
-              <div className="text-2xl font-mono font-bold text-rose-600 mt-0.5">{statsSummary.ng_sheets || 0}</div>
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 sm:p-4">
+              <div className="text-xs text-slate-500 dark:text-slate-400">{tr.ngSheets}</div>
+              <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-rose-600 mt-0.5">{statsSummary.ng_sheets || 0}</div>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-              <div className="text-xs text-slate-500 dark:text-slate-400">ช่วงเวลาที่ตรวจรวม</div>
-              <div className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-0.5">{statsSummary.checked_slots || 0}</div>
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 sm:p-4">
+              <div className="text-xs text-slate-500 dark:text-slate-400">{tr.totalCheckedSlots}</div>
+              <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-slate-900 dark:text-white mt-0.5">{statsSummary.checked_slots || 0}</div>
             </div>
           </div>
 
           <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-800 dark:text-slate-100">
-              ประวัติใบตรวจสอบ ({processCode}) — แตะแถวเพื่อเปิดแก้ไข
+            <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
+              {tr.historyPrefix} ({processCode}) — {tr.tapToEdit}
             </div>
 
             {/* Mobile Card List */}
             <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-700">
-              {statsHistory.length === 0 ? (
+              {loadingStats && statsHistory.length === 0 ? (
+                <div className="px-4 py-8 text-center text-xs text-slate-400">{tr.loadingHistory}</div>
+              ) : statsHistory.length === 0 ? (
                 <div className="px-4 py-8 text-center text-slate-400 space-y-3">
-                  <div>ไม่พบประวัติในช่วงที่เลือก</div>
+                  <div className="text-xs sm:text-sm">{tr.noHistory}</div>
                   <div>
                     <button
                       type="button"
                       onClick={() => onTabChange?.('entry')}
-                      className="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-1.5"
+                      className="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
                     >
-                      <Plus size={15} /> ลงข้อมูลใบตรวจ
+                      <Plus size={14} /> {tr.addEntry}
                     </button>
                   </div>
                 </div>
@@ -1580,7 +1740,7 @@ export default function IqsProcessWorkspace({
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">{String(h.prod_date).slice(0, 10)}</span>
                       <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs font-mono">
-                        {h.shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน'} #{h.page_no}
+                        {h.shift === 'NIGHT' ? tr.night : tr.day} #{h.page_no}
                       </span>
                     </div>
                     <span className={`px-2 py-0.5 rounded-full text-xs font-bold shrink-0 ${
@@ -1604,33 +1764,37 @@ export default function IqsProcessWorkspace({
               ))}
             </div>
 
-            {/* Desktop Table (Unchanged) */}
+            {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-500 dark:text-slate-400">
                   <tr>
-                    <th className="px-4 py-2.5">วันที่</th>
-                    <th className="px-4 py-2.5">กะ / หน้า</th>
-                    <th className="px-4 py-2.5">Model / Part</th>
+                    <th className="px-4 py-2.5">{tr.colDate}</th>
+                    <th className="px-4 py-2.5">{tr.colShiftPage}</th>
+                    <th className="px-4 py-2.5">{tr.colModelPart}</th>
                     <th className="px-4 py-2.5">PO No.</th>
-                    <th className="px-4 py-2.5">เครื่องจักร</th>
-                    <th className="px-4 py-2.5">ผู้ตรวจ</th>
-                    <th className="px-4 py-2.5 text-right">ตรวจแล้ว</th>
-                    <th className="px-4 py-2.5 text-center">ผล</th>
+                    <th className="px-4 py-2.5">{tr.colMachine}</th>
+                    <th className="px-4 py-2.5">{tr.colInspector}</th>
+                    <th className="px-4 py-2.5 text-right">{tr.colChecked}</th>
+                    <th className="px-4 py-2.5 text-center">{tr.colResult}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
-                  {statsHistory.length === 0 ? (
+                  {loadingStats && statsHistory.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-8 text-center text-slate-400">{tr.loadingHistory}</td>
+                    </tr>
+                  ) : statsHistory.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="px-4 py-8 text-center text-slate-400 space-y-3">
-                        <div>ไม่พบประวัติในช่วงที่เลือก</div>
+                        <div>{tr.noHistory}</div>
                         <div>
                           <button
                             type="button"
                             onClick={() => onTabChange?.('entry')}
                             className="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-1.5"
                           >
-                            <Plus size={15} /> ลงข้อมูลใบตรวจ
+                            <Plus size={15} /> {tr.addEntry}
                           </button>
                         </div>
                       </td>
@@ -1648,7 +1812,7 @@ export default function IqsProcessWorkspace({
                       className="hover:bg-blue-50/70 dark:hover:bg-slate-700/60 cursor-pointer transition-colors"
                     >
                       <td className="px-4 py-2.5 font-mono">{String(h.prod_date).slice(0, 10)}</td>
-                      <td className="px-4 py-2.5 font-mono">{h.shift === 'NIGHT' ? 'กลางคืน' : 'กลางวัน'} #{h.page_no}</td>
+                      <td className="px-4 py-2.5 font-mono">{h.shift === 'NIGHT' ? tr.night : tr.day} #{h.page_no}</td>
                       <td className="px-4 py-2.5"><span className="font-semibold">{h.model_no}</span> · {h.part_name}</td>
                       <td className="px-4 py-2.5 font-mono">{h.po_no || '-'}</td>
                       <td className="px-4 py-2.5">{h.machine_name || '-'}</td>
