@@ -699,9 +699,9 @@ export default function IqsProcessWorkspace({
             <>
               {/* Unified 2-Row Deterministic Context Toolbar (Row 1: Controls | Row 2: Metadata & Progress) */}
               <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-                {/* Row 1: Model + Part Selector | Primary Actions (Always aligned, never floats mid-line) */}
-                <div className="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                {/* Row 1: Model + Part Selector | Primary Actions (Single row from 540px+; balanced full-width actions on <540px) */}
+                <div className="px-3 py-2 flex flex-col min-[540px]:flex-row min-[540px]:items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
                     <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${getSlotStatusDotClass(selectedTemplateSummary?.status_today)}`} />
                     {distinctModels.length > 1 && (
                       <select
@@ -715,7 +715,7 @@ export default function IqsProcessWorkspace({
                           }
                         }}
                         aria-label="Filter Model"
-                        className="h-9 shrink-0 max-w-[140px] sm:max-w-[165px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white"
+                        className="h-9 shrink-0 max-w-[122px] sm:max-w-[165px] px-2 sm:px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white"
                       >
                         <option value="ALL">ทุก Model ({templates.length})</option>
                         {distinctModels.map((m) => (
@@ -727,7 +727,7 @@ export default function IqsProcessWorkspace({
                       value={selectedTemplateId || ''}
                       onChange={(e) => setSelectedTemplateId(Number(e.target.value))}
                       aria-label="Part Template"
-                      className="h-9 flex-1 min-w-0 lg:max-w-[420px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate"
+                      className="h-9 flex-1 min-w-0 lg:max-w-[420px] px-2 sm:px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate"
                     >
                       {visibleTemplates.map((tpl) => {
                         const cnt = tpl.slot_count || slotCount;
@@ -740,20 +740,21 @@ export default function IqsProcessWorkspace({
                     </select>
                   </div>
 
-                  <div className="flex items-center justify-end gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {templateDetail && (
                       <button
                         type="button"
                         onClick={() => setQrTargetTemplate(templateDetail)}
-                        className="h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700 inline-flex items-center gap-1"
+                        className="h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700 inline-flex items-center justify-center gap-1 shrink-0"
+                        title="QR Code ประจำชิ้นงาน"
                       >
-                        <QrCode size={14} /> <span className="hidden md:inline">QR</span>
+                        <QrCode size={14} /> <span className="hidden lg:inline">QR</span>
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => setHeaderExpanded((v) => !v)}
-                      className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700 inline-flex items-center gap-1 whitespace-nowrap"
+                      className="h-9 flex-1 min-[540px]:flex-none px-2.5 sm:px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700 inline-flex items-center justify-center gap-1 whitespace-nowrap"
                     >
                       {headerExpanded ? <Check size={13} /> : <SlidersHorizontal size={13} />}
                       <span>{headerExpanded ? 'พับเก็บ' : 'แก้ไขหัวใบ'}</span>
@@ -762,7 +763,7 @@ export default function IqsProcessWorkspace({
                       type="button"
                       onClick={() => executeSave()}
                       disabled={syncStatus === 'saving'}
-                      className="h-9 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+                      className="h-9 flex-1 min-[540px]:flex-none px-2.5 sm:px-3 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50"
                     >
                       <Save size={13} /> <span>บันทึก</span>
                     </button>
@@ -1050,10 +1051,10 @@ export default function IqsProcessWorkspace({
                       })}
                     </div>
 
-                    {/* Split Workspace: Sticky Drawing (5 cols) + Compact Checklist (7 cols) starting at Tablet Landscape md: */}
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                      {/* Left: Drawing Panel */}
-                      <div className="md:col-span-5 min-w-0 md:sticky md:top-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 overflow-hidden">
+                    {/* Split Workspace: Full-Width Drawing on All Tablets (< xl:); Sticky 2-Column Split on Wide Desktop (xl: 1280px+) */}
+                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+                      {/* Left / Top: Drawing Panel */}
+                      <div className="xl:col-span-5 min-w-0 xl:sticky xl:top-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 overflow-hidden">
                         <div className="px-3 py-2 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 bg-white dark:bg-slate-800">
                           <span className="text-xs font-bold font-mono text-slate-800 dark:text-slate-100 truncate">
                             Drawing: {templateDetail.dwg_no || templateDetail.document_file_name || '-'}
@@ -1062,7 +1063,7 @@ export default function IqsProcessWorkspace({
                             <button
                               type="button"
                               onClick={() => setDrawingCollapsed((v) => !v)}
-                              className="md:hidden h-7 px-2 rounded-md border border-slate-300 dark:border-slate-600 text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-700"
+                              className="xl:hidden h-7 px-2 rounded-md border border-slate-300 dark:border-slate-600 text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-700"
                             >
                               {drawingCollapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
                               <span>{drawingCollapsed ? 'แสดง' : 'ซ่อน'}</span>
@@ -1089,11 +1090,11 @@ export default function IqsProcessWorkspace({
                           </div>
                         </div>
 
-                        <div className={`bg-white dark:bg-slate-950 ${drawingCollapsed ? 'hidden md:block' : ''}`}>
+                        <div className={`bg-white dark:bg-slate-950 ${drawingCollapsed ? 'hidden xl:block' : ''}`}>
                           {drawingSrc && isPdfDrawing ? (
                             <PdfCanvasViewer
                               src={drawingSrc}
-                              className="h-[260px] sm:h-[320px] md:h-[460px]"
+                              className="h-[280px] sm:h-[360px] lg:h-[420px] xl:h-[480px]"
                               onClickZoom={() => setDrawingZoomOpen(true)}
                             />
                           ) : drawingSrc && isImageDrawing ? (
@@ -1101,7 +1102,7 @@ export default function IqsProcessWorkspace({
                               src={drawingSrc}
                               alt={templateDetail.dwg_no || templateDetail.part_name}
                               onClick={() => setDrawingZoomOpen(true)}
-                              className="w-full max-h-[240px] sm:max-h-[300px] md:max-h-[460px] object-contain cursor-zoom-in bg-white"
+                              className="w-full max-h-[280px] sm:max-h-[360px] lg:max-h-[440px] xl:max-h-[480px] object-contain cursor-zoom-in bg-white"
                             />
                           ) : drawingSrc ? (
                             <div className="py-10 px-4 text-center space-y-2">
@@ -1133,8 +1134,8 @@ export default function IqsProcessWorkspace({
                         )}
                       </div>
 
-                      {/* Right: High-Density Grouped Checklist */}
-                      <div className="md:col-span-7 min-w-0 space-y-2.5">
+                      {/* Right / Bottom: High-Density Grouped Checklist */}
+                      <div className="xl:col-span-7 min-w-0 space-y-2.5">
                         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-mono font-bold text-slate-900 dark:text-white">
