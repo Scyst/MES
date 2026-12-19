@@ -52,17 +52,29 @@ function isOutOfRange(string $paramKey, ?float $value): bool {
     return false;
 }
 
+function parseNullableFloat($raw): ?float {
+    if ($raw === null || $raw === '') return null;
+    if (!is_numeric($raw)) return null;
+    $val = floatval($raw);
+    return is_nan($val) || is_infinite($val) ? null : $val;
+}
+
+function parseNullableBool($raw): ?int {
+    if ($raw === null || $raw === '') return null;
+    if (is_bool($raw)) return $raw ? 1 : 0;
+    return ((int)$raw) ? 1 : 0;
+}
+
+function isDeadlockException(Throwable $e): bool {
+    $code = (string)$e->getCode();
+    $msg  = strtolower($e->getMessage());
+    return $code === '40001' || strpos($msg, '40001') !== false || strpos($msg, 'deadlock') !== false || strpos($msg, '1205') !== false;
+}
+
 $logDate        = trim($_POST['log_date']    ?? '');
 $shift          = strtoupper(trim($_POST['shift'] ?? ''));
 $timeSlot       = trim($_POST['time_slot']   ?? '');
-$stationNo      = intval($_POST['station_no'] ?? 0);
-$paramKey       = trim($_POST['parameter_key'] ?? '');
-$beforeValue    = isset($_POST['before_value']) && $_POST['before_value'] !== '' ? floatval($_POST['before_value']) : null;
-$afterValue     = isset($_POST['after_value'])  && $_POST['after_value']  !== '' ? floatval($_POST['after_value'])  : null;
-$chemAddedKg    = isset($_POST['chemical_added_kg']) && $_POST['chemical_added_kg'] !== '' ? floatval($_POST['chemical_added_kg']) : null;
-$isOverflow     = isset($_POST['is_overflow']) ? (bool)(int)$_POST['is_overflow'] : null;
-$noteEntry      = mb_substr(trim((string)($_POST['note'] ?? '')), 0, 500, 'UTF-8');
-$userId = $_SESSION['user']['id'];
+$userId         = $_SESSION['user']['id'];
 $validShifts    = ['DAY', 'NIGHT'];
 $validSlotsByShift = [
     'DAY'   => ['08:00-09:00','10:00-11:00','13:00-14:00','15:00-16:00','17:30-18:30','19:30-20:30'],
@@ -71,59 +83,112 @@ $validSlotsByShift = [
 
 $errors = [];
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $logDate)) $errors[] = 'Invalid date';
-if (!in_array($shift, $validShifts))                  $errors[] = 'Invalid shift';
-if ($shift && !in_array($timeSlot, $validSlotsByShift[$shift] ?? [])) $errors[] = 'Invalid time slot';
-if ($stationNo < 0 || $stationNo > 12)                 $errors[] = 'Invalid station';
-if (empty($paramKey))                                  $errors[] = 'Invalid param';
+if (!in_array($shift, $validShifts, true))          $errors[] = 'Invalid shift';
+if ($shift && !in_array($timeSlot, $validSlotsByShift[$shift] ?? [], true)) $errors[] = 'Invalid time slot';
+
+// Support both Batch Mode (items JSON array) and Single-Item Mode (backward compatible)
+$items = [];
+$isBatchMode = isset($_POST['items']) && $_POST['items'] !== '';
+
+if ($isBatchMode) {
+    $decoded = json_decode((string)$_POST['items'], true);
+    if (!is_array($decoded) || empty($decoded)) {
+        $errors[] = 'Invalid batch items';
+    } else {
+        foreach ($decoded as $idx => $rawItem) {
+            if (!is_array($rawItem)) {
+                $errors[] = "Invalid item at index {$idx}";
+                continue;
+            }
+            $stNo   = intval($rawItem['station_no'] ?? 0);
+            $pKey   = trim((string)($rawItem['parameter_key'] ?? ''));
+            if ($stNo < 0 || $stNo > 12) $errors[] = "Invalid station at index {$idx}";
+            if ($pKey === '')            $errors[] = "Invalid param at index {$idx}";
+
+            $bVal = parseNullableFloat($rawItem['before_value'] ?? null);
+            $items[] = [
+                'station_no'        => $stNo,
+                'parameter_key'     => $pKey,
+                'before_value'      => $bVal,
+                'after_value'       => parseNullableFloat($rawItem['after_value'] ?? null),
+                'chemical_added_kg' => parseNullableFloat($rawItem['chemical_added_kg'] ?? null),
+                'is_overflow'       => array_key_exists('is_overflow', $rawItem) ? parseNullableBool($rawItem['is_overflow']) : null,
+                'note'              => mb_substr(trim((string)($rawItem['note'] ?? '')), 0, 500, 'UTF-8'),
+                'oor'               => isOutOfRange($pKey, $bVal) ? 1 : 0,
+            ];
+        }
+    }
+} else {
+    $stationNo = intval($_POST['station_no'] ?? 0);
+    $paramKey  = trim($_POST['parameter_key'] ?? '');
+    if ($stationNo < 0 || $stationNo > 12) $errors[] = 'Invalid station';
+    if ($paramKey === '')                  $errors[] = 'Invalid param';
+
+    $bVal = parseNullableFloat($_POST['before_value'] ?? null);
+    $items[] = [
+        'station_no'        => $stationNo,
+        'parameter_key'     => $paramKey,
+        'before_value'      => $bVal,
+        'after_value'       => parseNullableFloat($_POST['after_value'] ?? null),
+        'chemical_added_kg' => parseNullableFloat($_POST['chemical_added_kg'] ?? null),
+        'is_overflow'       => isset($_POST['is_overflow']) ? parseNullableBool($_POST['is_overflow']) : null,
+        'note'              => mb_substr(trim((string)($_POST['note'] ?? '')), 0, 500, 'UTF-8'),
+        'oor'               => isOutOfRange($paramKey, $bVal) ? 1 : 0,
+    ];
+}
 
 if (!empty($errors)) {
     http_response_code(422);
     echo json_encode(['success' => false, 'data' => null, 'message' => implode(', ', $errors)]);
     exit;
 }
-$oor = isOutOfRange($paramKey, $beforeValue) ? 1 : 0;
 
-try {
-    $pdo->beginTransaction();
-    $stmtH = $pdo->prepare("
-        MERGE dbo.PAINT_CHEM_SHEET_HEADER AS target
-        USING (SELECT ? AS log_date, ? AS shift) AS src
-            ON target.log_date = src.log_date AND target.shift = src.shift
-        WHEN NOT MATCHED THEN
-            INSERT (log_date, shift, status) VALUES (src.log_date, src.shift, 'DRAFT');
-    ");
-    $stmtH->execute([$logDate, $shift]);
+$maxAttempts = 3;
+$headerId    = null;
+$anyOor      = false;
 
-    $stmtId = $pdo->prepare("SELECT header_id FROM dbo.PAINT_CHEM_SHEET_HEADER WHERE log_date = ? AND shift = ?");
-    $stmtId->execute([$logDate, $shift]);
-    $headerId = $stmtId->fetchColumn();
+for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+    try {
+        $pdo->beginTransaction();
 
-    $stmtStatus = $pdo->prepare("SELECT status FROM dbo.PAINT_CHEM_SHEET_HEADER WHERE header_id = ?");
-    $stmtStatus->execute([$headerId]);
-    $currentStatus = $stmtStatus->fetchColumn();
-    if ($currentStatus === 'APPROVED') {
-        $pdo->rollBack();
-        http_response_code(403);
-        echo json_encode(['success' => false, 'data' => null, 'message' => 'Approved sheets cannot be edited']);
-        exit;
-    }
+        // Acquire UPDLOCK + HOLDLOCK upfront on header to prevent S->X conversion deadlocks
+        $stmtH = $pdo->prepare("
+            MERGE dbo.PAINT_CHEM_SHEET_HEADER WITH (UPDLOCK, HOLDLOCK) AS target
+            USING (SELECT ? AS log_date, ? AS shift) AS src
+                ON target.log_date = src.log_date AND target.shift = src.shift
+            WHEN NOT MATCHED THEN
+                INSERT (log_date, shift, status) VALUES (src.log_date, src.shift, 'DRAFT');
+        ");
+        $stmtH->execute([$logDate, $shift]);
 
-    if ($stationNo === 0) {
-        $headerMap = ['conveyorSpeed' => 'conveyor_speed', 'bakeOven' => 'bake_oven_temp', 'dryOven' => 'dry_oven_temp'];
-        if (array_key_exists($paramKey, $headerMap)) {
-            $dbCol = $headerMap[$paramKey];
-            $stmtUpdateH = $pdo->prepare("UPDATE dbo.PAINT_CHEM_SHEET_HEADER SET {$dbCol} = ? WHERE header_id = ?");
-            $stmtUpdateH->execute([$beforeValue !== null ? $beforeValue : null, $headerId]);
+        $stmtHeader = $pdo->prepare("
+            SELECT header_id, status
+            FROM dbo.PAINT_CHEM_SHEET_HEADER WITH (UPDLOCK, HOLDLOCK)
+            WHERE log_date = ? AND shift = ?
+        ");
+        $stmtHeader->execute([$logDate, $shift]);
+        $headerRow = $stmtHeader->fetch(PDO::FETCH_ASSOC);
+        $headerId  = $headerRow ? (int)$headerRow['header_id'] : null;
+
+        if (!$headerId) {
+            throw new RuntimeException('Failed to resolve sheet header');
         }
-    } else {
+        if (($headerRow['status'] ?? '') === 'APPROVED') {
+            $pdo->rollBack();
+            http_response_code(403);
+            echo json_encode(['success' => false, 'data' => null, 'message' => 'Approved sheets cannot be edited']);
+            exit;
+        }
+
+        $headerMap = ['conveyorSpeed' => 'conveyor_speed', 'bakeOven' => 'bake_oven_temp', 'dryOven' => 'dry_oven_temp'];
         $stmtLog = $pdo->prepare("
-            MERGE dbo.PAINT_CHEM_LOG AS target
+            MERGE dbo.PAINT_CHEM_LOG WITH (UPDLOCK, HOLDLOCK) AS target
             USING (
                 SELECT ? AS header_id, ? AS time_slot, ? AS station_no, ? AS parameter_key
             ) AS src
-                ON  target.header_id    = src.header_id
-                AND target.time_slot    = src.time_slot
-                AND target.station_no   = src.station_no
+                ON  target.header_id     = src.header_id
+                AND target.time_slot     = src.time_slot
+                AND target.station_no    = src.station_no
                 AND target.parameter_key = src.parameter_key
             WHEN MATCHED THEN
                 UPDATE SET
@@ -141,24 +206,58 @@ try {
                         is_overflow, is_out_of_range, recorded_by, note)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
         ");
-        $stmtLog->execute([
-            $headerId, $timeSlot, $stationNo, $paramKey,
-            $beforeValue, $afterValue, $chemAddedKg, $isOverflow, $oor, $userId, $noteEntry,
-            $headerId, $timeSlot, $stationNo, $paramKey,
-            $beforeValue, $afterValue, $chemAddedKg, $isOverflow, $oor, $userId, $noteEntry,
-        ]);
-    }
 
-    $stmtTouch = $pdo->prepare("UPDATE dbo.PAINT_CHEM_SHEET_HEADER SET updated_at = GETDATE() WHERE header_id = ?");
-    $stmtTouch->execute([$headerId]);
-    $pdo->commit();
-    echo json_encode([
-        'success' => true,
-        'data'    => ['header_id' => $headerId, 'is_out_of_range' => (bool)$oor],
-        'message' => 'Saved',
-    ]);
-} catch (Exception $e) {
-    if ($pdo->inTransaction()) $pdo->rollBack();
-    http_response_code(500);
-    echo json_encode(['success' => false, 'data' => null, 'message' => $e->getMessage() . ' on line ' . $e->getLine()]);
+        $anyOor = false;
+        foreach ($items as $item) {
+            if ($item['oor']) $anyOor = true;
+
+            if ($item['station_no'] === 0) {
+                if (array_key_exists($item['parameter_key'], $headerMap)) {
+                    $dbCol = $headerMap[$item['parameter_key']];
+                    $stmtUpdateH = $pdo->prepare("UPDATE dbo.PAINT_CHEM_SHEET_HEADER SET {$dbCol} = ? WHERE header_id = ?");
+                    $stmtUpdateH->execute([$item['before_value'], $headerId]);
+                }
+            } else {
+                $stmtLog->execute([
+                    $headerId, $timeSlot, $item['station_no'], $item['parameter_key'],
+                    $item['before_value'], $item['after_value'], $item['chemical_added_kg'],
+                    $item['is_overflow'], $item['oor'], $userId, $item['note'],
+                    $headerId, $timeSlot, $item['station_no'], $item['parameter_key'],
+                    $item['before_value'], $item['after_value'], $item['chemical_added_kg'],
+                    $item['is_overflow'], $item['oor'], $userId, $item['note'],
+                ]);
+            }
+        }
+
+        $stmtTouch = $pdo->prepare("UPDATE dbo.PAINT_CHEM_SHEET_HEADER SET updated_at = GETDATE() WHERE header_id = ?");
+        $stmtTouch->execute([$headerId]);
+        $pdo->commit();
+
+        echo json_encode([
+            'success' => true,
+            'data'    => [
+                'header_id'       => $headerId,
+                'saved_count'     => count($items),
+                'is_out_of_range' => $anyOor,
+            ],
+            'message' => 'Saved',
+        ]);
+        exit;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if (isDeadlockException($e) && $attempt < $maxAttempts) {
+            usleep(80000 * $attempt);
+            continue;
+        }
+        error_log('[paintChem/save_slot] ' . $e->getMessage() . ' on line ' . $e->getLine());
+        http_response_code(500);
+        echo json_encode([
+            'success' => false,
+            'data'    => null,
+            'message' => 'ไม่สามารถบันทึกข้อมูลได้ชั่วคราว กรุณาลองใหม่อีกครั้ง',
+        ]);
+        exit;
+    }
 }

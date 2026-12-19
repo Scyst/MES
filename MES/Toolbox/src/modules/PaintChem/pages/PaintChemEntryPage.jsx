@@ -190,31 +190,52 @@ export default function PaintChemEntryPage() {
     setSlot(detectCurrentSlot(newShift));
   };
 
-  // Save current slot — iterate all station params and POST each
+  // Save current slot — send all station params + slot note in a single atomic batch POST (prevents SQL deadlocks)
   const handleSave = async () => {
     if (!isOnline) { showToast('error', 'ไม่มีการเชื่อมต่ออินเทอร์เน็ต'); return; }
     setSaving(true);
     try {
-      const requests = [];
+      const items = [];
       for (const station of STATIONS) {
         for (const param of station.params) {
           const val = slotValues[station.no]?.[param.key];
-          const formData = buildSlotFormData(station.no, param.key);
+          const item = {
+            station_no: station.no,
+            parameter_key: param.key,
+          };
           if (!(param.isOverflow || param.isOverflowType)) {
-            formData.append('before_value', val?.before ?? '');
-            formData.append('after_value',  val?.after  ?? '');
-            if (param.hasKg) formData.append('chemical_added_kg', val?.kg ?? '');
+            item.before_value = val?.before ?? '';
+            item.after_value  = val?.after  ?? '';
+            if (param.hasKg) item.chemical_added_kg = val?.kg ?? '';
           } else if (val?.isOverflow !== null && val?.isOverflow !== undefined) {
-            formData.append('is_overflow', val?.isOverflow ? '1' : '0');
+            item.is_overflow = val.isOverflow ? 1 : 0;
           }
-          requests.push(axios.post(`${API_BASE}/save_slot.php`, formData));
+          items.push(item);
         }
       }
-      await Promise.all([...requests, ...buildExtraRequests()]);
+      items.push({
+        station_no: SLOT_EXTRAS_STATION_NO,
+        parameter_key: SLOT_EXTRA_KEYS.note,
+        note: slotExtras.note ?? '',
+      });
+
+      const formData = new FormData();
+      formData.append('csrf_token', csrfToken);
+      formData.append('log_date',   date);
+      formData.append('shift',      shift);
+      formData.append('time_slot',  selectedSlot);
+      formData.append('items',      JSON.stringify(items));
+
+      const res = await axios.post(`${API_BASE}/save_slot.php`, formData);
+      if (!res.data?.success) {
+        throw new Error(res.data?.message || 'Save failed');
+      }
+      setExtrasBySlot((prev) => ({ ...prev, [selectedSlot]: { ...slotExtras } }));
       showToast('success', `บันทึก Time Slot ${selectedSlot} สำเร็จ`);
       await fetchSheet();
-    } catch {
-      showToast('error', 'บันทึกไม่สำเร็จ กรุณาลองใหม่');
+    } catch (err) {
+      const serverMsg = err?.response?.data?.message;
+      showToast('error', serverMsg || 'บันทึกไม่สำเร็จ กรุณาลองใหม่');
     } finally {
       setSaving(false);
     }
