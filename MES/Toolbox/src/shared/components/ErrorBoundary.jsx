@@ -1,4 +1,5 @@
 import React from 'react';
+import { isChunkLoadError, tryRecoverFromChunkError } from '../utils/chunkRecovery';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -27,6 +28,9 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('[ErrorBoundary] Caught runtime error:', error, errorInfo);
+    if (isChunkLoadError(error)) {
+      tryRecoverFromChunkError();
+    }
   }
 
   render() {
@@ -45,7 +49,13 @@ export default class ErrorBoundary extends React.Component {
             </pre>
             <div className="flex gap-3">
               <button
-                onClick={() => this.setState({ hasError: false, error: null })}
+                onClick={() => {
+                  if (isChunkLoadError(this.state.error)) {
+                    window.location.reload();
+                    return;
+                  }
+                  this.setState({ hasError: false, error: null });
+                }}
                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors"
               >
                 ลองอีกครั้ง

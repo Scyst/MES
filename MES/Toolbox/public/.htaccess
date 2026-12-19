@@ -19,6 +19,9 @@ RewriteBase /iot-toolbox/sandbox-b9/Toolbox/
 RewriteRule ^planner/api/uploads/(.*)$ /iot-toolbox/sandbox-b9/Toolbox_legacy/planner/api/uploads/$1 [L]
 RewriteRule ^plannerAgent/api/(.*)$ api/planner/$1 [QSA,L]
 
+# Never rewrite missing static asset bundles to index.html (return clean 404 instead of text/html)
+RewriteCond %{REQUEST_URI} !/assets/
+RewriteCond %{REQUEST_URI} !\.(js|mjs|css|map|svg|png|jpe?g|gif|webp|woff2?|ttf|eot|ico)$ [NC]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.html [QSA,L]
