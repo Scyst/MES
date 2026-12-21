@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Users, Clock, DollarSign, Layers, Search, Plus, Edit3, UserMinus, UserCheck, Save, Trash2, X, RefreshCw
 } from 'lucide-react';
@@ -628,11 +629,11 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
       )}
 
       {/* Employee Create/Edit Modal */}
-      {empModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs">
+      {empModal && createPortal(
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs">
           <form
             onSubmit={handleSaveEmployee}
-            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900 space-y-4"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900 space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
               <h4 className="text-base font-bold text-slate-800 dark:text-white">
@@ -791,15 +792,16 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {/* Team Shift Swap Modal */}
-      {shiftEdit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs">
+      {shiftEdit && createPortal(
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs">
           <form
             onSubmit={handleSaveTeamShift}
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900 space-y-4"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900 space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
               <h4 className="text-base font-bold text-slate-800 dark:text-white">สลับกะประจำสายผลิต: {shiftEdit.line}</h4>
@@ -837,7 +839,8 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

@@ -284,12 +284,12 @@ input[type="time"]::-webkit-datetime-edit-ampm-field {
 
 @keyframes mes-row-in {
   from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes mes-panel-in {
   from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: none; }
 }
 
 .mes-modal-backdrop-in {
@@ -314,11 +314,11 @@ input[type="time"]::-webkit-datetime-edit-ampm-field {
 }
 
 .mes-row-in {
-  animation: mes-row-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mes-row-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .mes-panel-in {
-  animation: mes-panel-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mes-panel-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

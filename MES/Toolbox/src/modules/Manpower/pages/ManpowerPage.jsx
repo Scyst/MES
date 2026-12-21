@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import {
   Users, ClipboardList, Star, TrendingUp, Award, Settings,
@@ -408,9 +409,9 @@ export default function ManpowerPage({ section = 'operations' }) {
       </Suspense>
 
       {/* Cloud Punch Sync Modal */}
-      {syncPresence.rendered && (
+      {syncPresence.rendered && createPortal(
         <div
-          className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ${syncPresence.isClosing ? 'mes-modal-backdrop-out pointer-events-none' : 'mes-modal-backdrop-in'}`}
+          className={`fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ${syncPresence.isClosing ? 'mes-modal-backdrop-out pointer-events-none' : 'mes-modal-backdrop-in'}`}
         >
           <form
             onSubmit={handleRunSync}
@@ -463,7 +464,8 @@ export default function ManpowerPage({ section = 'operations' }) {
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
