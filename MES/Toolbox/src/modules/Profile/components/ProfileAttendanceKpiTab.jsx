@@ -69,6 +69,10 @@ function formatThaiDateShort(iso) {
   return `${d}/${m}/${y}`;
 }
 
+function formatThb(val) {
+  return `฿${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 function getPayrollCycleRange(todayIso, offsetMonths = 0) {
   const [yStr, mStr, dStr] = String(todayIso).slice(0, 10).split('-');
   const y = Number(yStr);
@@ -235,13 +239,16 @@ export default function ProfileAttendanceKpiTab() {
     const holBaseMult = wageType === 'MONTHLY' ? 1.0 : 2.0;
     const holBasePay = hourlyRate * holBaseMult * Number(otSummary.holiday_base_hours || 0);
     const ot30Pay = hourlyRate * 3.0 * Number(otSummary.ot_3_0_hours || 0);
+    const totalPay = ot15Pay + holBasePay + ot30Pay;
     return {
+      baseAmount: raw,
       hourlyRate,
       holBaseMult,
       ot15Pay,
       holBasePay,
       ot30Pay,
-      totalPay: ot15Pay + holBasePay + ot30Pay,
+      totalPay,
+      grandTotal: wageType === 'MONTHLY' ? raw + totalPay : totalPay,
     };
   }, [wageInput, wageType, otSummary]);
 
@@ -476,13 +483,13 @@ export default function ProfileAttendanceKpiTab() {
             </div>
           </div>
 
-          {/* OT Hours Summary & Private Client-Side Calculator */}
+          {/* OT Hours Summary & Private Calculator */}
           <div className="overflow-hidden rounded-xl border border-indigo-200/80 bg-white shadow-2xs dark:border-indigo-900/60 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-indigo-50/50 px-4 py-3 dark:border-slate-800 dark:bg-indigo-950/30">
               <div className="flex items-center gap-2">
                 <Calculator className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
                 <h4 className="text-xs font-bold text-slate-800 dark:text-white">
-                  สรุปชั่วโมง OT และเครื่องคำนวณค่า OT ส่วนตัว (Client-Side Only)
+                  สรุปชั่วโมง OT และเครื่องคำนวณค่า OT ส่วนตัว
                 </h4>
               </div>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
@@ -549,7 +556,7 @@ export default function ProfileAttendanceKpiTab() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                 <span>
                   รอบที่คำนวณ:{' '}
                   <strong className="font-mono text-slate-700 dark:text-slate-200">
@@ -563,37 +570,66 @@ export default function ProfileAttendanceKpiTab() {
                 )}
               </div>
 
-              {/* OT Hours Breakdown Cards */}
+              {/* Unified 4 OT Metric Cards (Hours + Live THB Estimate) */}
               <div className={`grid grid-cols-2 gap-3 lg:grid-cols-4 transition-opacity ${otLoading ? 'opacity-60' : 'opacity-100'}`}>
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
                   <div className="text-[11px] font-semibold text-slate-500">OT วันทำงานปกติ (1.5x)</div>
-                  <div className="mt-1 font-mono text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
-                    {Number(otSummary.ot_1_5_hours || 0).toFixed(1)} <span className="text-xs font-semibold text-slate-500">ชม.</span>
+                  <div className="mt-1 font-mono text-2xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
+                    {Number(otSummary.ot_1_5_hours || 0).toFixed(1)}{' '}
+                    <span className="text-xs font-semibold text-slate-500">ชม.</span>
                   </div>
+                  {otEstimate && (
+                    <div className="mt-1.5 border-t border-slate-200/80 pt-1.5 font-mono text-xs font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200 tabular-nums">
+                      {formatThb(otEstimate.ot15Pay)}
+                    </div>
+                  )}
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                  <div className="text-[11px] font-semibold text-slate-500">ทำงานวันหยุด (ช่วงปกติ)</div>
-                  <div className="mt-1 font-mono text-xl font-black text-violet-600 dark:text-violet-400 tabular-nums">
-                    {Number(otSummary.holiday_base_hours || 0).toFixed(1)} <span className="text-xs font-semibold text-slate-500">ชม.</span>
+
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
+                  <div className="text-[11px] font-semibold text-slate-500">
+                    ทำงานวันหยุด ({otEstimate ? `${otEstimate.holBaseMult.toFixed(1)}x` : 'ช่วงปกติ'})
                   </div>
+                  <div className="mt-1 font-mono text-2xl font-black text-violet-600 dark:text-violet-400 tabular-nums">
+                    {Number(otSummary.holiday_base_hours || 0).toFixed(1)}{' '}
+                    <span className="text-xs font-semibold text-slate-500">ชม.</span>
+                  </div>
+                  {otEstimate && (
+                    <div className="mt-1.5 border-t border-slate-200/80 pt-1.5 font-mono text-xs font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200 tabular-nums">
+                      {formatThb(otEstimate.holBasePay)}
+                    </div>
+                  )}
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
                   <div className="text-[11px] font-semibold text-slate-500">OT วันหยุดเกินเวลา (3.0x)</div>
-                  <div className="mt-1 font-mono text-xl font-black text-fuchsia-600 dark:text-fuchsia-400 tabular-nums">
-                    {Number(otSummary.ot_3_0_hours || 0).toFixed(1)} <span className="text-xs font-semibold text-slate-500">ชม.</span>
+                  <div className="mt-1 font-mono text-2xl font-black text-fuchsia-600 dark:text-fuchsia-400 tabular-nums">
+                    {Number(otSummary.ot_3_0_hours || 0).toFixed(1)}{' '}
+                    <span className="text-xs font-semibold text-slate-500">ชม.</span>
                   </div>
+                  {otEstimate && (
+                    <div className="mt-1.5 border-t border-slate-200/80 pt-1.5 font-mono text-xs font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200 tabular-nums">
+                      {formatThb(otEstimate.ot30Pay)}
+                    </div>
+                  )}
                 </div>
-                <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-800 dark:bg-indigo-950/40">
+
+                <div className="rounded-xl border-2 border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-800 dark:bg-indigo-950/40">
                   <div className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">รวมชั่วโมง OT (1.5x + 3.0x)</div>
-                  <div className="mt-1 font-mono text-xl font-black text-indigo-700 dark:text-indigo-200 tabular-nums">
-                    {Number(otSummary.total_ot_hours || 0).toFixed(1)} <span className="text-xs font-semibold">ชม. ({otSummary.ot_days_count || 0} วัน)</span>
+                  <div className="mt-1 font-mono text-2xl font-black text-indigo-700 dark:text-indigo-200 tabular-nums">
+                    {Number(otSummary.total_ot_hours || 0).toFixed(1)}{' '}
+                    <span className="text-xs font-semibold">ชม. ({otSummary.ot_days_count || 0} วัน)</span>
                   </div>
+                  {otEstimate && (
+                    <div className="mt-1.5 border-t border-indigo-200/80 pt-1.5 font-mono text-xs font-extrabold text-emerald-700 dark:border-indigo-800 dark:text-emerald-300 tabular-nums">
+                      รวมค่า OT {formatThb(otEstimate.totalPay)}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Private Calculator Input — Strictly Aligned 42px Controls */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
-                <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[auto_minmax(220px,280px)_auto]">
+              {/* Tight, Balanced Calculator Input Row (42px Aligned) */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-800/40 space-y-3">
+                <div className="flex flex-wrap items-end gap-3">
                   <div className="space-y-1.5">
                     <span className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">ประเภทค่าจ้าง</span>
                     <div className="inline-flex h-[42px] items-center rounded-lg border border-slate-300 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
@@ -622,7 +658,7 @@ export default function ProfileAttendanceKpiTab() {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div className="w-full sm:w-56 space-y-1.5">
                     <label htmlFor="private-ot-wage" className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
                       {wageType === 'MONTHLY' ? 'ฐานเงินเดือนของคุณ (บาท)' : 'ค่าแรงต่อวันของคุณ (บาท)'}
                     </label>
@@ -634,49 +670,76 @@ export default function ProfileAttendanceKpiTab() {
                       autoComplete="off"
                       value={wageInput}
                       onChange={(e) => setWageInput(e.target.value)}
-                      placeholder={wageType === 'MONTHLY' ? 'เช่น 18000' : 'เช่น 400'}
+                      placeholder={wageType === 'MONTHLY' ? 'เช่น 27000' : 'เช่น 400'}
                       className="h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-sm font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     />
                   </div>
 
-                  <div className="flex h-[42px] items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 text-xs dark:border-indigo-800 dark:bg-indigo-950/40 md:justify-start">
+                  <div className="flex h-[42px] items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3.5 text-xs dark:border-indigo-800 dark:bg-indigo-950/40">
                     <span className="text-slate-600 dark:text-slate-300 whitespace-nowrap">ค่าแรงต่อชม.:</span>
                     <span className="font-mono font-black text-indigo-700 dark:text-indigo-300 tabular-nums whitespace-nowrap">
-                      {otEstimate ? `฿${otEstimate.hourlyRate.toFixed(2)} / ชม.` : '-'}
+                      {otEstimate ? `${formatThb(otEstimate.hourlyRate)} / ชม.` : '-'}
                     </span>
                   </div>
+
+                  {wageInput !== '' && (
+                    <button
+                      type="button"
+                      onClick={() => setWageInput('')}
+                      className="h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+                    >
+                      ล้างค่า
+                    </button>
+                  )}
                 </div>
 
+                {/* Prominent Grand Total Summary Bar */}
                 {otEstimate && (
-                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3 text-xs sm:grid-cols-4 dark:border-slate-700">
-                    <div>
-                      <div className="text-[10px] text-slate-500">ค่าจ้างต่อชม. ({otEstimate.hourlyRate.toFixed(2)} ฿) · OT 1.5x</div>
-                      <div className="font-mono font-bold text-slate-800 dark:text-white tabular-nums">
-                        ฿{otEstimate.ot15Pay.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-500">ทำงานวันหยุด ({otEstimate.holBaseMult.toFixed(1)}x)</div>
-                      <div className="font-mono font-bold text-slate-800 dark:text-white tabular-nums">
-                        ฿{otEstimate.holBasePay.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-500">OT วันหยุด (3.0x)</div>
-                      <div className="font-mono font-bold text-slate-800 dark:text-white tabular-nums">
-                        ฿{otEstimate.ot30Pay.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-emerald-50 px-2.5 py-1.5 border border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800">
-                      <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">ประมาณการรวม (บาท)</div>
-                      <div className="font-mono text-sm font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
-                        ฿{otEstimate.totalPay.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                    </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-gradient-to-r from-emerald-50 to-teal-50/70 px-4 py-3 dark:border-emerald-800 dark:from-emerald-950/50 dark:to-teal-950/30">
+                    {wageType === 'MONTHLY' ? (
+                      <>
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-700 dark:text-slate-200">
+                          <span>
+                            ฐานเงินเดือน:{' '}
+                            <strong className="font-mono tabular-nums">{formatThb(otEstimate.baseAmount)}</strong>
+                          </span>
+                          <span className="text-slate-400">+</span>
+                          <span>
+                            รวมค่า OT &amp; วันหยุด:{' '}
+                            <strong className="font-mono text-indigo-700 dark:text-indigo-300 tabular-nums">
+                              {formatThb(otEstimate.totalPay)}
+                            </strong>
+                          </span>
+                        </div>
+                        <div className="flex items-baseline gap-2.5">
+                          <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                            ประมาณการรายรับรวม (เงินเดือน + OT)
+                          </span>
+                          <span className="font-mono text-2xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
+                            {formatThb(otEstimate.grandTotal)}
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="text-xs text-slate-700 dark:text-slate-200">
+                          รวมค่า OT &amp; วันหยุด (1.5x {formatThb(otEstimate.ot15Pay)} + วันหยุด 2.0x {formatThb(otEstimate.holBasePay)} + 3.0x {formatThb(otEstimate.ot30Pay)})
+                        </div>
+                        <div className="flex items-baseline gap-2.5">
+                          <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                            รวมยอด OT &amp; วันหยุดทั้งหมด
+                          </span>
+                          <span className="font-mono text-2xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
+                            {formatThb(otEstimate.totalPay)}
+                          </span>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
-              <p className="text-[10px] text-slate-400">
+
+              <p className="text-[11px] text-slate-400 leading-relaxed">
                 * ช่วงเวลา OT คำนวณจากเวลาสแกนออกจริงเทียบเวลากะ (หัก 570 นาที, ปัดทุก 30 นาที, สูงสุด 6 ชม./วัน) เป็นค่าประมาณการณ์เบื้องต้น กรุณาอ้างอิงสลิปเงินเดือนและ WebTime HR เป็นหลัก
               </p>
             </div>

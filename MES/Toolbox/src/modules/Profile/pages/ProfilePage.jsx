@@ -120,11 +120,11 @@ export default function ProfilePage() {
 
         {/* Profile Card Info */}
         <div className="px-5 sm:px-6 pb-5 pt-0 relative">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 -mt-11">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             {/* Avatar & Main Info */}
-            <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-5 text-center sm:text-left">
-              {/* Avatar with Camera Trigger */}
-              <div className="relative group shrink-0">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5 text-center sm:text-left">
+              {/* Avatar with Camera Trigger — only avatar overlaps the gradient banner */}
+              <div className="relative group shrink-0 -mt-12 sm:-mt-13">
                 <div className="w-22 h-22 sm:w-26 sm:h-26 rounded-full border-4 border-white dark:border-slate-900 shadow-md overflow-hidden bg-white dark:bg-slate-800 flex items-center justify-center">
                   {avatarUrl ? (
                     <img
@@ -143,15 +143,15 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setAvatarModalOpen(true)}
-                  className="absolute bottom-0.5 right-0.5 p-1.5 sm:p-2 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-md transition-transform hover:scale-105"
+                  className="absolute bottom-0.5 right-0.5 p-1.5 sm:p-2 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-md transition-transform hover:scale-105 cursor-pointer"
                   title="เปลี่ยนรูปโปรไฟล์"
                 >
                   <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
               </div>
 
-              {/* Name & Credentials */}
-              <div className="space-y-1">
+              {/* Name & Credentials — sits cleanly on white card surface */}
+              <div className="space-y-1 sm:pt-3">
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                   <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
                     {profile?.fullname || user?.fullname || user?.username}
