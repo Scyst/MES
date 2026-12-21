@@ -980,11 +980,12 @@ function queryMaintenanceReport(string $startDate, string $endDate, ?string $lin
  * Analyzes logins, distinct active users, API errors, deletion events, and high-risk security operations.
  * NOTE: Intentionally >50 lines — multi-faceted security and system log aggregation.
  */
-function querySystemAuditReport(string $targetDate, ?string $actionFilter = 'ALL', int $limit = 15): ?array {
+function querySystemAuditReport(string $targetDate, ?string $actionFilter = 'ALL', int $limit = 15, ?string $usernameFilter = null): ?array {
     global $pdo;
     if (!isset($pdo) || !($pdo instanceof PDO)) return null;
 
     $limit = max(1, min(30, $limit));
+    $cleanUserFilter = $usernameFilter !== null ? trim($usernameFilter) : '';
 
     $summarySql = "SELECT
         COUNT(*) as total_events,
@@ -1082,6 +1083,11 @@ function querySystemAuditReport(string $targetDate, ?string $actionFilter = 'ALL
         $eventSql .= " AND s.action = ?";
         $eventParams[] = $actionFilter;
     }
+    if ($cleanUserFilter !== '') {
+        $likePattern = '%' . $cleanUserFilter . '%';
+        $eventSql .= " AND (s.username LIKE ? OR usr.display_name LIKE ? OR usr.aka LIKE ?)";
+        array_push($eventParams, $likePattern, $likePattern, $likePattern);
+    }
     $eventSql .= " ORDER BY s.created_at DESC";
     $stmtEvents = $pdo->prepare($eventSql);
     $stmtEvents->execute($eventParams);
@@ -1101,7 +1107,30 @@ function querySystemAuditReport(string $targetDate, ?string $actionFilter = 'ALL
         ];
     }
 
-    return [
+    $matchedUsers = [];
+    if ($cleanUserFilter !== '') {
+        $likePattern = '%' . $cleanUserFilter . '%';
+        $stmtUsers = $pdo->prepare("SELECT TOP 5
+            username, fullname, aka, role, line, emp_id, is_active, last_login
+            FROM dbo.USERS WITH (NOLOCK)
+            WHERE username LIKE ? OR fullname LIKE ? OR aka LIKE ? OR emp_id LIKE ?
+            ORDER BY last_login DESC");
+        $stmtUsers->execute([$likePattern, $likePattern, $likePattern, $likePattern]);
+        foreach ($stmtUsers->fetchAll() ?: [] as $uRow) {
+            $matchedUsers[] = [
+                'username' => (string)($uRow['username'] ?? ''),
+                'fullname' => (string)($uRow['fullname'] ?? ''),
+                'aka' => (string)($uRow['aka'] ?? ''),
+                'role' => (string)($uRow['role'] ?? ''),
+                'line' => (string)($uRow['line'] ?? ''),
+                'emp_id' => (string)($uRow['emp_id'] ?? ''),
+                'is_active' => (bool)($uRow['is_active'] ?? false),
+                'last_login' => $uRow['last_login'] !== null ? substr((string)$uRow['last_login'], 0, 19) : null,
+            ];
+        }
+    }
+
+    $result = [
         'target_date' => $targetDate,
         'metrics' => [
             'total_events_today' => (int)($summary['total_events'] ?? 0),
@@ -1116,6 +1145,11 @@ function querySystemAuditReport(string $targetDate, ?string $actionFilter = 'ALL
         'high_risk_actions' => $recentRisks,
         'recent_events_sample' => $recentEvents,
     ];
+    if ($cleanUserFilter !== '') {
+        $result['username_filter'] = $cleanUserFilter;
+        $result['matched_users'] = $matchedUsers;
+    }
+    return $result;
 }
 
 /**
@@ -1679,7 +1713,7 @@ function getToolDeclarations(): array {
             ],
             [
                 'name' => 'get_system_audit_logs',
-                'description' => 'ตรวจสอบบันทึกการใช้งานระบบ (System Audit & Security Logs) จากตาราง SYSTEM_LOGS: สรุปจำนวนการ Login, จำนวนผู้ใช้ที่เข้าใช้งาน (Active Users), ข้อผิดพลาดของระบบ (API_ERROR), การลบหรือแก้ไขข้อมูลสำคัญ (DELETE, UNLOCK, DEACTIVATE), รายการเหตุการณ์ล่าสุด ใช้เมื่อผู้ใช้ถามเรื่อง การใช้งานระบบ, มีใครใช้งานบ้าง, มีอะไรแปลกๆ ในระบบไหม, เช็คระบบ, ตรวจสอบความปลอดภัย หรือ Error ของระบบ',
+                'description' => 'ตรวจสอบบันทึกการใช้งานระบบและค้นหาบัญชีผู้ใช้ (System Audit & User Lookup) จากตาราง SYSTEM_LOGS และ USERS (ไม่ดึงรหัสผ่าน): สรุปจำนวน Login, Active Users, API_ERROR, การลบ/แก้ไขข้อมูลสำคัญ, ประวัติการใช้งานรายคน และข้อมูลโปรไฟล์บัญชีพื้นฐาน ใช้เมื่อผู้ใช้ถามเรื่อง การใช้งานระบบ, ค้นหา username/ชื่อผู้ใช้/แอดมิน, มีใครใช้งานบ้าง, เช็คระบบ, ตรวจสอบความปลอดภัย หรือ Error ของระบบ',
                 'parameters' => [
                     'type' => 'OBJECT',
                     'properties' => [
@@ -1687,6 +1721,10 @@ function getToolDeclarations(): array {
                         'action_filter' => [
                             'type' => 'STRING',
                             'description' => 'กรองเฉพาะประเภท action เช่น ALL, LOGIN, API_ERROR, DELETE หรือเว้นว่างเพื่อดูภาพรวมทั้งหมด',
+                        ],
+                        'username' => [
+                            'type' => 'STRING',
+                            'description' => 'ชื่อผู้ใช้ (username), รหัสพนักงาน หรือชื่อ-นามสกุลที่ต้องการค้นหา เช่น verymaron, verymaron01 หรือชื่อพนักงาน (เว้นว่างเพื่อดูภาพรวมทั้งหมด)',
                         ],
                         'limit' => [
                             'type' => 'INTEGER',
@@ -1905,8 +1943,12 @@ function executeTool(string $toolName, array $arguments, ?string $team, array &$
             if (isset($range['error'])) return $range;
             $scopeLog[] = "บันทึกการใช้งานระบบ {$range[0]}";
             $actionFilter = isset($arguments['action_filter']) ? (string)$arguments['action_filter'] : 'ALL';
+            $usernameFilter = isset($arguments['username']) ? trim((string)$arguments['username']) : null;
             $limit = isset($arguments['limit']) ? (int)$arguments['limit'] : 15;
-            return querySystemAuditReport($range[0], $actionFilter, $limit) ?? ['error' => 'ไม่สามารถอ่านบันทึกระบบได้'];
+            if ($usernameFilter !== null && $usernameFilter !== '') {
+                $scopeLog[] = "ผู้ใช้ {$usernameFilter}";
+            }
+            return querySystemAuditReport($range[0], $actionFilter, $limit, $usernameFilter) ?? ['error' => 'ไม่สามารถอ่านบันทึกระบบได้'];
         }
 
         if ($toolName === 'get_inventory_health_report') {

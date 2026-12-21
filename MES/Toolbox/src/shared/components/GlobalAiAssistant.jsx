@@ -195,30 +195,36 @@ export default function GlobalAiAssistant() {
     }
   };
 
-  // Proactive Red-Flags fetch on mount & whenever drawer opens
-  useEffect(() => {
-    let isMounted = true;
-    if (hasAccess) {
-      setLoadingRedFlags(true);
-      aiCopilotApi.getRedFlags()
-        .then((res) => {
-          if (isMounted && res.success && res.data) {
-            setRedFlags(res.data);
+  const fetchRedFlags = (keepOpenState = false) => {
+    if (!hasAccess) return;
+    setLoadingRedFlags(true);
+    aiCopilotApi.getRedFlags()
+      .then((res) => {
+        if (res.success && res.data) {
+          setRedFlags(res.data);
+          if (!keepOpenState) {
             // Keep collapsed by default so it stays clean and uncluttered on mobile
             setIsRedFlagsOpen(false);
           }
-        })
-        .catch((err) => {
-          const status = err?.response?.status || err?.status;
-          if (status !== 401) {
-            console.warn('[RED_FLAGS_FETCH_FAILED]', err);
-          }
-        })
-        .finally(() => {
-          if (isMounted) setLoadingRedFlags(false);
-        });
+        }
+      })
+      .catch((err) => {
+        const status = err?.response?.status || err?.status;
+        if (status !== 401) {
+          console.warn('[RED_FLAGS_FETCH_FAILED]', err);
+        }
+      })
+      .finally(() => {
+        setLoadingRedFlags(false);
+      });
+  };
+
+  // Proactive Red-Flags fetch on mount & whenever drawer opens
+  useEffect(() => {
+    if (hasAccess) {
+      fetchRedFlags(false);
     }
-    return () => { isMounted = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasAccess, isOpen]);
 
   // Auto-scroll to bottom of messages
@@ -551,13 +557,30 @@ export default function GlobalAiAssistant() {
                   <span className="relative inline-flex rounded-full h-2 w-2 sm:h-2.5 sm:w-2.5 bg-rose-600"></span>
                 </span>
                 <span className="text-[11px] sm:text-xs font-bold text-rose-800 dark:text-rose-200">
-                  จุดเฝ้าระวังความเสี่ยงเช้านี้
+                  จุดเฝ้าระวังความเสี่ยงล่าสุด
                 </span>
                 <span className="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-rose-600 text-white">
                   {redFlags.total_red_flags}
                 </span>
+                {redFlags.evaluated_at && (
+                  <span className="text-[9px] sm:text-[10px] text-rose-600/80 dark:text-rose-300/80 hidden sm:inline">
+                    อัปเดต {String(redFlags.evaluated_at).slice(11, 16)} น.
+                  </span>
+                )}
               </div>
-              <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    fetchRedFlags(true);
+                  }}
+                  disabled={loadingRedFlags}
+                  title="รีเฟรชจุดเฝ้าระวังล่าสุด"
+                  className="p-1 rounded hover:bg-rose-200/60 dark:hover:bg-rose-800/50 transition-colors disabled:opacity-50"
+                >
+                  <RefreshCw size={12} className={loadingRedFlags ? 'animate-spin' : ''} />
+                </button>
                 <span>{isRedFlagsOpen ? 'ย่อ' : 'ดูรายละเอียด'}</span>
                 {isRedFlagsOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </div>

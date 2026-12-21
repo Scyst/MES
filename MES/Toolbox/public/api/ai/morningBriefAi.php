@@ -172,7 +172,7 @@ function classifyPromptIntent(string $question, bool $hasImage, bool $allowWebSe
     $isInv = (bool)preg_match('/สต็อก|คลัง|เงินจม|\bfg\b|\bsemi\b|\brm\b|สินค้าคงคลัง/iu', $question);
     $isWsm = (bool)preg_match('/wsm|งานค้าง|planner|กำหนดส่ง|overdue/iu', $question);
     $isQms = (bool)preg_match('/เคลม|คุณภาพ|qms|car\b|claim/iu', $question);
-    $isAudit = (bool)preg_match('/audit|ความปลอดภัยในระบบ|มีใครใช้|ใช้งานระบบ|api_error|ผิดปกติ|แปลก|เช็คระบบ/iu', $question);
+    $isAudit = (bool)preg_match('/audit|ความปลอดภัยในระบบ|มีใครใช้|ใช้งานระบบ|api_error|api\s*error|ผิดปกติ|แปลก|เช็คระบบ|username|user\b|ผู้ใช้|ผู้ใช้งาน|แอดมิน|admin|บัญชี|ล็อกอิน|login|ค้นหาชื่อ|ค้นหารหัส|ประวัติการเข้าใช้|\blog\b/iu', $question);
     $isRag = (bool)preg_match('/paint|ชุบสี|พ่นสี|อบสี|เตาอบ|เคมี|ไทเทรต|น้ำ\s*di|phosphate|degreasing|zirc|ecoat|lead\s*time|sop\b|iso\b|astm|มาตรฐาน|คู่มือ|ขั้นตอนปฏิบัติ|อุณหภูมิ|oven|conveyor|บ่อ|ctpat|รง\.?4|หนังสือรับรอง|ใบอนุญาต|เครื่องมือวัด|สอบเทียบ|calibrat|control\s*plan|โฟม|foam|incoming|ตรวจรับ|blueprint|สถาปัตยกรรม|14001|45001|17025|ppap|capa|lowe|esg|gmp|สิ่งแวดล้อม|อาชีวอนามัย|ห้องปฏิบัติการ|ตู้คอนเทนเนอร์|ซีล|ฉุกเฉิน|อันตราย/iu', $question);
     $isIdentity = (bool)preg_match('/โมเดล|model|localllm|local\s*llm|api\s*key|ollama|qwen|bge-m3|ส่งข้อมูลออก|ความเป็นส่วนตัว|privacy|คุณคืออะไร|ใช้\s*ai\s*ตัวไหน/iu', $question);
 
@@ -204,8 +204,8 @@ function classifyPromptIntent(string $question, bool $hasImage, bool $allowWebSe
     }
 
     // Follow-up question with active conversation history (e.g. "แล้ววันที่ 3 ล่ะ?")
-    if (empty($selectedTools) && $hasHistory && mb_strlen($question) < 120 && preg_match('/วันที่|วันนั้น|เดือน|แล้ว|ต่อ|เปรียบเทียบ|ตัวเลข|สรุป|แนวโน้ม|ครึ่งปี/iu', $question)) {
-        $selectedTools = ['get_daily_report', 'get_range_report', 'get_monthly_trend_report', 'get_maintenance_report', 'get_wsm_action_items'];
+    if (empty($selectedTools) && $hasHistory && mb_strlen($question) < 120 && preg_match('/วันที่|วันนั้น|เดือน|แล้ว|ต่อ|เปรียบเทียบ|ตัวเลข|สรุป|แนวโน้ม|ครึ่งปี|ข้อมูลเก่า|ล่าสุด|อัปเดต|ค้นหา|รหัส|ชื่อ/iu', $question)) {
+        $selectedTools = ['get_daily_report', 'get_range_report', 'get_monthly_trend_report', 'get_maintenance_report', 'get_wsm_action_items', 'get_system_audit_logs'];
     }
 
     if (!empty($selectedTools)) {
@@ -288,6 +288,7 @@ ID;
 
 [แนวทางตอบคำถามทั่วไป / ตัวตนระบบ]
 - ตอบกระชับ ตรงประเด็น สุภาพเป็นทางการ ไม่ต้องอ้างอิงตัวเลขโรงงานถ้าผู้ใช้ไม่ได้ถามเรื่องโรงงาน
+- โหมดสนทนาทั่วไปนี้ไม่ได้เชื่อมต่อเครื่องมือค้นหาฐานข้อมูล ห้ามเดา ยืนยันว่าไม่พบผู้ใช้ หรือวินิจฉัยสถานะรหัสผ่าน/บัญชีในระบบเองโดยเด็ดขาด หากผู้ใช้ขอค้นหาข้อมูลในระบบให้ระบุชัดว่าไม่พบคำสั่งค้นหาและแนะนำให้ระบุคำค้นหรือวันที่
 {$webHint}
 - วันผลิตปัจจุบัน: {$productionToday} (วัน{$todayWeekday}){$pageContextText}
 COMPACT;
