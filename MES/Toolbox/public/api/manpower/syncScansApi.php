@@ -5,15 +5,56 @@
  * persists new/updated daily logs (preserving verified edits), and recalculates daily cost.
  */
 
+require_once __DIR__ . '/../../config.php';
+
+$isCronAuthorized = false;
+$cronActor = '';
+if (PHP_SAPI === 'cli') {
+    $isCronAuthorized = true;
+    $cronActor = 'CLI_CRON';
+} else {
+    $expectedSecret = trim((string)($_ENV['CRON_SYNC_SECRET'] ?? $_SERVER['CRON_SYNC_SECRET'] ?? getenv('CRON_SYNC_SECRET') ?: ''));
+    $providedSecret = trim((string)($_SERVER['HTTP_X_CRON_SECRET'] ?? ''));
+    if ($expectedSecret !== '' && $providedSecret !== '' && hash_equals($expectedSecret, $providedSecret)) {
+        $isCronAuthorized = true;
+        $cronActor = 'AUTO_SYNC';
+    }
+}
+
+if ($isCronAuthorized && !defined('ALLOW_GUEST_ACCESS')) {
+    define('ALLOW_GUEST_ACCESS', true);
+}
+
 require_once __DIR__ . '/_common.php';
 
 @set_time_limit(300);
 
 $input = [];
 try {
-    [$action, $input, $currentUser] = parseMpRequest('sync');
-    requireMpAccess(true);
-    $updatedBy = trim((string)($currentUser['username'] ?? 'SYSTEM'));
+    if ($isCronAuthorized) {
+        $rawBody = file_get_contents('php://input');
+        $jsonBody = [];
+        if ($rawBody !== false && trim($rawBody) !== '') {
+            $decoded = json_decode($rawBody, true);
+            if (is_array($decoded)) {
+                $jsonBody = $decoded;
+            }
+        }
+        $input = array_merge($_GET, $_POST, $jsonBody);
+        if (PHP_SAPI === 'cli' && isset($argv) && is_array($argv)) {
+            if (!empty($argv[1]) && empty($input['startDate'])) {
+                $input['startDate'] = $argv[1];
+            }
+            if (!empty($argv[2]) && empty($input['endDate'])) {
+                $input['endDate'] = $argv[2];
+            }
+        }
+        $updatedBy = $cronActor;
+    } else {
+        [$action, $input, $currentUser] = parseMpRequest('sync');
+        requireMpAccess(true);
+        $updatedBy = trim((string)($currentUser['username'] ?? 'SYSTEM'));
+    }
 
     $startDate = parseMpDate($input['startDate'] ?? null, date('Y-m-d'), 'วันเริ่มต้น');
     $endDate = parseMpDate($input['endDate'] ?? null, $startDate, 'วันสิ้นสุด');

@@ -41,7 +41,7 @@ if (!defined('MES_LEGACY_SUNSET_RENDERED')):
         'OEE_Dashboard/OEE_Dashboard.php'          => '/#/oee',
         'manpower/manpowerUI.php'                  => '/#/manpower',
         'manpower/employeeGrading.php'             => '/#/manpower/grading',
-        'manpower/gradingTrend.php'                => '/#/manpower/grading',
+        'manpower/gradingTrend.php'                => '/#/manpower/grading?view=trends',
         'manpower/skillMatrix.php'                 => '/#/manpower/grading?view=skills',
         'manpower/holidayUI.php'                   => '/#/system-settings?tab=holidays',
         'dailyPL/pl_entry.php'                     => '/#/daily-pl',
@@ -63,22 +63,37 @@ if (!defined('MES_LEGACY_SUNSET_RENDERED')):
         }
         $toolboxTarget = '/iot-toolbox/sandbox-b9/Toolbox' . $mappedRoute;
         $safeTarget = htmlspecialchars($toolboxTarget, ENT_QUOTES, 'UTF-8');
+        $manpowerAutoRedirectKeys = [
+            'manpower/manpowerUI.php',
+            'manpower/employeeGrading.php',
+            'manpower/gradingTrend.php',
+            'manpower/skillMatrix.php',
+            'manpower/holidayUI.php',
+        ];
+        $shouldAutoRedirect = !$legacyBypass && !$legacyEmbedded && in_array($legacyScriptKey, $manpowerAutoRedirectKeys, true);
+        $jsTarget = json_encode($toolboxTarget, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 ?>
-<div id="legacySunsetBanner" style="position: fixed; bottom: 14px; left: 14px; z-index: 1055; max-width: min(340px, calc(100vw - 28px));">
+<div id="legacySunsetBanner" style="position: fixed; bottom: 14px; left: 14px; z-index: 1055; max-width: min(380px, calc(100vw - 28px));">
     <div id="legacySunsetCard" class="card border-warning-subtle shadow-lg rounded-4 overflow-hidden <?= $legacyBypass ? 'd-none' : '' ?>" style="background: rgba(255, 251, 235, 0.96); backdrop-filter: blur(8px);">
         <div class="card-body p-2 px-3 d-flex flex-column gap-2">
             <div class="d-flex align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-primary text-uppercase" style="font-size: 0.65rem;">TOOLBOX OS ใหม่</span>
-                    <span class="small fw-semibold text-dark" style="font-size: 0.78rem;">หน้านี้พร้อมใช้งานบนระบบใหม่แล้ว</span>
+                    <span class="small fw-semibold text-dark" style="font-size: 0.78rem;">
+                        <?php if ($shouldAutoRedirect): ?>
+                            กำลังพาท่านไปยัง TOOLBOX OS อัตโนมัติใน <span id="legacyRedirectSec" class="fw-bold text-primary">3</span> วินาที...
+                        <?php else: ?>
+                            หน้านี้พร้อมใช้งานบนระบบใหม่แล้ว
+                        <?php endif; ?>
+                    </span>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <a href="<?= $safeTarget ?>" class="btn btn-primary btn-sm fw-bold rounded-pill px-3 flex-grow-1" style="font-size: 0.75rem;">
-                    <i class="fas fa-rocket me-1"></i> เปิดบน TOOLBOX OS
+                    <i class="fas fa-rocket me-1"></i> <?= $shouldAutoRedirect ? 'ไปทันที' : 'เปิดบน TOOLBOX OS' ?>
                 </a>
                 <button type="button" id="legacySunsetMinimizeBtn" class="btn btn-outline-secondary btn-sm rounded-pill px-2" style="font-size: 0.72rem;">
-                    ซ่อนไว้ก่อน
+                    <?= $shouldAutoRedirect ? 'อยู่หน้าเดิมชั่วคราว' : 'ซ่อนไว้ก่อน' ?>
                 </button>
             </div>
         </div>
@@ -93,7 +108,20 @@ if (!defined('MES_LEGACY_SUNSET_RENDERED')):
     var cardEl = document.getElementById('legacySunsetCard');
     var pillEl = document.getElementById('legacySunsetPill');
     var minBtn = document.getElementById('legacySunsetMinimizeBtn');
-    var isStartMinimized = <?= $legacyBypass ? 'true' : 'false' ?> || (sessionStorage.getItem(minStorageKey) === '1');
+    var secEl = document.getElementById('legacyRedirectSec');
+    var shouldAutoRedirect = <?= $shouldAutoRedirect ? 'true' : 'false' ?>;
+    var targetUrl = <?= $jsTarget ?>;
+    var isStartMinimized = <?= $legacyBypass ? 'true' : 'false' ?> || (!shouldAutoRedirect && sessionStorage.getItem(minStorageKey) === '1');
+    var redirectTimer = null;
+    var redirectCancelled = false;
+
+    function cancelRedirect() {
+        redirectCancelled = true;
+        if (redirectTimer !== null) {
+            clearInterval(redirectTimer);
+            redirectTimer = null;
+        }
+    }
 
     function setMinimized(minimized) {
         if (cardEl) cardEl.classList.toggle('d-none', minimized);
@@ -107,8 +135,27 @@ if (!defined('MES_LEGACY_SUNSET_RENDERED')):
         setMinimized(true);
     }
 
+    if (shouldAutoRedirect) {
+        var remaining = 3;
+        if (secEl) secEl.textContent = String(remaining);
+        redirectTimer = setInterval(function() {
+            if (redirectCancelled) {
+                cancelRedirect();
+                return;
+            }
+            remaining -= 1;
+            if (remaining <= 0) {
+                cancelRedirect();
+                window.location.replace(targetUrl);
+                return;
+            }
+            if (secEl) secEl.textContent = String(remaining);
+        }, 1000);
+    }
+
     if (minBtn) {
         minBtn.addEventListener('click', function() {
+            cancelRedirect();
             setMinimized(true);
         });
     }

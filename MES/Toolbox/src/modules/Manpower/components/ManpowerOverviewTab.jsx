@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   Users, UserCheck, Clock, UserX, CalendarOff, Coins,
   BarChart3, Download, Sparkles, CalendarDays, ArrowRightLeft, RefreshCw, X,
-  ChevronDown, ChevronRight, Layers, ChevronsUpDown
+  ChevronDown, ChevronRight, Layers, ChevronsUpDown, ImageDown
 } from 'lucide-react';
+import { toJpeg } from 'html-to-image';
 import {
   ResponsiveContainer, ComposedChart, BarChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid,
   PieChart, Pie, Cell, Legend
@@ -318,6 +319,8 @@ export default function ManpowerOverviewTab({
   }));
   const [analysisData, setAnalysisData] = useState(null);
   const [costCompareRows, setCostCompareRows] = useState([]);
+  const analysisCaptureRef = useRef(null);
+  const [capturingImage, setCapturingImage] = useState(false);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -480,6 +483,28 @@ export default function ManpowerOverviewTab({
     setAnalysisRange(r);
     setAnalysisOpen(true);
     handleLoadAnalysis(r);
+  };
+
+  const handleCaptureAnalysisImage = async () => {
+    if (!analysisCaptureRef.current || capturingImage) return;
+    setCapturingImage(true);
+    try {
+      const isDark = document.documentElement.classList.contains('dark');
+      const dataUrl = await toJpeg(analysisCaptureRef.current, {
+        quality: 0.92,
+        pixelRatio: 2,
+        backgroundColor: isDark ? '#0f172a' : '#ffffff',
+      });
+      const link = document.createElement('a');
+      link.download = `Manpower_Analysis_${analysisRange.startDate}_to_${analysisRange.endDate}.jpg`;
+      link.href = dataUrl;
+      link.click();
+      showToast('บันทึกรูปภาพรายงานเรียบร้อยแล้ว', 'success');
+    } catch (err) {
+      showToast(err?.message || 'ไม่สามารถบันทึกรูปภาพรายงานได้', 'error');
+    } finally {
+      setCapturingImage(false);
+    }
   };
 
   const handleExportSummaryExcel = () => {
@@ -1347,13 +1372,24 @@ export default function ManpowerOverviewTab({
                 </h3>
                 <p className="text-xs text-slate-500">วิเคราะห์แนวโน้มเชิงลึก อัตราการคงอยู่ การใช้แรงงาน และผลต่างสูตรคำนวณค่าแรง</p>
               </div>
-              <button
-                type="button"
-                onClick={() => setAnalysisOpen(false)}
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 active:scale-95 dark:hover:bg-slate-800"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCaptureAnalysisImage}
+                  disabled={analysisLoading || capturingImage || !analysisData}
+                  className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.97] disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  <ImageDown className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                  {capturingImage ? 'กำลังบันทึก...' : 'บันทึกรูปภาพ (JPG)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAnalysisOpen(false)}
+                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 active:scale-95 dark:hover:bg-slate-800"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-700 dark:bg-slate-800/60">
@@ -1402,7 +1438,8 @@ export default function ManpowerOverviewTab({
               </div>
             </div>
 
-            <div className={`flex-1 overflow-y-auto p-5 space-y-5 transition-opacity duration-200 ${analysisLoading && analysisData ? 'opacity-60' : 'opacity-100'}`}>
+            <div className={`flex-1 overflow-y-auto transition-opacity duration-200 ${analysisLoading && analysisData ? 'opacity-60' : 'opacity-100'}`}>
+              <div ref={analysisCaptureRef} className="p-5 space-y-5 bg-white dark:bg-slate-900">
               {analysisLoading && !analysisData ? (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
@@ -1533,6 +1570,7 @@ export default function ManpowerOverviewTab({
                   )}
                 </>
               )}
+              </div>
             </div>
           </div>
         </div>

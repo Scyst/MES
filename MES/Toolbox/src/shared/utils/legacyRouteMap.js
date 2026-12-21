@@ -51,6 +51,7 @@ const TAB_OVERRIDES = {
     map: 'forklift/forkliftMapUI.php',
   },
   '/manpower/grading': {
+    trends: 'manpower/gradingTrend.php',
     skills: 'manpower/skillMatrix.php',
   },
   '/sales': {
