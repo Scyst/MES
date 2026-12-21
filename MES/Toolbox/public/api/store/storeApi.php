@@ -1489,7 +1489,7 @@ try {
                     ISNULL(i.material_type, 'UNKNOWN') AS material_type,
                     i.material_sub_type,
                     ISNULL(i.min_stock, 0) AS safety_stock,
-                    'PCS' AS unit,
+                    ISNULL(NULLIF(LTRIM(RTRIM(i.unit)), ''), 'PCS') AS unit,
                     ISNULL(Onhand.available_qty, 0) AS available_qty,
                     ISNULL(Onhand.available_qty, 0) AS onhand_qty,
                     ISNULL(Pending.pending_qty, 0) AS pending_qty,

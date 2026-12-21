@@ -4,6 +4,22 @@ All schema changes to the production database must be documented here.
 
 ---
 
+## 2026-12-21 — Add Standard UOM Column (`unit`) on `ITEMS` & Update `sp_ImportMasterAndCosting_Batch`
+
+**Agent:** Antigravity  
+**Feature:** เพิ่มคอลัมน์หน่วยนับมาตรฐาน (`unit`) ใน `dbo.ITEMS` เพื่อรองรับหลายหน่วย (`PCS`, `KG`, `G`, `CAN`, `SHEET`, `M`, `PACK`, `BOX`, ฯลฯ) แทนการใช้ `sku` หรือ hardcode `'PCS'` พร้อม Backfill หน่วยจริงจาก `dbo.SAP_STG_ALL_STOCK.Unit` และรองรับการ Import/Export + เทียบหน่วย MES ↔ SAP
+
+### Schema Alterations
+```sql
+IF COL_LENGTH('dbo.ITEMS', 'unit') IS NULL
+    ALTER TABLE dbo.ITEMS
+    ADD unit NVARCHAR(20) NOT NULL CONSTRAINT DF_ITEMS_unit DEFAULT ('PCS');
+```
+- Backfilled `unit` from `dbo.SAP_STG_ALL_STOCK.Unit` (normalizing `PC` → `PCS`, uppercase standard UOM).
+- Updated stored procedure `dbo.sp_ImportMasterAndCosting_Batch` to include `unit` in `OPENJSON`, `UPDATE`, and `INSERT`.
+
+---
+
 ## 2026-12-21 — Workforce Profile Columns on `MANPOWER_EMPLOYEES`
 
 **Agent:** Antigravity  

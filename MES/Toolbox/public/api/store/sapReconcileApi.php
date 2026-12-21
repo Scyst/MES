@@ -73,6 +73,7 @@ function handleGetDiff(PDO $pdo): void {
                 MAX(I.part_no) AS part_no,
                 MAX(I.part_description) AS part_description,
                 MAX(ISNULL(I.material_type, 'OTHER')) AS material_type,
+                MAX(ISNULL(NULLIF(UPPER(LTRIM(RTRIM(I.unit))), ''), 'PCS')) AS mes_unit,
                 MAX(COALESCE(NULLIF(I.StandardPrice, 0), NULLIF(I.Cost_Total, 0), 0)) AS unit_cost,
                 SUM(ISNULL(O.quantity, 0)) AS mes_qty
             FROM dbo.ITEMS I WITH (NOLOCK)
@@ -84,6 +85,11 @@ function handleGetDiff(PDO $pdo): void {
             SELECT
                 LTRIM(RTRIM(Mat_No)) AS sap_no,
                 MAX(MatDesc) AS sap_desc,
+                MAX(CASE
+                    WHEN UPPER(LTRIM(RTRIM(ISNULL(Unit, '')))) IN ('PC', 'PCS', '') THEN 'PCS'
+                    ELSE UPPER(LTRIM(RTRIM(Unit)))
+                END) AS sap_unit,
+                MAX(Storage_Location) AS sap_sloc,
                 SUM(ISNULL(Quantity, 0)) AS sap_qty
             FROM dbo.SAP_STG_ALL_STOCK WITH (NOLOCK)
             WHERE ISNULL(LTRIM(RTRIM(Mat_No)), '') != ''
@@ -96,6 +102,10 @@ function handleGetDiff(PDO $pdo): void {
                 ISNULL(M.part_no, S.sap_no) AS part_no,
                 COALESCE(M.part_description, S.sap_desc, '-') AS part_description,
                 ISNULL(M.material_type, 'SAP_ONLY') AS material_type,
+                ISNULL(M.mes_unit, 'PCS') AS mes_unit,
+                S.sap_unit,
+                S.sap_sloc,
+                CASE WHEN M.item_id IS NOT NULL AND S.sap_unit IS NOT NULL AND UPPER(ISNULL(M.mes_unit, 'PCS')) <> UPPER(S.sap_unit) THEN 1 ELSE 0 END AS unit_mismatch,
                 CAST(ISNULL(M.unit_cost, 0) AS DECIMAL(14,4)) AS unit_cost,
                 CAST(ISNULL(M.mes_qty, 0) AS DECIMAL(16,2)) AS mes_qty,
                 CAST(ISNULL(S.sap_qty, 0) AS DECIMAL(16,2)) AS sap_qty,
@@ -112,6 +122,7 @@ function handleGetDiff(PDO $pdo): void {
             COUNT(*) AS total_skus,
             SUM(CASE WHEN ABS(diff_qty) <= 0.001 THEN 1 ELSE 0 END) AS matched_skus,
             SUM(CASE WHEN ABS(diff_qty) > 0.001 THEN 1 ELSE 0 END) AS diff_skus,
+            SUM(unit_mismatch) AS unit_mismatch_skus,
             CAST(SUM(mes_qty * unit_cost) AS DECIMAL(18,2)) AS mes_total_val,
             CAST(SUM(sap_qty * unit_cost) AS DECIMAL(18,2)) AS sap_total_val,
             CAST(SUM(ABS(diff_val)) AS DECIMAL(18,2)) AS abs_diff_val
@@ -179,6 +190,39 @@ function handleImportSapRows(PDO $pdo, array $payload): void {
 
     writeLog($pdo, 'IMPORT', 'SAP_RECONCILE', 'MB52_MANUAL', null, ['rows' => count($validRows)], 'Manual SAP MB52 import into SAP_STG_ALL_STOCK');
     sapRecJson(true, ['imported_rows' => count($validRows)], 'นำเข้าข้อมูล SAP MB52 สำเร็จ ' . count($validRows) . ' รายการ');
+}
+
+/** Syncs dbo.ITEMS.unit from dbo.SAP_STG_ALL_STOCK.Unit for all mismatched items. */
+function handleSyncSapUnits(PDO $pdo): void {
+    sapRecVerifyCsrf();
+    if (!sapRecIsAdmin()) {
+        sapRecJson(false, null, 'ต้องใช้สิทธิ์ผู้ดูแลระบบหรือหัวหน้างานในการซิงค์หน่วยนับจาก SAP', 403);
+    }
+
+    $pdo->beginTransaction();
+    $sql = "
+        UPDATE I
+        SET I.unit = CASE
+            WHEN UPPER(LTRIM(RTRIM(S.sap_unit))) IN ('PC', 'PCS', '') THEN 'PCS'
+            ELSE UPPER(LTRIM(RTRIM(S.sap_unit)))
+        END
+        FROM dbo.ITEMS I
+        JOIN (
+            SELECT LTRIM(RTRIM(Mat_No)) AS sap_no, MAX(Unit) AS sap_unit
+            FROM dbo.SAP_STG_ALL_STOCK WITH (NOLOCK)
+            WHERE Unit IS NOT NULL AND LTRIM(RTRIM(Unit)) <> ''
+            GROUP BY LTRIM(RTRIM(Mat_No))
+        ) S ON LTRIM(RTRIM(I.sap_no)) = S.sap_no
+        WHERE UPPER(ISNULL(NULLIF(LTRIM(RTRIM(I.unit)), ''), 'PCS')) <> CASE
+            WHEN UPPER(LTRIM(RTRIM(S.sap_unit))) IN ('PC', 'PCS', '') THEN 'PCS'
+            ELSE UPPER(LTRIM(RTRIM(S.sap_unit)))
+        END
+    ";
+    $updated = $pdo->exec($sql);
+    $pdo->commit();
+
+    writeLog($pdo, 'UPDATE', 'SAP_RECONCILE', 'SYNC_UOM', null, ['updated_units' => (int)$updated], "Synced {$updated} item units from SAP_STG_ALL_STOCK");
+    sapRecJson(true, ['updated_units' => (int)$updated], "ซิงค์หน่วยนับ (Unit) จาก SAP สำเร็จ {$updated} รายการ");
 }
 
 /** Applies audited Cut-off ADJUSTMENT to align selected MES SKUs to SAP_STG_ALL_STOCK. */
@@ -281,6 +325,9 @@ try {
             break;
         case 'apply_cutoff':
             handleApplyCutoff($pdo, $payload);
+            break;
+        case 'sync_sap_units':
+            handleSyncSapUnits($pdo);
             break;
         default:
             sapRecJson(false, null, 'Unknown action', 400);

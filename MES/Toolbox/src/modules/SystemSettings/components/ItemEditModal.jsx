@@ -51,6 +51,7 @@ export default function ItemEditModal({
         material_sub_type: item.material_sub_type || '',
         sku: item.sku || '',
         barcode: item.barcode || '',
+        unit: item.unit || 'PCS',
         part_description: item.part_description || '',
         planned_output: item.planned_output !== undefined ? item.planned_output : '',
         strokes_per_part: item.strokes_per_part || 1,
@@ -90,6 +91,7 @@ export default function ItemEditModal({
         material_sub_type: '',
         sku: '',
         barcode: '',
+        unit: 'PCS',
         part_description: '',
         planned_output: 100,
         strokes_per_part: 1,
@@ -311,6 +313,33 @@ export default function ItemEditModal({
                     onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
                     className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    Unit (หน่วยนับมาตรฐาน)
+                  </label>
+                  <input
+                    type="text"
+                    list="item-uom-suggestions"
+                    placeholder="เช่น PCS, KG, CAN, SHEET, PACK"
+                    value={formData.unit || 'PCS'}
+                    onChange={(e) => setFormData({ ...formData, unit: e.target.value.toUpperCase() })}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <datalist id="item-uom-suggestions">
+                    <option value="PCS" />
+                    <option value="KG" />
+                    <option value="G" />
+                    <option value="CAN" />
+                    <option value="SHEET" />
+                    <option value="M" />
+                    <option value="PACK" />
+                    <option value="BOX" />
+                    <option value="SET" />
+                    <option value="ROLL" />
+                    <option value="L" />
+                  </datalist>
                 </div>
 
                 <div className="sm:col-span-2">

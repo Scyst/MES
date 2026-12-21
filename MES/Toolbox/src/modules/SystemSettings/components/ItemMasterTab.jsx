@@ -237,6 +237,7 @@ export default function ItemMasterTab({ lines = [], models = [] }) {
         Description: it.part_description,
         Barcode: it.barcode,
         SKU: it.sku,
+        Unit: it.unit || 'PCS',
         Type: it.material_type,
         'Sub-Type': it.material_sub_type,
         UPH: it.planned_output,
@@ -622,7 +623,8 @@ export default function ItemMasterTab({ lines = [], models = [] }) {
 
                     {/* Logistics: CTN, NW, GW, CBM */}
                     <td className="px-2 py-1.5 text-center font-mono bg-cyan-50/40 dark:bg-cyan-950/20 border-r border-slate-200 dark:border-slate-700">
-                      {it.CTN || 0}
+                      <div>{it.CTN || 0}</div>
+                      <div className="text-[9px] font-bold text-cyan-700 dark:text-cyan-400 uppercase">{it.unit || 'PCS'}</div>
                     </td>
                     <td className="px-2 py-1.5 text-right font-mono bg-cyan-50/40 dark:bg-cyan-950/20 border-r border-slate-200 dark:border-slate-700">
                       {formatNum(it.net_weight)}

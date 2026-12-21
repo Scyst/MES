@@ -182,7 +182,7 @@ try {
                     GROUP BY i.item_id, i.sap_no, i.is_active
                 )
                 SELECT 
-                    i.item_id, i.sap_no, i.part_no, i.sku, i.barcode, i.part_description, FORMAT(i.created_at, 'yyyy-MM-dd HH:mm') as created_at, 
+                    i.item_id, i.sap_no, i.part_no, i.sku, i.barcode, ISNULL(NULLIF(LTRIM(RTRIM(i.unit)), ''), 'PCS') AS unit, i.part_description, FORMAT(i.created_at, 'yyyy-MM-dd HH:mm') as created_at, 
                     i.is_active, i.min_stock, i.max_stock, i.is_tracking
                     {$costingCols_CTE} 
                     ,
@@ -279,6 +279,7 @@ try {
                 $part_no = trim($item_details['part_no']);
                 $sku = trim($item_details['sku'] ?? '');
                 $barcode = trim($item_details['barcode'] ?? '');
+                $unit = strtoupper(trim($item_details['unit'] ?? 'PCS')) ?: 'PCS';
                 $desc = trim($item_details['part_description'] ?? '');
                 $mat_type = trim($item_details['material_type'] ?? 'FG');
                 $mat_sub_type = trim($item_details['material_sub_type'] ?? '');
@@ -317,7 +318,7 @@ try {
                     $oldItem = $oldStmt->fetch(PDO::FETCH_ASSOC);
 
                     $sql = "UPDATE " . ITEMS_TABLE . " SET 
-                                sap_no = ?, part_no = ?, sku = ?, barcode = ?, part_description = ?, material_type = ?, material_sub_type = ?,
+                                sap_no = ?, part_no = ?, sku = ?, barcode = ?, unit = ?, part_description = ?, material_type = ?, material_sub_type = ?,
                                 min_stock = ?, max_stock = ?, is_tracking = ?, planned_output = ?, strokes_per_part = ?, is_active = ?,
                                 CTN = ?, net_weight = ?, gross_weight = ?, cbm = ?, invoice_product_type = ?, invoice_description = ?,
                                 Cost_RM = ?, Cost_PKG = ?, Cost_SUB = ?, Cost_DL = ?,
@@ -326,7 +327,7 @@ try {
                             WHERE item_id = ?";
                     $stmt = $pdo->prepare($sql);
                     $stmt->execute([
-                        $sap_no, $part_no, $sku, $barcode, $desc, $mat_type, $mat_sub_type,
+                        $sap_no, $part_no, $sku, $barcode, $unit, $desc, $mat_type, $mat_sub_type,
                         $min_stock, $max_stock, $is_tracking, $planned_output, $strokes_per_part, $is_active,
                         $ctn, $nw, $gw, $cbm, $inv_type, $inv_desc,
                         $c_rm, $c_pkg, $c_sub, $c_dl,
@@ -337,14 +338,14 @@ try {
                     writeLog($pdo, 'UPDATE_ITEM', 'SYSTEM_SETTINGS', (string)$item_id, $oldItem, $item_details, "Updated item SAP: {$sap_no}");
                 } else {
                     $sql = "INSERT INTO " . ITEMS_TABLE . " (
-                                sap_no, part_no, sku, barcode, part_description, material_type, material_sub_type, created_at, 
+                                sap_no, part_no, sku, barcode, unit, part_description, material_type, material_sub_type, created_at, 
                                 min_stock, max_stock, is_tracking, planned_output, strokes_per_part, is_active,
                                 CTN, net_weight, gross_weight, cbm, invoice_product_type, invoice_description,
                                 Cost_RM, Cost_PKG, Cost_SUB, Cost_DL,
                                 Cost_OH_Machine, Cost_OH_Utilities, Cost_OH_Indirect, Cost_OH_Staff, Cost_OH_Accessory, Cost_OH_Others,
                                 StandardPrice, Price_USD
                             ) VALUES (
-                                ?, ?, ?, ?, ?, ?, ?, GETDATE(), 
+                                ?, ?, ?, ?, ?, ?, ?, ?, GETDATE(), 
                                 ?, ?, ?, ?, ?, ?,
                                 ?, ?, ?, ?, ?, ?,
                                 ?, ?, ?, ?, 
@@ -353,7 +354,7 @@ try {
                             )";
                     $stmt = $pdo->prepare($sql);
                     $stmt->execute([
-                        $sap_no, $part_no, $sku, $barcode, $desc, $mat_type, $mat_sub_type,
+                        $sap_no, $part_no, $sku, $barcode, $unit, $desc, $mat_type, $mat_sub_type,
                         $min_stock, $max_stock, $is_tracking, $planned_output, $strokes_per_part, $is_active,
                         $ctn, $nw, $gw, $cbm, $inv_type, $inv_desc,
                         $c_rm, $c_pkg, $c_sub, $c_dl,
@@ -553,6 +554,7 @@ try {
                     'part_no' => (string)$getValue(['part_no', 'Part No', 'Part No.'], 'part_no', ''),
                     'sku' => (string)$getValue(['sku', 'Customer SKU', 'SKU'], 'sku', ''),
                     'barcode' => (string)$getValue(['barcode', 'Barcode'], 'barcode', ''),
+                    'unit' => strtoupper(trim((string)$getValue(['unit', 'Unit', 'UOM', 'uom', 'หน่วย'], 'unit', 'PCS'))) ?: 'PCS',
                     'part_description' => (string)$getValue(['part_description', 'Description', 'Part Description'], 'part_description', ''),
                     'material_type' => $mat_type,
                     'material_sub_type' => $final_sub_type,

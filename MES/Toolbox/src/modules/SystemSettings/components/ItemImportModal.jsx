@@ -83,6 +83,7 @@ export default function ItemImportModal({ isOpen, onClose, onSuccess }) {
           const rawSubType = pickCell(row, ['Sub Type', 'Sub-Type', 'Group', 'Material Sub Type', 'material_sub_type']);
           const invType = pickCell(row, ['Invoice Product Type', 'invoice_product_type']);
           const invDesc = pickCell(row, ['Invoice Description', 'invoice_description']);
+          const rawUnit = pickCell(row, ['Unit', 'unit', 'UOM', 'uom', 'หน่วย']);
 
           const isValid = !!sapNo;
           if (isValid) validCount++;
@@ -93,6 +94,7 @@ export default function ItemImportModal({ isOpen, onClose, onSuccess }) {
             part_no: partNo !== undefined ? String(partNo).trim() : null,
             sku: sku !== undefined ? String(sku).trim() : null,
             barcode: barcode !== undefined ? String(barcode).trim() : null,
+            unit: rawUnit !== undefined ? String(rawUnit).trim().toUpperCase() : null,
             part_description: desc !== undefined ? String(desc).trim() : null,
             material_type: rawType !== undefined ? String(rawType).trim().toUpperCase() : null,
             material_sub_type: rawSubType !== undefined ? String(rawSubType).trim().toUpperCase() : null,

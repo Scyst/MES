@@ -39,6 +39,7 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [syncingUnits, setSyncingUnits] = useState(false);
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [onlyDiff, setOnlyDiff] = useState(true);
   const [negOnly, setNegOnly] = useState(false);
@@ -160,6 +161,28 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
     }
   };
 
+  const handleSyncUnits = async () => {
+    setSyncingUnits(true);
+    setBanner('');
+    try {
+      const res = await apiPost('./api/store/sapReconcileApi.php?action=sync_sap_units', {
+        action: 'sync_sap_units',
+      });
+      if (res?.success) {
+        toast.success(res.message || 'ซิงค์หน่วยนับจาก SAP เรียบร้อย');
+        setBanner(res.message || 'ซิงค์หน่วยนับจาก SAP เรียบร้อย');
+        fetchDiff();
+        if (onReconciled) onReconciled();
+      } else {
+        setBanner(res?.message || 'ซิงค์หน่วยนับไม่สำเร็จ');
+      }
+    } catch (err) {
+      setBanner('เกิดข้อผิดพลาด: ' + (err?.message || 'Error'));
+    } finally {
+      setSyncingUnits(false);
+    }
+  };
+
   const handleExportExcel = () => {
     if (rows.length === 0) return;
     const out = rows.map((r, i) => ({
@@ -168,6 +191,9 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
       'Part No': r.part_no,
       'รายละเอียด': r.part_description,
       'ประเภท': r.material_type,
+      'หน่วย MES': r.mes_unit || 'PCS',
+      'หน่วย SAP': r.sap_unit || '-',
+      'SLoc SAP': r.sap_sloc || '-',
       'ยอด MES': Number(r.mes_qty || 0),
       'ยอด SAP': Number(r.sap_qty || 0),
       'ผลต่าง (MES-SAP)': Number(r.diff_qty || 0),
@@ -288,6 +314,21 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
 
           <button
             type="button"
+            onClick={handleSyncUnits}
+            disabled={syncingUnits || Number(sapMeta.row_cnt || 0) === 0}
+            className="flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 cursor-pointer disabled:opacity-40"
+            title="ซิงค์หน่วยนับ (Unit/UOM) ในระบบ MES ให้ตรงกับฐานข้อมูล SAP"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncingUnits ? 'animate-spin' : ''}`} />
+            <span>
+              {syncingUnits
+                ? 'กำลังซิงค์หน่วย...'
+                : `ซิงค์หน่วย SAP${Number(summary.unit_mismatch_skus || 0) > 0 ? ` (${summary.unit_mismatch_skus})` : ''}`}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleApplyCutoff}
             disabled={selected.size === 0 || applying || Number(sapMeta.row_cnt || 0) === 0}
             className="flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer disabled:opacity-40"
@@ -322,6 +363,7 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
                 <th className="py-2 px-3">SAP No / Part No</th>
                 <th className="py-2 px-3">รายละเอียด</th>
                 <th className="py-2 px-2">ประเภท</th>
+                <th className="py-2 px-2 text-center">หน่วย (MES/SAP)</th>
                 <th className="py-2 px-3 text-right">ยอด MES</th>
                 <th className="py-2 px-3 text-right">ยอด SAP</th>
                 <th className="py-2 px-3 text-right">ผลต่าง</th>
@@ -330,11 +372,12 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {loading ? (
-                <tr><td colSpan={8} className="py-12 text-center text-slate-400">กำลังโหลดข้อมูล...</td></tr>
+                <tr><td colSpan={9} className="py-12 text-center text-slate-400">กำลังโหลดข้อมูล...</td></tr>
               ) : rows.length === 0 ? (
-                <tr><td colSpan={8} className="py-12 text-center text-slate-400">ไม่พบรายการตามเงื่อนไข</td></tr>
+                <tr><td colSpan={9} className="py-12 text-center text-slate-400">ไม่พบรายการตามเงื่อนไข</td></tr>
               ) : rows.map((r) => {
                 const diff = Number(r.diff_qty || 0);
+                const unitDiff = Number(r.unit_mismatch || 0) === 1;
                 return (
                   <tr key={r.sap_no} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                     <td className="py-2 px-3 text-center">
@@ -351,8 +394,17 @@ export default function SapReconcileModal({ isOpen, onClose, onReconciled }) {
                     </td>
                     <td className="py-2 px-3 max-w-[240px] truncate">{r.part_description}</td>
                     <td className="py-2 px-2 font-semibold">{r.material_type}</td>
+                    <td className="py-2 px-2 text-center">
+                      <span className="font-mono font-bold text-[11px] text-slate-700 dark:text-slate-200">{r.mes_unit || 'PCS'}</span>
+                      {unitDiff && (
+                        <div className="text-[10px] font-bold text-amber-600 dark:text-amber-400">SAP: {r.sap_unit}</div>
+                      )}
+                    </td>
                     <td className="py-2 px-3 text-right font-mono">{Number(r.mes_qty || 0).toLocaleString()}</td>
-                    <td className="py-2 px-3 text-right font-mono">{Number(r.sap_qty || 0).toLocaleString()}</td>
+                    <td className="py-2 px-3 text-right font-mono">
+                      <div>{Number(r.sap_qty || 0).toLocaleString()}</div>
+                      {r.sap_sloc && <div className="text-[10px] text-slate-400">SLoc {r.sap_sloc}</div>}
+                    </td>
                     <td className={`py-2 px-3 text-right font-mono font-bold ${diff > 0 ? 'text-rose-600' : diff < 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
                       {diff > 0 ? '+' : ''}{diff.toLocaleString()}
                     </td>

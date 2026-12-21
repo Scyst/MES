@@ -272,14 +272,14 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
           </div>
           <div className="min-w-0 flex-1">
             <span className="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate block">
-              ยอดรวมคงคลัง (จำนวนชิ้น)
+              ยอดรวมคงคลัง (รวมทุกหน่วย)
             </span>
             <div className="flex items-baseline gap-1 truncate">
               <span className="text-sm sm:text-xl font-black text-purple-600 dark:text-purple-400 font-mono tracking-tight">
                 {Number(totalQty).toLocaleString()}
               </span>
               <span className="text-[10px] sm:text-xs font-semibold text-purple-600/70 dark:text-purple-400/70">
-                ชิ้น (PCS)
+                หน่วย
               </span>
             </div>
           </div>
