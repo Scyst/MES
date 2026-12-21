@@ -11,6 +11,7 @@ import { exportRowsToExcel, formatNumber, STATUS_BADGES } from '../utils/manpowe
 
 const LEVEL_ORDER = ['L1', 'L2', 'L3', 'L4', 'L5', 'ไม่ระบุ'];
 const EDU_ORDER = ['ปริญญาโท', 'ปริญญาตรี', 'ปวส.', 'ปวช.', 'ม.6', 'ม.3', 'ไม่ระบุ'];
+const EMP_GROUP_ORDER = ['พนักงานประจำ', 'พนักงานสัญญาจ้าง', 'นักศึกษา', 'ไม่ระบุ'];
 const EXTRA_COLORS = ['#0284c7', '#7c3aed', '#0d9488', '#ea580c', '#65a30d', '#db2777', '#64748b'];
 
 const CHART_PALETTE = [...MES_CHART_PALETTE, ...EXTRA_COLORS];
@@ -37,6 +38,14 @@ const PIE_TOOLTIP_STYLE = {
 function normVal(raw) {
   const v = String(raw ?? '').trim();
   return v !== '' ? v : 'ไม่ระบุ';
+}
+
+function classifyEmpGroup(row) {
+  const raw = `${row.position || ''} ${row.emp_type || ''}`.trim();
+  if (/นักศึกษา|ฝึกงาน/i.test(raw)) return 'นักศึกษา';
+  if (/สัญญาจ้าง|contract/i.test(raw)) return 'พนักงานสัญญาจ้าง';
+  if (raw !== '') return 'พนักงานประจำ';
+  return 'ไม่ระบุ';
 }
 
 function matchesStatusFilter(rowStatus, filter) {
@@ -205,7 +214,7 @@ export default function WorkforceProfilePanel({
   const [levelFilter, setLevelFilter] = useState('ALL');
   const [eduFilter, setEduFilter] = useState('ALL');
   const [posFilter, setPosFilter] = useState('ALL');
-  const [posMode, setPosMode] = useState('position'); // position | jd_role
+  const [posMode, setPosMode] = useState('group'); // group | position | jd_role
   const [search, setSearch] = useState('');
   const [sortCfg, setSortCfg] = useState({ col: 'emp_level', dir: 'asc' });
 
@@ -238,7 +247,11 @@ export default function WorkforceProfilePanel({
   }), [rows, lineFilter, statusFilter]);
 
   const getPosValue = useCallback(
-    (r) => normVal(posMode === 'jd_role' ? r.jd_role : r.position),
+    (r) => {
+      if (posMode === 'group') return classifyEmpGroup(r);
+      if (posMode === 'jd_role') return normVal(r.jd_role);
+      return normVal(r.position);
+    },
     [posMode],
   );
 
@@ -267,8 +280,8 @@ export default function WorkforceProfilePanel({
       if (eduFilter !== 'ALL' && normVal(r.education_level) !== eduFilter) return false;
       return true;
     });
-    return aggregateSeries(subset, getPosValue);
-  }, [baseRows, levelFilter, eduFilter, getPosValue]);
+    return aggregateSeries(subset, getPosValue, posMode === 'group' ? EMP_GROUP_ORDER : null);
+  }, [baseRows, levelFilter, eduFilter, getPosValue, posMode]);
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -340,6 +353,7 @@ export default function WorkforceProfilePanel({
       รหัสพนักงาน: r.emp_id,
       'ชื่อ-สกุล': r.name_th || '-',
       สายงาน: r.line || '-',
+      ประเภทพนักงาน: classifyEmpGroup(r),
       ตำแหน่ง: r.position || '-',
       'หน้าที่หลักตาม JD': r.jd_role || '-',
       วุฒิการศึกษา: r.education_level || '-',
@@ -439,7 +453,7 @@ export default function WorkforceProfilePanel({
               onClick={() => setPosFilter('ALL')}
               className="inline-flex items-center gap-1 rounded-full border border-indigo-300 bg-indigo-50 px-2.5 py-0.5 font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300"
             >
-              {posMode === 'jd_role' ? 'JD' : 'ตำแหน่ง'}: {posFilter} <X className="h-3 w-3" />
+              {posMode === 'group' ? 'ประเภท' : posMode === 'jd_role' ? 'JD' : 'ตำแหน่ง'}: {posFilter} <X className="h-3 w-3" />
             </button>
           )}
         </div>
@@ -466,7 +480,7 @@ export default function WorkforceProfilePanel({
           onSelect={(val) => setEduFilter((cur) => (cur === val ? 'ALL' : val))}
         />
         <DonutCard
-          title={posMode === 'jd_role' ? 'หน้าที่หลักตาม JD' : 'สัดส่วนพนักงานตามตำแหน่ง'}
+          title={posMode === 'group' ? 'สัดส่วนประเภทพนักงาน' : posMode === 'jd_role' ? 'หน้าที่หลักตาม JD' : 'สัดส่วนพนักงานตามตำแหน่ง'}
           Icon={Briefcase}
           iconColor="text-indigo-600 dark:text-indigo-400"
           data={posData}
@@ -475,34 +489,27 @@ export default function WorkforceProfilePanel({
           onSelect={(val) => setPosFilter((cur) => (cur === val ? 'ALL' : val))}
           headerExtra={(
             <div className="inline-flex shrink-0 rounded-md bg-slate-100 p-0.5 text-[10px] font-bold dark:bg-slate-900">
-              <button
-                type="button"
-                onClick={() => {
-                  setPosMode('position');
-                  setPosFilter('ALL');
-                }}
-                className={`rounded px-2 py-0.5 transition-colors ${
-                  posMode === 'position'
-                    ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-700 dark:text-white'
-                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-                }`}
-              >
-                ตำแหน่ง
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPosMode('jd_role');
-                  setPosFilter('ALL');
-                }}
-                className={`rounded px-2 py-0.5 transition-colors ${
-                  posMode === 'jd_role'
-                    ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-700 dark:text-white'
-                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-                }`}
-              >
-                JD
-              </button>
+              {[
+                { id: 'group', label: 'กลุ่ม' },
+                { id: 'position', label: 'ตำแหน่ง' },
+                { id: 'jd_role', label: 'JD' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setPosMode(opt.id);
+                    setPosFilter('ALL');
+                  }}
+                  className={`rounded px-2 py-0.5 transition-colors ${
+                    posMode === opt.id
+                      ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-700 dark:text-white'
+                      : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
           )}
         />
