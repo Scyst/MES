@@ -454,9 +454,6 @@ export default function ProfileAttendanceKpiTab() {
             <UserCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             สถิติการมาทำงานของฉัน (My Attendance KPI — YTD)
           </h3>
-          <p className="mt-0.5 text-xs text-slate-500">
-            คำนวณเฉพาะวันทำงานปกติ · แยกวันหยุดที่มาทำงาน (OT) ออกต่างหากเพื่อให้ตัวเลขสะท้อนความจริง
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
