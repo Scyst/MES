@@ -2,21 +2,20 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom';
 import {
   Users, UserCheck, Clock, UserX, CalendarOff, Coins,
-  BarChart3, Download, Sparkles, CalendarDays, ArrowRightLeft, RefreshCw, X,
-  ChevronDown, ChevronRight, Layers, ChevronsUpDown, ImageDown
+  BarChart3, Download, Sparkles, CalendarDays, ArrowRightLeft, RefreshCw,
+  ChevronDown, ChevronRight, Layers, ChevronsUpDown
 } from 'lucide-react';
-import { toJpeg } from 'html-to-image';
 import {
   ResponsiveContainer, ComposedChart, BarChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid,
   PieChart, Pie, Cell, Legend
 } from 'recharts';
 import { manpowerOpsApi } from '../../../shared/services/manpowerApi';
 import { useToast } from '../../../shared/contexts/FeedbackContext';
-import { useAnimatedPresence } from '../../../shared/hooks/useAnimatedPresence';
 import {
   formatMoney, formatNumber, offsetIsoDate, exportRowsToExcel, exportMultiSheetTrendExcel
 } from '../utils/manpowerHelpers';
 import ManpowerDetailModal from './ManpowerDetailModal';
+import IntegratedAnalysisModal from './IntegratedAnalysisModal';
 
 const VIEW_MODES = [
   { id: 'LINE', label: 'รายสายผลิต (By Line)', shortLabel: 'รายสายผลิต' },
@@ -308,19 +307,8 @@ export default function ManpowerOverviewTab({
     title: 'รายละเอียดกำลังคน',
   });
 
-  // Integrated Analysis Modal state
+  // Integrated Analysis Full-Screen Modal state
   const [analysisOpen, setAnalysisOpen] = useState(false);
-  const analysisPresence = useAnimatedPresence(analysisOpen);
-  const [analysisLoading, setAnalysisLoading] = useState(false);
-  const [analysisSubTab, setAnalysisSubTab] = useState('operations');
-  const [analysisRange, setAnalysisRange] = useState(() => ({
-    startDate: offsetIsoDate(date, -13),
-    endDate: date,
-  }));
-  const [analysisData, setAnalysisData] = useState(null);
-  const [costCompareRows, setCostCompareRows] = useState([]);
-  const analysisCaptureRef = useRef(null);
-  const [capturingImage, setCapturingImage] = useState(false);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -453,58 +441,8 @@ export default function ManpowerOverviewTab({
     setCollapsedKeys(allIds);
   };
 
-  const handleLoadAnalysis = async (customRange) => {
-    const r = customRange || analysisRange;
-    setAnalysisLoading(true);
-    try {
-      const [intRes, cmpRes] = await Promise.all([
-        manpowerOpsApi.integratedAnalysis({
-          startDate: r.startDate,
-          endDate: r.endDate,
-          line: 'ALL',
-          hcGroup,
-        }),
-        manpowerOpsApi.compareCost({
-          startDate: r.startDate,
-          endDate: r.endDate,
-        }),
-      ]);
-      setAnalysisData(intRes?.data || null);
-      setCostCompareRows(Array.isArray(cmpRes?.data) ? cmpRes.data : []);
-    } catch (err) {
-      showToast(err.message || 'ไม่สามารถโหลดการวิเคราะห์แบบบูรณาการได้', 'error');
-    } finally {
-      setAnalysisLoading(false);
-    }
-  };
-
   const openAnalysisModal = () => {
-    const r = { startDate: offsetIsoDate(date, -13), endDate: date };
-    setAnalysisRange(r);
     setAnalysisOpen(true);
-    handleLoadAnalysis(r);
-  };
-
-  const handleCaptureAnalysisImage = async () => {
-    if (!analysisCaptureRef.current || capturingImage) return;
-    setCapturingImage(true);
-    try {
-      const isDark = document.documentElement.classList.contains('dark');
-      const dataUrl = await toJpeg(analysisCaptureRef.current, {
-        quality: 0.92,
-        pixelRatio: 2,
-        backgroundColor: isDark ? '#0f172a' : '#ffffff',
-      });
-      const link = document.createElement('a');
-      link.download = `Manpower_Analysis_${analysisRange.startDate}_to_${analysisRange.endDate}.jpg`;
-      link.href = dataUrl;
-      link.click();
-      showToast('บันทึกรูปภาพรายงานเรียบร้อยแล้ว', 'success');
-    } catch (err) {
-      showToast(err?.message || 'ไม่สามารถบันทึกรูปภาพรายงานได้', 'error');
-    } finally {
-      setCapturingImage(false);
-    }
   };
 
   const handleExportSummaryExcel = () => {
@@ -613,15 +551,6 @@ export default function ManpowerOverviewTab({
     : '0.0';
 
   const isPaymentMode = viewMode === 'PAYMENT' || viewMode === 'PAYMENT_LINE';
-
-  const compareTotals = useMemo(() => {
-    return costCompareRows.reduce((acc, row) => {
-      acc.old += Number(row.old_total || 0);
-      acc.newTotal += Number(row.new_total || 0);
-      acc.diff += Number(row.diff_amount || 0);
-      return acc;
-    }, { old: 0, newTotal: 0, diff: 0 });
-  }, [costCompareRows]);
 
   const renderMetricCells = (stats, meta, rowLabel) => {
     const clickCell = (status) => (e) => {
@@ -1357,224 +1286,14 @@ export default function ManpowerOverviewTab({
         onOpenAttendanceTab={onDrillLine}
       />
 
-      {/* Integrated Analysis Modal */}
-      {analysisPresence.rendered && (
-        <div
-          className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ${analysisPresence.isClosing ? 'mes-modal-backdrop-out pointer-events-none' : 'mes-modal-backdrop-in'}`}
-        >
-          <div
-            className={`flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 ${analysisPresence.isClosing ? 'mes-modal-panel-out' : 'mes-modal-panel-in'}`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-700">
-              <div>
-                <h3 className="text-base font-bold text-slate-800 dark:text-white">
-                  Integrated Manpower Analytics &amp; Cost Formula Impact (V1 vs V2)
-                </h3>
-                <p className="text-xs text-slate-500">วิเคราะห์แนวโน้มเชิงลึก อัตราการคงอยู่ การใช้แรงงาน และผลต่างสูตรคำนวณค่าแรง</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCaptureAnalysisImage}
-                  disabled={analysisLoading || capturingImage || !analysisData}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.97] disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                >
-                  <ImageDown className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                  {capturingImage ? 'กำลังบันทึก...' : 'บันทึกรูปภาพ (JPG)'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAnalysisOpen(false)}
-                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 active:scale-95 dark:hover:bg-slate-800"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-700 dark:bg-slate-800/60">
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="date"
-                  value={analysisRange.startDate}
-                  onChange={(e) => setAnalysisRange((r) => ({ ...r, startDate: e.target.value }))}
-                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-white"
-                />
-                <span className="text-xs text-slate-500">ถึง</span>
-                <input
-                  type="date"
-                  value={analysisRange.endDate}
-                  onChange={(e) => setAnalysisRange((r) => ({ ...r, endDate: e.target.value }))}
-                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleLoadAnalysis()}
-                  disabled={analysisLoading}
-                  className="min-h-[38px] rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition-all duration-200 hover:bg-indigo-700 active:scale-[0.97] disabled:opacity-50"
-                >
-                  {analysisLoading ? 'กำลังวิเคราะห์...' : 'ประมวลผล'}
-                </button>
-              </div>
-
-              <div className="flex gap-1 rounded-lg bg-slate-200/70 p-1 dark:bg-slate-900">
-                {[
-                  { id: 'operations', label: 'Operations & Trend' },
-                  { id: 'financials', label: 'V1 vs V2 Cost Impact' },
-                  { id: 'distribution', label: 'Workforce Distribution' },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setAnalysisSubTab(t.id)}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-all duration-200 ease-out active:scale-[0.97] ${analysisSubTab === t.id
-                        ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-700 dark:text-white'
-                        : 'text-slate-600 dark:text-slate-400'
-                      }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className={`flex-1 overflow-y-auto transition-opacity duration-200 ${analysisLoading && analysisData ? 'opacity-60' : 'opacity-100'}`}>
-              <div ref={analysisCaptureRef} className="p-5 space-y-5 bg-white dark:bg-slate-900">
-              {analysisLoading && !analysisData ? (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-                    {MATRIX_SKELETON_ROWS.map((idx) => (
-                      <div key={idx} className="h-16 animate-pulse rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800" />
-                    ))}
-                  </div>
-                  <div className="h-72 animate-pulse rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800" />
-                </div>
-              ) : (
-                <>
-                  {analysisData?.summary && (
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-                      <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-                        <div className="text-[11px] text-slate-500">Unique Staff</div>
-                        <div className="text-lg font-bold text-slate-800 dark:text-white">{formatNumber(analysisData.summary.Total_Unique_HC)}</div>
-                      </div>
-                      <div className="rounded-xl border border-emerald-200 p-3 dark:border-emerald-800">
-                        <div className="text-[11px] text-emerald-600">Present Man-Days</div>
-                        <div className="text-lg font-bold text-emerald-600">{formatNumber(analysisData.summary.Total_Present_ManDays)}</div>
-                      </div>
-                      <div className="rounded-xl border border-rose-200 p-3 dark:border-rose-800">
-                        <div className="text-[11px] text-rose-600">Absent Man-Days</div>
-                        <div className="text-lg font-bold text-rose-600">{formatNumber(analysisData.summary.Total_Absent_ManDays)}</div>
-                      </div>
-                      <div className="rounded-xl border border-sky-200 p-3 dark:border-sky-800">
-                        <div className="text-[11px] text-sky-600">Leave Man-Days</div>
-                        <div className="text-lg font-bold text-sky-600">{formatNumber(analysisData.summary.Total_Leave_ManDays)}</div>
-                      </div>
-                      <div className="rounded-xl border border-indigo-200 p-3 dark:border-indigo-800">
-                        <div className="text-[11px] text-indigo-600">New Joiners</div>
-                        <div className="text-lg font-bold text-indigo-600">+{formatNumber(analysisData.summary.New_Joiners)}</div>
-                      </div>
-                      <div className="rounded-xl border border-amber-200 p-3 dark:border-amber-800">
-                        <div className="text-[11px] text-amber-600">Resigned</div>
-                        <div className="text-lg font-bold text-amber-600">{formatNumber(analysisData.summary.Resigned)}</div>
-                      </div>
-                    </div>
-                  )}
-
-                  {analysisSubTab === 'operations' && (
-                    <div key="operations" className="mes-panel-in h-72 w-full min-w-0 overflow-x-clip rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-                      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                        <ComposedChart data={analysisData?.trend || []}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                          <XAxis dataKey="log_date" tick={{ fontSize: 11 }} />
-                          <YAxis tick={{ fontSize: 11 }} />
-                          <Tooltip {...CHART_TOOLTIP_PROPS} />
-                          <Legend />
-                          <Bar dataKey="Act_Present" name="Present" fill="#10b981" animationDuration={350} />
-                          <Bar dataKey="Act_Absent" name="Absent" fill="#ef4444" animationDuration={350} />
-                          <Bar dataKey="Act_Leave" name="Leave" fill="#06b6d4" animationDuration={350} />
-                          <Line type="monotone" dataKey="Daily_HC" name="Total HC" stroke="#6366f1" strokeWidth={2} animationDuration={350} />
-                        </ComposedChart>
-                      </ResponsiveContainer>
-                    </div>
-                  )}
-
-                  {analysisSubTab === 'financials' && (
-                    <div key="financials" className="mes-panel-in space-y-4">
-                      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                        <div className="rounded-xl bg-slate-100 p-3.5 dark:bg-slate-800">
-                          <div className="text-xs text-slate-500">ต้นทุนรวมสูตรเดิม (V1)</div>
-                          <div className="text-xl font-bold text-slate-800 dark:text-white">฿{formatMoney(compareTotals.old)}</div>
-                        </div>
-                        <div className="rounded-xl bg-indigo-50 p-3.5 dark:bg-indigo-950/40">
-                          <div className="text-xs text-indigo-600 dark:text-indigo-300">ต้นทุนรวมสูตรใหม่ (V2)</div>
-                          <div className="text-xl font-bold text-indigo-700 dark:text-indigo-200">฿{formatMoney(compareTotals.newTotal)}</div>
-                        </div>
-                        <div className="rounded-xl bg-amber-50 p-3.5 dark:bg-amber-950/40">
-                          <div className="text-xs text-amber-700 dark:text-amber-300">ผลต่างรวม (New - Old)</div>
-                          <div className="text-xl font-bold text-amber-700 dark:text-amber-200">
-                            {compareTotals.diff >= 0 ? '+' : ''}฿{formatMoney(compareTotals.diff)}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-                        <table className="w-full text-left text-xs">
-                          <thead className="bg-slate-50 font-bold dark:bg-slate-800">
-                            <tr>
-                              <th className="px-3 py-2.5">สายการผลิต</th>
-                              <th className="px-3 py-2.5 text-right">V1 Total (฿)</th>
-                              <th className="px-3 py-2.5 text-right">V2 Total (฿)</th>
-                              <th className="px-3 py-2.5 text-right">ส่วนต่าง (฿)</th>
-                              <th className="px-3 py-2.5 text-right">วันคำนวณ</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                            {costCompareRows.map((c, idx) => (
-                              <tr key={idx} className="transition-colors duration-150 hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                                <td className="px-3 py-2 font-semibold">{c.line_name}</td>
-                                <td className="px-3 py-2 text-right font-mono">{formatMoney(c.old_total)}</td>
-                                <td className="px-3 py-2 text-right font-mono">{formatMoney(c.new_total)}</td>
-                                <td className={`px-3 py-2 text-right font-mono font-bold ${Number(c.diff_amount) >= 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                                  {Number(c.diff_amount) >= 0 ? '+' : ''}{formatMoney(c.diff_amount)}
-                                </td>
-                                <td className="px-3 py-2 text-right font-mono">{c.days_calculated}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-
-                  {analysisSubTab === 'distribution' && (
-                    <div key="distribution" className="mes-panel-in overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 font-bold dark:bg-slate-800">
-                          <tr>
-                            <th className="px-4 py-2.5">กลุ่มประเภทพนักงาน</th>
-                            <th className="px-4 py-2.5 text-right">จำนวนคน (Headcount)</th>
-                            <th className="px-4 py-2.5 text-right">วันทำงานรวม (Work Days)</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                          {(analysisData?.distribution || []).map((d, idx) => (
-                            <tr key={idx} className="transition-colors duration-150 hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                              <td className="px-4 py-2 font-semibold">{d.category}</td>
-                              <td className="px-4 py-2 text-right font-mono">{formatNumber(d.head_count)}</td>
-                              <td className="px-4 py-2 text-right font-mono">{formatNumber(d.work_days)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </>
-              )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Full-Screen Legacy-Parity Integrated Analysis Modal */}
+      <IntegratedAnalysisModal
+        open={analysisOpen}
+        onClose={() => setAnalysisOpen(false)}
+        date={date}
+        initialHcGroup={hcGroup}
+        structure={structure}
+      />
     </div>
   );
 }
