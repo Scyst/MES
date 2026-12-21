@@ -246,7 +246,7 @@ export default function ItemMasterTab({ lines = [], models = [] }) {
         'Net Weight': it.net_weight,
         'Gross Weight': it.gross_weight,
         CBM: it.cbm,
-        'Price THB': it.StandardPrice,
+        'Standard Price': it.StandardPrice,
         'Price USD': it.Price_USD,
         'Cost RM': it.Cost_RM,
         'Cost PKG': it.Cost_PKG,

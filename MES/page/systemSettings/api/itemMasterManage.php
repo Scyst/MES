@@ -431,82 +431,76 @@ try {
                 exit;
             }
 
-            $items = $input;
-            if (empty($items)) throw new Exception("No items to import.");
-            
-            // 1. กวาดหารหัส SAP ทั้งหมดเพื่อไปดึงข้อมูลเก่ามาเทียบ
+            $items = (is_array($input) && isset($input['items']) && is_array($input['items']))
+                ? $input['items']
+                : $input;
+            if (!is_array($items) || empty($items)) {
+                throw new Exception("No items to import.");
+            }
+
             $sapNos = [];
             foreach ($items as $item) {
-                $sap = $item['sap_no'] ?? $item['SAP No'] ?? $item['SAP_NO'] ?? '';
-                if (!empty($sap)) $sapNos[] = $sap;
+                if (!is_array($item)) continue;
+                $sap = trim((string)($item['sap_no'] ?? $item['SAP No'] ?? $item['SAP No.'] ?? $item['SAP_NO'] ?? ''));
+                if ($sap !== '') $sapNos[] = $sap;
             }
-            $sapNos = array_unique($sapNos);
+            $sapNos = array_values(array_unique($sapNos));
 
-            // 2. ดึงข้อมูลเก่าจาก DB มาใส่ Memory รอไว้
+            if (empty($sapNos)) {
+                throw new Exception("ไม่พบรายการที่มีรหัส SAP No. ที่ถูกต้องสำหรับการนำเข้า");
+            }
+
             $existingDataMap = [];
-            if (!empty($sapNos)) {
-                $placeholders = implode(',', array_fill(0, count($sapNos), '?'));
+            foreach (array_chunk($sapNos, 500) as $sapChunk) {
+                $placeholders = implode(',', array_fill(0, count($sapChunk), '?'));
                 $stmtExisting = $pdo->prepare("SELECT * FROM " . ITEMS_TABLE . " WITH (NOLOCK) WHERE sap_no IN ($placeholders)");
-                $stmtExisting->execute(array_values($sapNos));
+                $stmtExisting->execute($sapChunk);
                 while ($row = $stmtExisting->fetch(PDO::FETCH_ASSOC)) {
                     $existingDataMap[strtolower(trim($row['sap_no']))] = $row;
                 }
             }
 
-            // 3. เริ่มทำการ Map ชื่อคอลัมน์ Excel ให้ตรงกับ DB (พร้อมซ่อมแซมช่องโหว่)
+            $parseNum = function($val, $fallback = 0.0) {
+                if ($val === '' || $val === null) return (float)$fallback;
+                if (is_string($val)) {
+                    $val = str_replace([',', ' '], '', trim($val));
+                }
+                return is_numeric($val) ? (float)$val : (float)$fallback;
+            };
+
             $mappedItems = [];
             foreach ($items as $item) {
-                $sap = trim($item['sap_no'] ?? $item['SAP No'] ?? $item['SAP_NO'] ?? '');
-                if (empty($sap)) continue;
-                
+                if (!is_array($item)) continue;
+                $sap = trim((string)($item['sap_no'] ?? $item['SAP No'] ?? $item['SAP No.'] ?? $item['SAP_NO'] ?? ''));
+                if ($sap === '') continue;
+
                 $sapKey = strtolower($sap);
                 $oldRow = $existingDataMap[$sapKey] ?? [];
 
-                // 📌 Helper Function: ถ้า Excel ว่างเปล่า ให้เอาข้อมูลเก่าใน DB มาใช้แทน!
                 $getValue = function($excelKeys, $dbKey, $default) use ($item, $oldRow) {
                     foreach ($excelKeys as $k) {
-                        if (isset($item[$k]) && $item[$k] !== '') {
+                        if (array_key_exists($k, $item) && $item[$k] !== '' && $item[$k] !== null) {
                             return $item[$k];
                         }
                     }
-                    if (!empty($oldRow) && isset($oldRow[$dbKey])) {
+                    if (!empty($oldRow) && isset($oldRow[$dbKey]) && $oldRow[$dbKey] !== null) {
                         return $oldRow[$dbKey];
                     }
                     return $default;
                 };
 
-                $mat_type = strtoupper(trim($getValue(['material_type', 'Material Type'], 'material_type', 'FG')));
-                $raw_sub_type = strtoupper(trim($getValue(['material_sub_type', 'Sub Type', 'Group', 'Material Sub Type'], 'material_sub_type', '')));
-                $validSubTypes = [
-                    'RM' => ['STEEL', 'PLASTIC', 'CHEMICAL', 'PAINT', 'OTHER'],
-                    'PKG' => ['BOX', 'PALLET', 'LABEL', 'MANUAL', 'OTHER'],
-                    'CON' => ['ACC', '5S', 'PROD', 'OFFICE', 'PPE'],
-                    'SP' => ['MECHANICAL', 'ELECTRICAL', 'OTHER'],
-                    'TOOL' => ['HANDTOOL', 'MACHINE'],
-                    'FG' => ['STANDARD'],
-                    'SEMI' => ['STANDARD'],
-                    'WIP' => ['STANDARD']
-                ];
-
-                $final_sub_type = 'OTHER';
-                
-                if (isset($validSubTypes[$mat_type])) {
-                    if (in_array($raw_sub_type, $validSubTypes[$mat_type])) {
-                        $final_sub_type = $raw_sub_type;
-                    } else {
-                        if (in_array($mat_type, ['FG', 'SEMI', 'WIP'])) {
-                            $final_sub_type = 'STANDARD';
-                        } else {
-                            $final_sub_type = 'OTHER';
-                        }
-                    }
+                $mat_type = strtoupper(trim((string)$getValue(['material_type', 'Material Type', 'Type'], 'material_type', 'FG')));
+                $raw_sub_type = strtoupper(trim((string)$getValue(['material_sub_type', 'Sub Type', 'Sub-Type', 'Group', 'Material Sub Type'], 'material_sub_type', '')));
+                $final_sub_type = $raw_sub_type;
+                if ($final_sub_type === '') {
+                    $final_sub_type = in_array($mat_type, ['FG', 'SEMI', 'WIP'], true) ? 'STANDARD' : 'OTHER';
                 }
 
-                $raw_active = $getValue(['is_active', 'Is Active', 'Is_Active'], 'is_active', 1);
+                $raw_active = $getValue(['is_active', 'Is Active', 'Is_Active', 'Status'], 'is_active', 1);
                 $is_active_val = 1;
                 if (is_string($raw_active)) {
                     $chk = strtolower(trim($raw_active));
-                    if ($chk === 'no' || $chk === '0' || $chk === 'false') {
+                    if (in_array($chk, ['no', '0', 'false', 'inactive'], true)) {
                         $is_active_val = 0;
                     }
                 } elseif ($raw_active === 0 || $raw_active === false) {
@@ -515,64 +509,62 @@ try {
 
                 $mapped = [
                     'sap_no' => $sap,
-                    'part_no' => $getValue(['part_no', 'Part No'], 'part_no', ''),
-                    'sku' => $getValue(['sku', 'Customer SKU'], 'sku', ''),
-                    'barcode' => $getValue(['barcode', 'Barcode'], 'barcode', ''),
-                    'part_description' => $getValue(['part_description', 'Description'], 'part_description', ''),
-                    
+                    'part_no' => (string)$getValue(['part_no', 'Part No', 'Part No.'], 'part_no', ''),
+                    'sku' => (string)$getValue(['sku', 'Customer SKU', 'SKU'], 'sku', ''),
+                    'barcode' => (string)$getValue(['barcode', 'Barcode'], 'barcode', ''),
+                    'part_description' => (string)$getValue(['part_description', 'Description', 'Part Description'], 'part_description', ''),
                     'material_type' => $mat_type,
                     'material_sub_type' => $final_sub_type,
-                    
-                    'planned_output' => (int)$getValue(['planned_output', 'Planned Output'], 'planned_output', 0),
-                    'min_stock' => (float)$getValue(['min_stock', 'Min Stock'], 'min_stock', 0),
-                    'max_stock' => (float)$getValue(['max_stock', 'Max Stock'], 'max_stock', 0),
-                    
+                    'planned_output' => (int)$parseNum($getValue(['planned_output', 'Planned Output', 'UPH'], 'planned_output', 0)),
+                    'min_stock' => $parseNum($getValue(['min_stock', 'Min Stock'], 'min_stock', 0)),
+                    'max_stock' => $parseNum($getValue(['max_stock', 'Max Stock'], 'max_stock', 0)),
                     'is_active' => $is_active_val,
-                    
-                    'CTN' => (int)$getValue(['CTN'], 'CTN', 0),
-                    'net_weight' => (float)$getValue(['net_weight', 'Net Weight'], 'net_weight', 0),
-                    'gross_weight' => (float)$getValue(['gross_weight', 'Gross Weight'], 'gross_weight', 0),
-                    'cbm' => (float)$getValue(['cbm', 'CBM'], 'cbm', 0),
-                    
-                    'invoice_product_type' => $getValue(['invoice_product_type', 'Invoice Product Type'], 'invoice_product_type', ''),
-                    'invoice_description' => $getValue(['invoice_description', 'Invoice Description'], 'invoice_description', ''),
-                    
-                    'StandardPrice' => (float)$getValue(['StandardPrice', 'Standard Price'], 'StandardPrice', 0),
-                    'Price_USD' => (float)$getValue(['Price_USD', 'Price USD'], 'Price_USD', 0),
-                    
-                    'Cost_RM' => (float)$getValue(['Cost_RM', 'Cost RM'], 'Cost_RM', 0),
-                    'Cost_PKG' => (float)$getValue(['Cost_PKG', 'Cost PKG'], 'Cost_PKG', 0),
-                    'Cost_SUB' => (float)$getValue(['Cost_SUB', 'Cost SUB'], 'Cost_SUB', 0),
-                    'Cost_DL' => (float)$getValue(['Cost_DL', 'Cost DL'], 'Cost_DL', 0),
-                    
-                    'Cost_OH_Machine' => (float)$getValue(['Cost_OH_Machine', 'OH Machine'], 'Cost_OH_Machine', 0),
-                    'Cost_OH_Utilities' => (float)$getValue(['Cost_OH_Utilities', 'OH Utilities'], 'Cost_OH_Utilities', 0),
-                    'Cost_OH_Indirect' => (float)$getValue(['Cost_OH_Indirect', 'OH Indirect'], 'Cost_OH_Indirect', 0),
-                    'Cost_OH_Staff' => (float)$getValue(['Cost_OH_Staff', 'OH Staff'], 'Cost_OH_Staff', 0),
-                    'Cost_OH_Accessory' => (float)$getValue(['Cost_OH_Accessory', 'OH Accessory'], 'Cost_OH_Accessory', 0),
-                    'Cost_OH_Others' => (float)$getValue(['Cost_OH_Others', 'OH Others'], 'Cost_OH_Others', 0),
+                    'ctn' => (int)$parseNum($getValue(['ctn', 'CTN'], 'CTN', 0)),
+                    'net_weight' => $parseNum($getValue(['net_weight', 'Net Weight'], 'net_weight', 0)),
+                    'gross_weight' => $parseNum($getValue(['gross_weight', 'Gross Weight'], 'gross_weight', 0)),
+                    'cbm' => $parseNum($getValue(['cbm', 'CBM'], 'cbm', 0)),
+                    'invoice_product_type' => (string)$getValue(['invoice_product_type', 'Invoice Product Type'], 'invoice_product_type', ''),
+                    'invoice_description' => (string)$getValue(['invoice_description', 'Invoice Description'], 'invoice_description', ''),
+                    'StandardPrice' => $parseNum($getValue(['StandardPrice', 'Standard Price', 'Price THB'], 'StandardPrice', 0)),
+                    'Price_USD' => $parseNum($getValue(['Price_USD', 'Price USD'], 'Price_USD', 0)),
+                    'Cost_RM' => $parseNum($getValue(['Cost_RM', 'Cost RM'], 'Cost_RM', 0)),
+                    'Cost_PKG' => $parseNum($getValue(['Cost_PKG', 'Cost PKG'], 'Cost_PKG', 0)),
+                    'Cost_SUB' => $parseNum($getValue(['Cost_SUB', 'Cost SUB'], 'Cost_SUB', 0)),
+                    'Cost_DL' => $parseNum($getValue(['Cost_DL', 'Cost DL'], 'Cost_DL', 0)),
+                    'Cost_OH_Machine' => $parseNum($getValue(['Cost_OH_Machine', 'OH Machine', 'Cost OH Mach'], 'Cost_OH_Machine', 0)),
+                    'Cost_OH_Utilities' => $parseNum($getValue(['Cost_OH_Utilities', 'OH Utilities', 'Cost OH Util'], 'Cost_OH_Utilities', 0)),
+                    'Cost_OH_Indirect' => $parseNum($getValue(['Cost_OH_Indirect', 'OH Indirect', 'Cost OH Ind'], 'Cost_OH_Indirect', 0)),
+                    'Cost_OH_Staff' => $parseNum($getValue(['Cost_OH_Staff', 'OH Staff', 'Cost OH Staff'], 'Cost_OH_Staff', 0)),
+                    'Cost_OH_Accessory' => $parseNum($getValue(['Cost_OH_Accessory', 'OH Accessory', 'Cost OH Acc'], 'Cost_OH_Accessory', 0)),
+                    'Cost_OH_Others' => $parseNum($getValue(['Cost_OH_Others', 'OH Others', 'Cost OH Other'], 'Cost_OH_Others', 0)),
                 ];
-                
+
                 $mappedItems[] = $mapped;
             }
-            
+
+            if (empty($mappedItems)) {
+                throw new Exception("ไม่พบข้อมูลที่พร้อมนำเข้า");
+            }
+
             $pdo->beginTransaction();
             try {
                 $jsonData = json_encode($mappedItems, JSON_UNESCAPED_UNICODE);
                 $stmt = $pdo->prepare("EXEC dbo.sp_ImportMasterAndCosting_Batch ?, ?");
                 $stmt->bindValue(1, $jsonData, PDO::PARAM_STR);
                 $stmt->bindValue(2, $currentUser['username'], PDO::PARAM_STR);
-                
+
                 $stmt->execute();
-                
+
                 $result = $stmt->fetch(PDO::FETCH_ASSOC);
                 $inserted = $result['InsertedCount'] ?? 0;
                 $updated = $result['UpdatedCount'] ?? 0;
 
                 $pdo->commit();
                 echo json_encode([
-                    'success' => true, 
-                    'message' => "Import successful. Inserted: {$inserted}, Updated: {$updated}."
+                    'success' => true,
+                    'message' => "Import successful. Inserted: {$inserted}, Updated: {$updated}.",
+                    'inserted' => (int)$inserted,
+                    'updated' => (int)$updated
                 ]);
 
             } catch (Exception $e) {

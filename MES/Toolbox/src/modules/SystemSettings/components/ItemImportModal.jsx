@@ -27,6 +27,36 @@ export default function ItemImportModal({ isOpen, onClose, onSuccess }) {
     if (dropped) parseExcel(dropped);
   };
 
+  const pickCell = (row, keys) => {
+    for (const key of keys) {
+      if (Object.prototype.hasOwnProperty.call(row, key)) {
+        const val = row[key];
+        if (val !== undefined && val !== null && String(val).trim() !== '') {
+          return val;
+        }
+      }
+    }
+    return undefined;
+  };
+
+  const parseOptionalNum = (val) => {
+    if (val === undefined || val === null) return null;
+    if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+    const cleaned = String(val).replace(/,/g, '').trim();
+    if (!cleaned || cleaned.startsWith('#')) return null;
+    const num = Number(cleaned);
+    return Number.isFinite(num) ? num : null;
+  };
+
+  const parseOptionalActive = (val) => {
+    if (val === undefined || val === null) return null;
+    const s = String(val).trim().toLowerCase();
+    if (!s) return null;
+    if (['0', 'no', 'false', 'inactive'].includes(s)) return 0;
+    if (['1', 'yes', 'true', 'active'].includes(s)) return 1;
+    return null;
+  };
+
   const parseExcel = (f) => {
     setFile(f);
     setLoading(true);
@@ -34,8 +64,8 @@ export default function ItemImportModal({ isOpen, onClose, onSuccess }) {
     const reader = new FileReader();
     reader.onload = (evt) => {
       try {
-        const bstr = evt.target.result;
-        const wb = XLSX.read(bstr, { type: 'binary' });
+        const buf = evt.target.result;
+        const wb = XLSX.read(buf, { type: 'array' });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
         const data = XLSX.utils.sheet_to_json(ws, { defval: '' });
@@ -44,15 +74,15 @@ export default function ItemImportModal({ isOpen, onClose, onSuccess }) {
         let invalidCount = 0;
 
         const normalized = data.map((row) => {
-          // Normalize column names
-          const sapNo = String(row['SAP No.'] || row['SAP No'] || row['sap_no'] || row['SAP_NO'] || '').trim();
-          const partNo = String(row['Part No.'] || row['Part No'] || row['part_no'] || '').trim();
-          const desc = String(row['Description'] || row['part_description'] || row['Part Description'] || '').trim();
-          const type = String(row['Type'] || row['material_type'] || 'RM').trim().toUpperCase();
-          const subType = String(row['Sub-Type'] || row['material_sub_type'] || '').trim();
-          const uph = Number(row['UPH'] || row['planned_output'] || 0);
-          const stdPrice = Number(row['Standard Price'] || row['StandardPrice'] || 0);
-          const priceUsd = Number(row['Price USD'] || row['Price_USD'] || 0);
+          const sapNo = String(pickCell(row, ['SAP No.', 'SAP No', 'sap_no', 'SAP_NO']) ?? '').trim();
+          const partNo = pickCell(row, ['Part No.', 'Part No', 'part_no']);
+          const sku = pickCell(row, ['Customer SKU', 'SKU', 'sku']);
+          const barcode = pickCell(row, ['Barcode', 'barcode']);
+          const desc = pickCell(row, ['Description', 'part_description', 'Part Description']);
+          const rawType = pickCell(row, ['Material Type', 'Type', 'material_type']);
+          const rawSubType = pickCell(row, ['Sub Type', 'Sub-Type', 'Group', 'Material Sub Type', 'material_sub_type']);
+          const invType = pickCell(row, ['Invoice Product Type', 'invoice_product_type']);
+          const invDesc = pickCell(row, ['Invoice Description', 'invoice_description']);
 
           const isValid = !!sapNo;
           if (isValid) validCount++;
@@ -60,13 +90,34 @@ export default function ItemImportModal({ isOpen, onClose, onSuccess }) {
 
           return {
             sap_no: sapNo,
-            part_no: partNo,
-            part_description: desc,
-            material_type: type,
-            material_sub_type: subType,
-            planned_output: uph,
-            StandardPrice: stdPrice,
-            Price_USD: priceUsd,
+            part_no: partNo !== undefined ? String(partNo).trim() : null,
+            sku: sku !== undefined ? String(sku).trim() : null,
+            barcode: barcode !== undefined ? String(barcode).trim() : null,
+            part_description: desc !== undefined ? String(desc).trim() : null,
+            material_type: rawType !== undefined ? String(rawType).trim().toUpperCase() : null,
+            material_sub_type: rawSubType !== undefined ? String(rawSubType).trim().toUpperCase() : null,
+            planned_output: parseOptionalNum(pickCell(row, ['Planned Output', 'UPH', 'planned_output'])),
+            min_stock: parseOptionalNum(pickCell(row, ['Min Stock', 'min_stock'])),
+            max_stock: parseOptionalNum(pickCell(row, ['Max Stock', 'max_stock'])),
+            is_active: parseOptionalActive(pickCell(row, ['Is Active', 'Status', 'is_active', 'Is_Active'])),
+            ctn: parseOptionalNum(pickCell(row, ['CTN', 'ctn'])),
+            net_weight: parseOptionalNum(pickCell(row, ['Net Weight', 'net_weight'])),
+            gross_weight: parseOptionalNum(pickCell(row, ['Gross Weight', 'gross_weight'])),
+            cbm: parseOptionalNum(pickCell(row, ['CBM', 'cbm'])),
+            invoice_product_type: invType !== undefined ? String(invType).trim() : null,
+            invoice_description: invDesc !== undefined ? String(invDesc).trim() : null,
+            StandardPrice: parseOptionalNum(pickCell(row, ['Standard Price', 'Price THB', 'StandardPrice'])),
+            Price_USD: parseOptionalNum(pickCell(row, ['Price USD', 'Price_USD'])),
+            Cost_RM: parseOptionalNum(pickCell(row, ['Cost RM', 'Cost_RM'])),
+            Cost_PKG: parseOptionalNum(pickCell(row, ['Cost PKG', 'Cost_PKG'])),
+            Cost_SUB: parseOptionalNum(pickCell(row, ['Cost SUB', 'Cost_SUB'])),
+            Cost_DL: parseOptionalNum(pickCell(row, ['Cost DL', 'Cost_DL'])),
+            Cost_OH_Machine: parseOptionalNum(pickCell(row, ['OH Machine', 'Cost OH Mach', 'Cost_OH_Machine'])),
+            Cost_OH_Utilities: parseOptionalNum(pickCell(row, ['OH Utilities', 'Cost OH Util', 'Cost_OH_Utilities'])),
+            Cost_OH_Indirect: parseOptionalNum(pickCell(row, ['OH Indirect', 'Cost OH Ind', 'Cost_OH_Indirect'])),
+            Cost_OH_Staff: parseOptionalNum(pickCell(row, ['OH Staff', 'Cost OH Staff', 'Cost_OH_Staff'])),
+            Cost_OH_Accessory: parseOptionalNum(pickCell(row, ['OH Accessory', 'Cost OH Acc', 'Cost_OH_Accessory'])),
+            Cost_OH_Others: parseOptionalNum(pickCell(row, ['OH Others', 'Cost OH Other', 'Cost_OH_Others'])),
             _isValid: isValid,
           };
         });
@@ -83,11 +134,13 @@ export default function ItemImportModal({ isOpen, onClose, onSuccess }) {
         setLoading(false);
       }
     };
-    reader.readAsBinaryString(f);
+    reader.readAsArrayBuffer(f);
   };
 
   const handleConfirmImport = async () => {
-    const validItems = previewRows.filter((r) => r._isValid);
+    const validItems = previewRows
+      .filter((r) => r._isValid)
+      .map(({ _isValid, ...payload }) => payload);
     if (validItems.length === 0) {
       showToast('ไม่มีรายการข้อมูลที่ถูกต้องสำหรับการนำเข้า', 'warning');
       return;
@@ -222,11 +275,13 @@ export default function ItemImportModal({ isOpen, onClose, onSuccess }) {
                         </td>
                         <td className="py-2 px-3 text-center">
                           <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                            {row.material_type || 'RM'}
+                            {row.material_type || '-'}
                           </span>
                         </td>
                         <td className="py-2 px-3 text-right font-mono">
-                          {Number(row.StandardPrice || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          {row.StandardPrice != null
+                            ? Number(row.StandardPrice).toLocaleString(undefined, { minimumFractionDigits: 2 })
+                            : '-'}
                         </td>
                         <td className="py-2 px-3 text-center">
                           {row._isValid ? (
