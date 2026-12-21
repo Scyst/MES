@@ -18,7 +18,7 @@ const EVENT_FILTERS = [
 const TIMECARD_FILTERS = [
   { id: 'ALL', label: 'ทั้งหมด' },
   { id: 'MISSING', label: 'สแกนไม่ครบ / ขาด' },
-  { id: 'OT', label: 'มี OT' },
+  { id: 'OT', label: 'มี OT / วันหยุด' },
   { id: 'ISSUE', label: 'มาสาย / ลา' },
 ];
 
@@ -343,7 +343,7 @@ export default function ProfileAttendanceKpiTab() {
         || Number(row.is_missing_out) === 1
         || (Number(row.is_workday) === 1 && String(row.status || '').toUpperCase() === 'ABSENT');
       if (isMissing) counts.MISSING += 1;
-      if (Number(row.ot_hours || 0) > 0) counts.OT += 1;
+      if (Number(row.ot_hours || 0) > 0 || Number(row.holiday_base_hours || 0) > 0) counts.OT += 1;
       if (String(row.status || '').toUpperCase() === 'LATE' || isLeaveStatus(row.status)) counts.ISSUE += 1;
     }
     return counts;
@@ -359,7 +359,7 @@ export default function ProfileAttendanceKpiTab() {
       ));
     }
     if (dailyFilter === 'OT') {
-      return dailyLogs.filter((row) => Number(row.ot_hours || 0) > 0);
+      return dailyLogs.filter((row) => Number(row.ot_hours || 0) > 0 || Number(row.holiday_base_hours || 0) > 0);
     }
     if (dailyFilter === 'ISSUE') {
       return dailyLogs.filter((row) => String(row.status || '').toUpperCase() === 'LATE' || isLeaveStatus(row.status));
@@ -383,6 +383,7 @@ export default function ProfileAttendanceKpiTab() {
       เวลาออก: row.scan_out_time
         ? `${row.scan_out_time}${Number(row.is_overnight_out) === 1 ? ' (+1 วัน)' : ''}`
         : (Number(row.is_missing_out) === 1 ? 'ลืมสแกนออก' : '-'),
+      'วันหยุด (ชม.)': Number(row.holiday_base_hours || 0),
       'OT (ชม.)': Number(row.ot_hours || 0),
       สถานะ: resolveDailyStatusMeta(row).label,
       หมายเหตุ: row.remark || '',
@@ -731,8 +732,23 @@ export default function ProfileAttendanceKpiTab() {
                 )}
               </div>
 
-              {/* Unified 5 OT Metric Cards (Hours + Live THB Estimate) */}
+              {/* Unified 5 OT Metric Cards (Ordered 1.0x -> 1.5x -> 2.0x -> 3.0x -> Total) */}
               <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 transition-opacity ${otLoading ? 'opacity-60' : 'opacity-100'}`}>
+                <div className="rounded-xl border border-violet-200/80 bg-violet-50/40 p-3.5 dark:border-violet-900/50 dark:bg-violet-950/20">
+                  <div className="text-[11px] font-semibold text-violet-700 dark:text-violet-300">
+                    ทำงานวันหยุด ({otEstimate ? `${otEstimate.holBaseMult.toFixed(1)}x` : '1.0x / 2.0x'})
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-black text-violet-600 dark:text-violet-400 tabular-nums">
+                    {Number(otSummary.holiday_base_hours || 0).toFixed(1)}{' '}
+                    <span className="text-xs font-semibold text-violet-600/70 dark:text-violet-400/70">ชม.</span>
+                  </div>
+                  {otEstimate && (
+                    <div className="mt-1.5 border-t border-violet-200/80 pt-1.5 font-mono text-xs font-bold text-slate-700 dark:border-violet-900/50 dark:text-slate-200 tabular-nums">
+                      {formatThb(otEstimate.holBasePay)}
+                    </div>
+                  )}
+                </div>
+
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
                   <div className="text-[11px] font-semibold text-slate-500">OT วันปกติ (1.5x)</div>
                   <div className="mt-1 font-mono text-2xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
@@ -760,21 +776,6 @@ export default function ProfileAttendanceKpiTab() {
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
-                  <div className="text-[11px] font-semibold text-slate-500">
-                    ทำงานวันหยุด ({otEstimate ? `${otEstimate.holBaseMult.toFixed(1)}x` : '1.0x / 2.0x'})
-                  </div>
-                  <div className="mt-1 font-mono text-2xl font-black text-violet-600 dark:text-violet-400 tabular-nums">
-                    {Number(otSummary.holiday_base_hours || 0).toFixed(1)}{' '}
-                    <span className="text-xs font-semibold text-slate-500">ชม.</span>
-                  </div>
-                  {otEstimate && (
-                    <div className="mt-1.5 border-t border-slate-200/80 pt-1.5 font-mono text-xs font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200 tabular-nums">
-                      {formatThb(otEstimate.holBasePay)}
-                    </div>
-                  )}
-                </div>
-
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
                   <div className="text-[11px] font-semibold text-slate-500">OT วันหยุด (3.0x)</div>
                   <div className="mt-1 font-mono text-2xl font-black text-fuchsia-600 dark:text-fuchsia-400 tabular-nums">
                     {Number(otSummary.ot_3_0_hours || 0).toFixed(1)}{' '}
@@ -788,14 +789,19 @@ export default function ProfileAttendanceKpiTab() {
                 </div>
 
                 <div className="col-span-2 sm:col-span-1 rounded-xl border-2 border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-800 dark:bg-indigo-950/40">
-                  <div className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">รวมชั่วโมง OT</div>
+                  <div className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">รวมชั่วโมงทั้งหมด</div>
                   <div className="mt-1 font-mono text-2xl font-black text-indigo-700 dark:text-indigo-200 tabular-nums">
-                    {Number(otSummary.total_ot_hours || 0).toFixed(1)}{' '}
+                    {(
+                      Number(otSummary.holiday_base_hours || 0)
+                      + Number(otSummary.ot_1_5_hours || 0)
+                      + Number(otSummary.ot_2_0_hours || 0)
+                      + Number(otSummary.ot_3_0_hours || 0)
+                    ).toFixed(1)}{' '}
                     <span className="text-xs font-semibold">ชม. ({otSummary.ot_days_count || 0} วัน)</span>
                   </div>
                   {otEstimate && (
                     <div className="mt-1.5 border-t border-indigo-200/80 pt-1.5 font-mono text-xs font-extrabold text-emerald-700 dark:border-indigo-800 dark:text-emerald-300 tabular-nums">
-                      รวมค่า OT {formatThb(otEstimate.totalPay)}
+                      รวมค่า OT &amp; วันหยุด {formatThb(otEstimate.totalPay)}
                     </div>
                   )}
                 </div>
@@ -897,7 +903,7 @@ export default function ProfileAttendanceKpiTab() {
                     ) : (
                       <>
                         <div className="text-xs text-slate-700 dark:text-slate-200">
-                          รวมค่า OT &amp; วันหยุด (1.5x {formatThb(otEstimate.ot15Pay)} + 2.0x {formatThb(otEstimate.ot20Pay)} + วันหยุด 2.0x {formatThb(otEstimate.holBasePay)} + 3.0x {formatThb(otEstimate.ot30Pay)})
+                          รวมค่า OT &amp; วันหยุด (วันหยุด 2.0x {formatThb(otEstimate.holBasePay)} + 1.5x {formatThb(otEstimate.ot15Pay)} + 2.0x {formatThb(otEstimate.ot20Pay)} + 3.0x {formatThb(otEstimate.ot30Pay)})
                         </div>
                         <div className="flex items-baseline gap-2.5">
                           <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
@@ -1033,7 +1039,7 @@ export default function ProfileAttendanceKpiTab() {
                         <th className="px-3 py-2.5">กะ</th>
                         <th className="px-3 py-2.5">เวลาเข้า</th>
                         <th className="px-3 py-2.5">เวลาออก</th>
-                        <th className="px-3 py-2.5 text-right">OT (ชม.)</th>
+                        <th className="px-3 py-2.5 text-right">OT / วันหยุด (ชม.)</th>
                         <th className="px-3 py-2.5">สถานะ</th>
                         <th className="px-3 py-2.5">หมายเหตุ</th>
                       </tr>
@@ -1110,8 +1116,34 @@ export default function ProfileAttendanceKpiTab() {
                                   </span>
                                 )}
                               </td>
-                              <td className="px-3 py-2 text-right font-mono font-semibold text-indigo-600 dark:text-indigo-400">
-                                {Number(row.ot_hours || 0) > 0 ? Number(row.ot_hours).toFixed(1) : '-'}
+                              <td className="px-3 py-2 text-right font-mono font-semibold whitespace-nowrap">
+                                {(() => {
+                                  const holBase = Number(row.holiday_base_hours || 0);
+                                  const ot = Number(row.ot_hours || 0);
+                                  if (holBase > 0 && ot > 0) {
+                                    return (
+                                      <span className="inline-flex items-center justify-end gap-1">
+                                        <span className="text-violet-600 dark:text-violet-400">{holBase.toFixed(1)}</span>
+                                        <span className="text-slate-400">+</span>
+                                        <span className="text-indigo-600 dark:text-indigo-400">{ot.toFixed(1)}</span>
+                                      </span>
+                                    );
+                                  }
+                                  if (holBase > 0) {
+                                    return (
+                                      <span className="inline-flex items-center justify-end gap-1 text-violet-600 dark:text-violet-400">
+                                        <span>{holBase.toFixed(1)}</span>
+                                        <span className="rounded bg-violet-50 px-1 py-0.5 font-sans text-[10px] font-bold text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
+                                          วันหยุด
+                                        </span>
+                                      </span>
+                                    );
+                                  }
+                                  if (ot > 0) {
+                                    return <span className="text-indigo-600 dark:text-indigo-400">{ot.toFixed(1)}</span>;
+                                  }
+                                  return <span className="text-slate-400">-</span>;
+                                })()}
                               </td>
                               <td className="px-3 py-2 whitespace-nowrap">
                                 <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${meta.cls}`}>

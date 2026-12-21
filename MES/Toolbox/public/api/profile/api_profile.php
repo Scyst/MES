@@ -573,6 +573,17 @@ try {
                         END
                         ELSE 0
                     END AS ot_hours,
+                    CASE
+                        WHEN NOT (ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') AND DATENAME(dw, C.calendar_date) != 'Sunday')
+                             AND L.status IN ('PRESENT', 'LATE')
+                             AND L.scan_in_time IS NOT NULL AND L.scan_out_time IS NOT NULL
+                             AND DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) > 60
+                        THEN CASE
+                            WHEN FLOOR((DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) - 60) / 30.0) * 0.5 > 8.0 THEN 8.0
+                            ELSE FLOOR((DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) - 60) / 30.0) * 0.5
+                        END
+                        ELSE 0
+                    END AS holiday_base_hours,
                     CASE WHEN L.status IN ('PRESENT', 'LATE') AND L.scan_in_time IS NULL THEN 1 ELSE 0 END AS is_missing_in,
                     CASE
                         WHEN L.status IN ('PRESENT', 'LATE') AND L.scan_in_time IS NOT NULL
@@ -605,6 +616,7 @@ try {
                 $isMissingIn = (int)($r['is_missing_in'] ?? 0);
                 $isMissingOut = (int)($r['is_missing_out'] ?? 0);
                 $otHours = round((float)($r['ot_hours'] ?? 0), 1);
+                $holBaseHours = round((float)($r['holiday_base_hours'] ?? 0), 1);
 
                 if (in_array($status, ['PRESENT', 'LATE'], true)) {
                     $workedDays++;
@@ -612,7 +624,7 @@ try {
                 if ($isMissingIn === 1 || $isMissingOut === 1 || ($isWorkday === 1 && $status === 'ABSENT')) {
                     $missingScanDays++;
                 }
-                if ($otHours > 0) {
+                if ($otHours > 0 || $holBaseHours > 0) {
                     $otDays++;
                 }
 
@@ -627,6 +639,7 @@ try {
                     'scan_out_time' => $r['scan_out_time'] ?? null,
                     'is_overnight_out' => (int)($r['is_overnight_out'] ?? 0),
                     'ot_hours' => $otHours,
+                    'holiday_base_hours' => $holBaseHours,
                     'is_missing_in' => $isMissingIn,
                     'is_missing_out' => $isMissingOut,
                     'remark' => $r['remark'] ?? null,
@@ -684,7 +697,7 @@ function fetchProfileOtSummary(PDO $pdo, string $empId, string $startDate, strin
             END) AS ot_2_0_hours,
             SUM(CASE WHEN NOT ({$isWorkdaySql}) THEN CalcOT.hol_base_h ELSE 0 END) AS holiday_base_hours,
             SUM(CASE WHEN NOT ({$isWorkdaySql}) THEN CalcOT.ot_h ELSE 0 END) AS ot_3_0_hours,
-            SUM(CASE WHEN CalcOT.ot_h > 0 THEN 1 ELSE 0 END) AS ot_days_count
+            SUM(CASE WHEN CalcOT.ot_h > 0 OR (NOT ({$isWorkdaySql}) AND CalcOT.hol_base_h > 0) THEN 1 ELSE 0 END) AS ot_days_count
         FROM dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK)
         JOIN dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK) ON E.emp_id = L.emp_id
         LEFT JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK) ON C.calendar_date = L.log_date
@@ -730,6 +743,7 @@ function fetchProfileOtSummary(PDO $pdo, string $empId, string $startDate, strin
         'holiday_base_hours' => $holBase,
         'ot_3_0_hours' => $ot30,
         'total_ot_hours' => round($ot15 + $ot20 + $ot30, 1),
+        'total_hours_all' => round($holBase + $ot15 + $ot20 + $ot30, 1),
         'ot_days_count' => (int)($otRow['ot_days_count'] ?? 0),
     ];
 }
