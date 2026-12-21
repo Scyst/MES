@@ -367,7 +367,7 @@ export default function WorkforceProfilePanel({
   return (
     <div className="space-y-3">
       {/* Slim Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
+      <div className="sticky top-[58px] z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm px-3.5 py-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800/95">
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={lineFilter}

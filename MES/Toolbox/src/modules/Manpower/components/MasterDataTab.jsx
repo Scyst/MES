@@ -254,9 +254,9 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3 lg:h-full lg:min-h-0">
       {/* Sub-Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
         <div className="flex flex-wrap gap-1.5">
           {SUB_TABS.map((t) => {
             const Icon = t.icon;
@@ -283,8 +283,8 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
 
       {/* Sub-Tab 1: Employees */}
       {subTab === 'employees' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
+        <div className="flex flex-col gap-3 lg:flex-1 lg:min-h-0">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -343,8 +343,8 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
             )}
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-700 dark:bg-slate-800">
-            <div className="max-h-[calc(100vh-300px)] min-h-[320px] overflow-auto">
+          <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs lg:flex-1 lg:min-h-0 dark:border-slate-700 dark:bg-slate-800">
+            <div className="max-h-[70vh] overflow-auto lg:max-h-none lg:flex-1 lg:min-h-0">
               <table className="w-full min-w-[820px] text-left text-xs">
                 <thead className="sticky top-0 z-10 bg-slate-50 font-bold uppercase text-slate-600 shadow-2xs dark:bg-slate-900 dark:text-slate-300">
                   <tr>
@@ -419,13 +419,13 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
 
       {/* Sub-Tab 2: Team Shift Planner */}
       {subTab === 'shifts' && (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-700 dark:bg-slate-800">
-          <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+        <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs lg:flex-1 lg:min-h-0 dark:border-slate-700 dark:bg-slate-800">
+          <div className="shrink-0 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
             <h4 className="text-sm font-bold text-slate-800 dark:text-white">ตารางกะการทำงานประจำสายผลิต (Team Shift Rotation)</h4>
           </div>
-          <div className="overflow-x-auto">
+          <div className="max-h-[70vh] overflow-auto lg:max-h-none lg:flex-1 lg:min-h-0">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 font-bold dark:bg-slate-900/70">
+              <thead className="sticky top-0 z-10 bg-slate-50 font-bold shadow-2xs dark:bg-slate-900">
                 <tr>
                   <th className="px-4 py-3">สายการผลิต (Line)</th>
                   <th className="px-3 py-3">กะเริ่มต้นปัจจุบัน</th>
@@ -465,9 +465,9 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
 
       {/* Sub-Tab 3: Position & Wage Mappings */}
       {subTab === 'mappings' && (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-3 lg:flex-1 lg:min-h-0">
           {unmappedPositions.length > 0 && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30">
+            <div className="shrink-0 rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30">
               <div className="text-xs font-bold text-amber-900 dark:text-amber-200 mb-2">
                 พบตำแหน่งที่ยังไม่ได้จับคู่อัตราค่าแรง ({unmappedPositions.length} ตำแหน่ง — คลิกเพื่อเพิ่ม):
               </div>
@@ -489,8 +489,8 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
             </div>
           )}
 
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-700 dark:bg-slate-800">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+          <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs lg:flex-1 lg:min-h-0 dark:border-slate-700 dark:bg-slate-800">
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
               <h4 className="text-sm font-bold text-slate-800 dark:text-white">ตารางจับคู่คำค้นตำแหน่งและฐานค่าจ้าง (Wage Rate Mapping)</h4>
               {canEdit && (
                 <div className="flex gap-2">
@@ -516,9 +516,9 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
                 </div>
               )}
             </div>
-            <div className="overflow-x-auto">
+            <div className="max-h-[70vh] overflow-auto lg:max-h-none lg:flex-1 lg:min-h-0">
               <table className="w-full min-w-[700px] text-left text-xs">
-                <thead className="bg-slate-50 font-bold dark:bg-slate-900/70">
+                <thead className="sticky top-0 z-10 bg-slate-50 font-bold shadow-2xs dark:bg-slate-900">
                   <tr>
                     <th className="px-3 py-2.5">Keyword ตำแหน่ง</th>
                     <th className="px-3 py-2.5">กลุ่มแสดงผล (Category)</th>
@@ -596,8 +596,8 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
 
       {/* Sub-Tab 4: Team HC Group Settings */}
       {subTab === 'settings' && (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-700 dark:bg-slate-800">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+        <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs lg:flex-1 lg:min-h-0 dark:border-slate-700 dark:bg-slate-800">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
             <h4 className="text-sm font-bold text-slate-800 dark:text-white">กำหนดกลุ่มกำลังคน (MAIN / TEAM 1 / EXCLUDE)</h4>
             {canEdit && (
               <button
@@ -611,9 +611,9 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
               </button>
             )}
           </div>
-          <div className="overflow-x-auto">
+          <div className="max-h-[70vh] overflow-auto lg:max-h-none lg:flex-1 lg:min-h-0">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 font-bold dark:bg-slate-900/70">
+              <thead className="sticky top-0 z-10 bg-slate-50 font-bold shadow-2xs dark:bg-slate-900">
                 <tr>
                   <th className="px-4 py-3">Department API Key</th>
                   <th className="px-3 py-3">กลุ่มกำลังคน (HC Group)</th>

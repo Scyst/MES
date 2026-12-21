@@ -153,11 +153,13 @@ export default function ManpowerPage({ section = 'operations' }) {
   ]));
 
   const visibleOpsTabs = BASE_OPS_TABS.filter((t) => !t.requiresEdit || canEdit);
+  const isGridWorkspace = (section === 'operations' && (opsTab === 'attendance' || opsTab === 'master'))
+    || (section === 'grading' && (gradingView === 'grading' || gradingView === 'skills'));
 
   return (
-    <div className="w-full space-y-3">
+    <div className={isGridWorkspace ? 'w-full flex flex-col gap-3 lg:h-full lg:overflow-hidden' : 'w-full space-y-3'}>
       {!isOnline && (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200">
+        <div className="shrink-0 flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200">
           <WifiOff className="h-4 w-4 shrink-0" />
           ไม่สามารถเชื่อมต่อเครือข่าย (Offline Mode) — ระบบปิดการบันทึกและแก้ไขข้อมูลชั่วคราวเพื่อป้องกันข้อมูลสูญหาย
         </div>
@@ -165,7 +167,7 @@ export default function ManpowerPage({ section = 'operations' }) {
 
       {/* Slim 3-Tab Header for Manpower Daily Operations & Master */}
       {section === 'operations' && (
-        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm px-3.5 py-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800/95">
+        <div className="shrink-0 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm px-3.5 py-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800/95">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-2 pr-2 border-r border-slate-200 dark:border-slate-700">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
@@ -259,7 +261,10 @@ export default function ManpowerPage({ section = 'operations' }) {
           </div>
         )}
       >
-        <div key={`${section}-${opsTab}-${gradingView}`} className="mes-panel-in">
+        <div
+          key={`${section}-${opsTab}-${gradingView}`}
+          className={isGridWorkspace ? 'mes-panel-in flex-1 min-h-0 flex flex-col' : 'mes-panel-in'}
+        >
         {section === 'operations' && opsTab === 'overview' && (
           <ManpowerOverviewTab
             date={selectedDate}
@@ -324,8 +329,8 @@ export default function ManpowerPage({ section = 'operations' }) {
         )}
 
         {section === 'grading' && (gradingView === 'trends' || gradingView === 'skills') && (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
+          <div className={gradingView === 'skills' ? 'flex-1 min-h-0 flex flex-col gap-3' : 'space-y-3'}>
+            <div className="shrink-0 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm px-3.5 py-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800/95">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
                   {gradingView === 'skills' ? <Award className="h-4 w-4" /> : <TrendingUp className="h-4 w-4" />}

@@ -391,9 +391,9 @@ export default function DailyAttendanceTab({
   }, [rawScans, rawSearch]);
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3 lg:h-full lg:min-h-0">
       {/* Action & Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -500,7 +500,7 @@ export default function DailyAttendanceTab({
 
       {/* Anomaly Audit Collapsible Panel */}
       {showAnomalies && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 dark:border-amber-800 dark:bg-amber-950/20 space-y-3">
+        <div className="shrink-0 max-h-[38vh] overflow-y-auto rounded-xl border border-amber-300 bg-amber-50/70 p-4 dark:border-amber-800 dark:bg-amber-950/20 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 className="flex items-center gap-2 text-sm font-bold text-amber-900 dark:text-amber-200">
@@ -637,8 +637,8 @@ export default function DailyAttendanceTab({
       )}
 
       {/* Main Daily Attendance Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-700 dark:bg-slate-800">
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+      <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs lg:flex-1 lg:min-h-0 dark:border-slate-700 dark:bg-slate-800">
+        <div className="shrink-0 flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
           <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
             รายชื่อพนักงานลงเวลาประจำวันที่ {date} ({formatNumber(filteredLogs.length)} รายการ)
           </div>
@@ -714,9 +714,9 @@ export default function DailyAttendanceTab({
           )}
         </div>
 
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden md:block flex-1 min-h-0 overflow-auto max-h-[70vh] lg:max-h-none">
           <table className="w-full min-w-[900px] text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-600 dark:bg-slate-900/70 dark:text-slate-300">
+            <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] font-bold uppercase text-slate-600 shadow-2xs dark:bg-slate-900 dark:text-slate-300">
               <tr>
                 <th className="px-4 py-3">รหัส / ชื่อพนักงาน</th>
                 <th className="px-3 py-3">สายผลิต / ทีม</th>

@@ -189,9 +189,9 @@ export default function SkillMatrixTab({ hcGroup, structure, canEdit, isOnline }
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3 lg:flex-1 lg:min-h-0">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -246,7 +246,7 @@ export default function SkillMatrixTab({ hcGroup, structure, canEdit, isOnline }
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-800/60">
+      <div className="shrink-0 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-800/60">
         <span className="font-bold text-slate-600 dark:text-slate-300">เกณฑ์ระดับทักษะ:</span>
         {LEVEL_META.map((m) => (
           <span key={m.level} className={`rounded-md border px-2 py-0.5 font-semibold ${m.cls}`}>
@@ -256,8 +256,8 @@ export default function SkillMatrixTab({ hcGroup, structure, canEdit, isOnline }
       </div>
 
       {/* Matrix Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-700 dark:bg-slate-800">
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+      <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs lg:flex-1 lg:min-h-0 dark:border-slate-700 dark:bg-slate-800">
+        <div className="shrink-0 flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
             <Award className="h-4 w-4 text-indigo-500" />
             Skill Matrix ({filteredEmployees.length} คน × {skills.length} ทักษะ)
@@ -265,7 +265,7 @@ export default function SkillMatrixTab({ hcGroup, structure, canEdit, isOnline }
           {loading && <RefreshCw className="h-4 w-4 animate-spin text-indigo-500" />}
         </div>
 
-        <div className="overflow-x-auto max-h-[600px]">
+        <div className="max-h-[70vh] overflow-auto lg:max-h-none lg:flex-1 lg:min-h-0">
           <table className="w-full text-left text-xs border-collapse">
             <thead className="sticky top-0 z-20 bg-slate-100 text-[11px] font-bold text-slate-700 dark:bg-slate-900 dark:text-slate-200">
               <tr>

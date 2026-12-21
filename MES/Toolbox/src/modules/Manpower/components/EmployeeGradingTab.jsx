@@ -462,9 +462,9 @@ export default function EmployeeGradingTab({
   const dirtyCount = Object.keys(dirtyMap).length;
 
   return (
-    <div className="space-y-3 pb-20">
+    <div className="flex flex-col gap-3 pb-20 lg:h-full lg:min-h-0 lg:pb-0">
       {/* Single-Row Slim Workspace Header + Filters + Grouped Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
+      <div className="shrink-0 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm px-3.5 py-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800/95">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-2 pr-2 border-r border-slate-200 dark:border-slate-700">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
@@ -717,14 +717,14 @@ export default function EmployeeGradingTab({
       </div>
 
       {periodMode === 'RANGE' && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">
+        <div className="shrink-0 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           โหมดช่วงเวลา (RANGE) ใช้สำหรับเปรียบเทียบย้อนหลังเท่านั้น ระบบปิดปุ่มบันทึกเพื่อป้องกันข้อมูลทับงวดรายเดือน
         </div>
       )}
 
       {/* 5 Executive Financial KPI Cards (Compact Legacy Parity) */}
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-5">
+      <div className="shrink-0 grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-5">
         <div className="rounded-xl border border-slate-200 border-l-4 border-l-indigo-500 bg-white px-3.5 py-2.5 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
           <div className="flex items-center justify-between text-[11px] font-bold uppercase text-indigo-600 dark:text-indigo-400">
             <span>พนักงานทั้งหมด</span>
@@ -799,8 +799,8 @@ export default function EmployeeGradingTab({
       </div>
 
       {/* Full-Height Sortable 4D Grading Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-700 dark:bg-slate-800">
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5 dark:border-slate-700">
+      <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs lg:flex-1 lg:min-h-0 dark:border-slate-700 dark:bg-slate-800">
+        <div className="shrink-0 flex items-center justify-between border-b border-slate-200 px-4 py-2.5 dark:border-slate-700">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
             <Award className="h-4 w-4 text-indigo-500" />
             {loading
@@ -810,7 +810,7 @@ export default function EmployeeGradingTab({
           {loading && <RefreshCw className="h-4 w-4 animate-spin text-indigo-500" />}
         </div>
 
-        <div className="max-h-[calc(100vh-285px)] overflow-auto">
+        <div className="max-h-[70vh] overflow-auto lg:max-h-none lg:flex-1 lg:min-h-0">
           <table className="w-full min-w-[1060px] text-left text-xs">
             <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] font-bold uppercase text-slate-600 shadow-2xs dark:bg-slate-900 dark:text-slate-300">
               <tr>
