@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Users, UserCheck, Clock, UserX, CalendarOff, Coins,
   BarChart3, Download, Sparkles, CalendarDays, ArrowRightLeft, RefreshCw,
-  ChevronDown, ChevronRight, Layers, ChevronsUpDown
+  ChevronDown, ChevronRight, ChevronLeft, Layers, ChevronsUpDown
 } from 'lucide-react';
 import {
   ResponsiveContainer, ComposedChart, BarChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid,
@@ -16,6 +16,7 @@ import {
 } from '../utils/manpowerHelpers';
 import ManpowerDetailModal from './ManpowerDetailModal';
 import IntegratedAnalysisModal from './IntegratedAnalysisModal';
+import WorkforceProfilePanel from './WorkforceProfilePanel';
 
 const VIEW_MODES = [
   { id: 'LINE', label: 'รายสายผลิต (By Line)', shortLabel: 'รายสายผลิต' },
@@ -309,6 +310,9 @@ export default function ManpowerOverviewTab({
 
   // Integrated Analysis Full-Screen Modal state
   const [analysisOpen, setAnalysisOpen] = useState(false);
+
+  // Slide Switcher between Attendance/Cost (1/2) and Workforce Profile (2/2)
+  const [overviewSlide, setOverviewSlide] = useState('attendance');
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -831,6 +835,66 @@ export default function ManpowerOverviewTab({
         </div>
       </div>
 
+      {/* Slide Switcher: Segmented Buttons + Left/Right Arrows */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
+        <div className="inline-flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setOverviewSlide((s) => (s === 'attendance' ? 'profile' : 'attendance'))}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
+            title="มุมมองก่อนหน้า"
+            aria-label="มุมมองก่อนหน้า"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+
+          <div className="inline-flex rounded-lg bg-slate-100 p-0.5 dark:bg-slate-900">
+            <button
+              type="button"
+              onClick={() => setOverviewSlide('attendance')}
+              className={`min-h-[32px] rounded-md px-3 text-xs font-bold transition-all duration-200 ${
+                overviewSlide === 'attendance'
+                  ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-800 dark:text-indigo-300'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              สถานะเข้างาน &amp; ต้นทุน
+            </button>
+            <button
+              type="button"
+              onClick={() => setOverviewSlide('profile')}
+              className={`min-h-[32px] rounded-md px-3 text-xs font-bold transition-all duration-200 ${
+                overviewSlide === 'profile'
+                  ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-800 dark:text-indigo-300'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              โครงสร้างกำลังพล (Level / วุฒิ / ตำแหน่ง)
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setOverviewSlide((s) => (s === 'attendance' ? 'profile' : 'attendance'))}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
+            title="มุมมองถัดไป"
+            aria-label="มุมมองถัดไป"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-1" aria-hidden="true">
+            <span className={`h-1.5 rounded-full transition-all ${overviewSlide === 'attendance' ? 'w-5 bg-indigo-600 dark:bg-indigo-400' : 'w-1.5 bg-slate-300 dark:bg-slate-600'}`} />
+            <span className={`h-1.5 rounded-full transition-all ${overviewSlide === 'profile' ? 'w-5 bg-indigo-600 dark:bg-indigo-400' : 'w-1.5 bg-slate-300 dark:bg-slate-600'}`} />
+          </div>
+          <span className="tabular-nums">{overviewSlide === 'attendance' ? '1 / 2' : '2 / 2'}</span>
+        </div>
+      </div>
+
+      {overviewSlide === 'attendance' ? (
+      <div key="slide-attendance" className="space-y-4 mes-panel-in">
       {/* Charts Grid: Daily By-Line Bar (Clickable) / Trend Toggle + Status Pie (Clickable) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs lg:col-span-2 dark:border-slate-700 dark:bg-slate-800">
@@ -1261,6 +1325,19 @@ export default function ManpowerOverviewTab({
           </table>
         </div>
       </div>
+      </div>
+      ) : (
+      <div key="slide-profile" className="mes-panel-in">
+        <WorkforceProfilePanel
+          date={date}
+          hcGroup={hcGroup}
+          structure={structure}
+          refreshSignal={refreshSignal}
+          canEdit={canEdit}
+          onOpenMaster={onOpenMaster}
+        />
+      </div>
+      )}
 
       {/* Legacy-Parity Interactive Detail Modal */}
       <ManpowerDetailModal

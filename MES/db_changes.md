@@ -4,6 +4,25 @@ All schema changes to the production database must be documented here.
 
 ---
 
+## 2026-12-21 — Workforce Profile Columns on `MANPOWER_EMPLOYEES`
+
+**Agent:** Antigravity  
+**Feature:** เพิ่มข้อมูลโครงสร้างกำลังพล (`Level`, `วุฒิการศึกษา`, `หน้าที่หลักตาม JD`) สำหรับ 3 Pie Charts แบบ Cross-Filter และตารางข้อมูลในแท็บ `ภาพรวม & ต้นทุน` (Slide 2) พร้อมนำเข้าข้อมูล 120 คนกลุ่ม `TEAM 1`
+
+### Schema Alterations
+```sql
+IF COL_LENGTH('dbo.MANPOWER_EMPLOYEES', 'emp_level') IS NULL
+    ALTER TABLE dbo.MANPOWER_EMPLOYEES ADD emp_level NVARCHAR(20) NULL;
+IF COL_LENGTH('dbo.MANPOWER_EMPLOYEES', 'education_level') IS NULL
+    ALTER TABLE dbo.MANPOWER_EMPLOYEES ADD education_level NVARCHAR(50) NULL;
+IF COL_LENGTH('dbo.MANPOWER_EMPLOYEES', 'jd_role') IS NULL
+    ALTER TABLE dbo.MANPOWER_EMPLOYEES ADD jd_role NVARCHAR(100) NULL;
+```
+- Normalizes row 112 (`1093210036`) `"มัธยมต้น"` → `"ม.3"`.
+- Does **not** overwrite `position` so `MANPOWER_CATEGORY_MAPPING` wage-rate lookups remain untouched.
+
+---
+
 ## 2026-12-18 — IQS Sampling Modes (`LOT_11`, `PAINT_12`), CTQ Flag & First Piece Header (`IQS_PROC_*`)
 
 **Agent:** Antigravity  

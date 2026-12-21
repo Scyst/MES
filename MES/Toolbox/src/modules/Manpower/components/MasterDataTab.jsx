@@ -39,6 +39,9 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
     emp_id: '',
     name_th: '',
     position: '',
+    emp_level: '',
+    education_level: '',
+    jd_role: '',
     line: 'TOOLBOX_POOL',
     team_group: '',
     department_api: 'Toolbox_Manual',
@@ -100,6 +103,9 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
       emp_id: '',
       name_th: '',
       position: '',
+      emp_level: '',
+      education_level: '',
+      jd_role: '',
       line: structure?.lines?.[0] || 'TOOLBOX_POOL',
       team_group: '',
       department_api: 'Toolbox_Manual',
@@ -116,6 +122,9 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
       emp_id: emp.emp_id,
       name_th: emp.name_th || '',
       position: emp.position || '',
+      emp_level: emp.emp_level || '',
+      education_level: emp.education_level || '',
+      jd_role: emp.jd_role || '',
       line: emp.line || '',
       team_group: emp.team_group || '',
       department_api: emp.department_api || '',
@@ -133,6 +142,9 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
         const d = res.data;
         setEmpForm((prev) => ({
           ...prev,
+          emp_level: d.emp_level ?? prev.emp_level,
+          education_level: d.education_level ?? prev.education_level,
+          jd_role: d.jd_role ?? prev.jd_role,
           phone: d.phone || '',
           emergency_contact_name: d.emergency_contact_name || '',
           emergency_contact_phone: d.emergency_contact_phone || '',
@@ -332,7 +344,11 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
                       </td>
                       <td className="px-3 py-2.5">
                         <div>{e.position || '-'}</div>
-                        <div className="text-[10px] text-slate-400">{e.emp_type} ({e.hc_group})</div>
+                        <div className="text-[10px] text-slate-400">
+                          {e.emp_type} ({e.hc_group})
+                          {e.emp_level ? ` · ${e.emp_level}` : ''}
+                          {e.education_level ? ` · ${e.education_level}` : ''}
+                        </div>
                       </td>
                       <td className="px-3 py-2.5 font-medium">{e.line || '-'} ({e.team_group || '-'})</td>
                       <td className="px-3 py-2.5">{e.shift_name || `Shift #${e.default_shift_id}`}</td>
@@ -698,6 +714,42 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
                     <option key={s.shift_id} value={s.shift_id}>{s.shift_name}</option>
                   ))}
                 </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold">Level พนักงาน</label>
+                <select
+                  value={empForm.emp_level}
+                  onChange={(e) => setEmpForm((f) => ({ ...f, emp_level: e.target.value }))}
+                  className="min-h-[44px] w-full rounded-lg border border-slate-300 px-3 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                >
+                  <option value="">-- ไม่ระบุ --</option>
+                  {['L1', 'L2', 'L3', 'L4', 'L5'].map((lv) => (
+                    <option key={lv} value={lv}>{lv}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold">วุฒิการศึกษา</label>
+                <select
+                  value={empForm.education_level}
+                  onChange={(e) => setEmpForm((f) => ({ ...f, education_level: e.target.value }))}
+                  className="min-h-[44px] w-full rounded-lg border border-slate-300 px-3 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                >
+                  <option value="">-- ไม่ระบุ --</option>
+                  {['ปริญญาโท', 'ปริญญาตรี', 'ปวส.', 'ปวช.', 'ม.6', 'ม.3'].map((ed) => (
+                    <option key={ed} value={ed}>{ed}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-span-2">
+                <label className="mb-1 block text-xs font-semibold">หน้าที่หลักตาม JD</label>
+                <input
+                  type="text"
+                  value={empForm.jd_role}
+                  onChange={(e) => setEmpForm((f) => ({ ...f, jd_role: e.target.value }))}
+                  placeholder="เช่น TB_PRD_ASSY, TB_PRD_SPOT, TB_SP_ENGINEER"
+                  className="min-h-[44px] w-full rounded-lg border border-slate-300 px-3 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                />
               </div>
             </div>
 

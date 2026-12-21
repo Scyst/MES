@@ -37,7 +37,8 @@ try {
             }
             $stmt = $pdo->prepare("
                 SELECT TOP 1
-                    E.id, E.emp_id, E.name_th, E.position, E.department_api, E.line, E.team_group,
+                    E.id, E.emp_id, E.name_th, E.position, E.emp_level, E.education_level, E.jd_role,
+                    E.department_api, E.line, E.team_group,
                     E.default_shift_id, E.is_active,
                     CONVERT(VARCHAR(10), E.start_date, 120) AS start_date,
                     CONVERT(VARCHAR(10), E.resign_date, 120) AS resign_date,
@@ -87,9 +88,9 @@ try {
                 $params[] = $team;
             }
             if ($search !== '') {
-                $where[] = '(E.emp_id LIKE ? OR E.name_th LIKE ? OR E.position LIKE ? OR E.line LIKE ?)';
+                $where[] = '(E.emp_id LIKE ? OR E.name_th LIKE ? OR E.position LIKE ? OR E.line LIKE ? OR E.emp_level LIKE ? OR E.education_level LIKE ? OR E.jd_role LIKE ?)';
                 $like = '%' . $search . '%';
-                array_push($params, $like, $like, $like, $like);
+                array_push($params, $like, $like, $like, $like, $like, $like, $like);
             }
             if ($dateType === 'JOIN' && $dateFrom && $dateTo) {
                 $where[] = 'E.start_date BETWEEN ? AND ?';
@@ -102,7 +103,8 @@ try {
             $whereSql = implode(' AND ', $where);
             $sql = "
                 SELECT TOP ({$limit})
-                    E.id, E.emp_id, E.name_th, E.position, E.department_api,
+                    E.id, E.emp_id, E.name_th, E.position, E.emp_level, E.education_level, E.jd_role,
+                    E.department_api,
                     E.line, E.default_shift_id, E.is_active, E.team_group,
                     CONVERT(VARCHAR(10), E.start_date, 120) AS start_date,
                     CONVERT(VARCHAR(10), E.resign_date, 120) AS resign_date,
@@ -183,6 +185,9 @@ try {
             $deptApi = trim((string)($input['department_api'] ?? 'Toolbox_Manual'));
             $shiftId = max(1, (int)($input['default_shift_id'] ?? 1));
             $startDate = parseMpDate($input['start_date'] ?? null, date('Y-m-d'), 'วันเริ่มงาน');
+            $empLevel = trim((string)($input['emp_level'] ?? '')) ?: null;
+            $educationLevel = trim((string)($input['education_level'] ?? '')) ?: null;
+            $jdRole = trim((string)($input['jd_role'] ?? '')) ?: null;
 
             if ($empId === '' || $nameTh === '') {
                 throw new InvalidArgumentException('กรุณากรอกรหัสพนักงานและชื่อ-สกุล');
@@ -195,12 +200,13 @@ try {
 
             $pdo->beginTransaction();
             $pdo->prepare("
-                INSERT INTO dbo.MANPOWER_EMPLOYEES (emp_id, name_th, position, department_api, line, default_shift_id, is_active, team_group, created_at, start_date, last_sync_at)
-                VALUES (?, ?, ?, ?, ?, ?, 1, ?, GETDATE(), ?, GETDATE())
-            ")->execute([$empId, $nameTh, $position, $deptApi, $line, $shiftId, $teamGroup !== '' ? $teamGroup : null, $startDate]);
+                INSERT INTO dbo.MANPOWER_EMPLOYEES (emp_id, name_th, position, emp_level, education_level, jd_role, department_api, line, default_shift_id, is_active, team_group, created_at, start_date, last_sync_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, GETDATE(), ?, GETDATE())
+            ")->execute([$empId, $nameTh, $position, $empLevel, $educationLevel, $jdRole, $deptApi, $line, $shiftId, $teamGroup !== '' ? $teamGroup : null, $startDate]);
 
             writeLog($pdo, 'CREATE', 'MANPOWER_EMP', $empId, null, [
                 'emp_id' => $empId, 'name_th' => $nameTh, 'line' => $line, 'team_group' => $teamGroup, 'shift_id' => $shiftId,
+                'emp_level' => $empLevel, 'education_level' => $educationLevel, 'jd_role' => $jdRole,
             ], "Created employee {$empId}");
             $pdo->commit();
             mpJsonSuccess(['emp_id' => $empId], 'เพิ่มข้อมูลพนักงานเรียบร้อยแล้ว');
@@ -211,7 +217,7 @@ try {
             if ($empId === '') {
                 throw new InvalidArgumentException('ไม่พบรหัสพนักงาน');
             }
-            $oldStmt = $pdo->prepare("SELECT emp_id, name_th, position, line, team_group, default_shift_id, is_active, CONVERT(VARCHAR(10), start_date, 120) AS start_date, CONVERT(VARCHAR(10), resign_date, 120) AS resign_date FROM dbo.MANPOWER_EMPLOYEES WHERE emp_id = ?");
+            $oldStmt = $pdo->prepare("SELECT emp_id, name_th, position, emp_level, education_level, jd_role, line, team_group, default_shift_id, is_active, CONVERT(VARCHAR(10), start_date, 120) AS start_date, CONVERT(VARCHAR(10), resign_date, 120) AS resign_date FROM dbo.MANPOWER_EMPLOYEES WHERE emp_id = ?");
             $oldStmt->execute([$empId]);
             $oldRow = $oldStmt->fetch(PDO::FETCH_ASSOC);
             if (!$oldRow) {
@@ -220,6 +226,9 @@ try {
 
             $nameTh = trim((string)($input['name_th'] ?? $oldRow['name_th']));
             $position = trim((string)($input['position'] ?? $oldRow['position']));
+            $empLevel = array_key_exists('emp_level', $input) ? (trim((string)$input['emp_level']) ?: null) : $oldRow['emp_level'];
+            $educationLevel = array_key_exists('education_level', $input) ? (trim((string)$input['education_level']) ?: null) : $oldRow['education_level'];
+            $jdRole = array_key_exists('jd_role', $input) ? (trim((string)$input['jd_role']) ?: null) : $oldRow['jd_role'];
             $line = trim((string)($input['line'] ?? $oldRow['line']));
             $teamGroup = array_key_exists('team_group', $input) ? (trim((string)$input['team_group']) ?: null) : $oldRow['team_group'];
             $shiftId = !empty($input['default_shift_id']) ? (int)$input['default_shift_id'] : (int)$oldRow['default_shift_id'];
@@ -232,10 +241,11 @@ try {
             $pdo->beginTransaction();
             $pdo->prepare("
                 UPDATE dbo.MANPOWER_EMPLOYEES
-                SET name_th = ?, position = ?, line = ?, team_group = ?, default_shift_id = ?,
+                SET name_th = ?, position = ?, emp_level = ?, education_level = ?, jd_role = ?,
+                    line = ?, team_group = ?, default_shift_id = ?,
                     is_active = ?, start_date = ?, resign_date = ?, last_sync_at = GETDATE()
                 WHERE emp_id = ?
-            ")->execute([$nameTh, $position, $line, $teamGroup, $shiftId, $isActive, $startDate, $resignDate, $empId]);
+            ")->execute([$nameTh, $position, $empLevel, $educationLevel, $jdRole, $line, $teamGroup, $shiftId, $isActive, $startDate, $resignDate, $empId]);
 
             if ($updateLogs && $effectiveDate) {
                 $pdo->prepare("
@@ -247,7 +257,9 @@ try {
             }
 
             writeLog($pdo, 'UPDATE', 'MANPOWER_EMP', $empId, $oldRow, [
-                'name_th' => $nameTh, 'line' => $line, 'team_group' => $teamGroup, 'shift_id' => $shiftId, 'is_active' => $isActive, 'retroactive' => $updateLogs ? $effectiveDate : null,
+                'name_th' => $nameTh, 'line' => $line, 'team_group' => $teamGroup, 'shift_id' => $shiftId, 'is_active' => $isActive,
+                'emp_level' => $empLevel, 'education_level' => $educationLevel, 'jd_role' => $jdRole,
+                'retroactive' => $updateLogs ? $effectiveDate : null,
             ], "Updated employee profile {$empId}");
             $pdo->commit();
             mpJsonSuccess(null, 'บันทึกข้อมูลพนักงานเรียบร้อยแล้ว');
