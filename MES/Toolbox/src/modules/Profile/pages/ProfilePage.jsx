@@ -9,12 +9,14 @@ import {
   Briefcase,
   Building2,
   Calendar,
+  CalendarCheck,
   ChevronRight,
 } from 'lucide-react';
 import { profileApi } from '../../../shared/services/profileApi';
 import { getProfileAvatarCandidates } from '../../../shared/utils/mediaUrl';
 import { useAuth } from '../../../shared/contexts/AuthContext';
 import Profile4DGradingTab from '../components/Profile4DGradingTab';
+import ProfileAttendanceKpiTab from '../components/ProfileAttendanceKpiTab';
 import ProfileWelfareTab from '../components/ProfileWelfareTab';
 import ProfileSecurityTab from '../components/ProfileSecurityTab';
 import ProfileActivityLogsTab from '../components/ProfileActivityLogsTab';
@@ -22,6 +24,7 @@ import AvatarUploadModal from '../components/AvatarUploadModal';
 
 const TABS = [
   { id: 'grading', label: '4D Performance', icon: Award, desc: 'ผลการประเมิน 4 มิติและทักษะ' },
+  { id: 'attendance', label: 'Attendance & KPI', icon: CalendarCheck, desc: 'สถิติการมาทำงาน มาสาย ลางาน และทำวันหยุด (YTD)' },
   { id: 'welfare', label: 'Personal & Welfare', icon: Shirt, desc: 'ข้อมูลส่วนตัว สวัสดิการ และการเดินทาง' },
   { id: 'security', label: 'Security & Display', icon: Lock, desc: 'รหัสผ่าน ธีม และภาษา' },
   { id: 'logs', label: 'Activity Logs', icon: History, desc: 'ประวัติการเข้าใช้งานระบบ' },
@@ -156,6 +159,11 @@ export default function ProfilePage() {
                   <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 uppercase">
                     {profile?.role || user?.role || 'User'}
                   </span>
+                  {profile?.emp_level && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                      <Award className="w-3 h-3" /> {profile.emp_level}
+                    </span>
+                  )}
                 </div>
 
                 <p className="text-xs text-slate-500 font-mono">
@@ -231,8 +239,13 @@ export default function ProfilePage() {
       {/* Tab Panels (With new high-density form fields & styling) */}
       <div>
         {currentTab === 'grading' && (
-          <Profile4DGradingTab performance={performance} loading={loadingPerf} />
+          <Profile4DGradingTab
+            performance={performance}
+            loading={loadingPerf}
+            onOpenAttendance={() => handleTabChange('attendance')}
+          />
         )}
+        {currentTab === 'attendance' && <ProfileAttendanceKpiTab />}
         {currentTab === 'welfare' && (
           <ProfileWelfareTab profile={profile} onProfileUpdated={fetchProfile} />
         )}

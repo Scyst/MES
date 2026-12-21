@@ -36,4 +36,8 @@ export const profileApi = {
   getMyPerformance: async () => {
     return apiGet(PERFORMANCE_API, { _t: Date.now() });
   },
+
+  getMyAttendanceKpi: async (params = {}) => {
+    return apiGet(PROFILE_API, { action: 'get_my_attendance_kpi', ...params, _t: Date.now() });
+  },
 };

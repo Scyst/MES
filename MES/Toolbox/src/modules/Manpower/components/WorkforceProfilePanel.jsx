@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Search, Download, FilterX, X, ArrowUpDown, ArrowUp, ArrowDown,
-  Layers, GraduationCap, Briefcase
+  Layers, GraduationCap, Briefcase, BarChart2, RefreshCw
 } from 'lucide-react';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { manpowerOpsApi } from '../../../shared/services/manpowerApi';
 import { useToast } from '../../../shared/contexts/FeedbackContext';
 import { MES_CHART_PALETTE } from '../../../shared/utils/chartTheme';
 import { exportRowsToExcel, formatNumber, STATUS_BADGES } from '../utils/manpowerHelpers';
+import EmployeeKpiModal from './EmployeeKpiModal';
 
 const LEVEL_ORDER = ['L1', 'L2', 'L3', 'L4', 'L5', 'ไม่ระบุ'];
 const EDU_ORDER = ['ปริญญาโท', 'ปริญญาตรี', 'ปวส.', 'ปวช.', 'ม.6', 'ม.3', 'ไม่ระบุ'];
@@ -208,6 +209,7 @@ export default function WorkforceProfilePanel({
 
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState([]);
+  const [selectedKpiEmp, setSelectedKpiEmp] = useState(null);
 
   const [lineFilter, setLineFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -560,11 +562,23 @@ export default function WorkforceProfilePanel({
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700/70">
               {loading && rows.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-slate-400">
-                    กำลังโหลดและประมวลผลข้อมูลโครงสร้างกำลังพล...
-                  </td>
-                </tr>
+                <>
+                  <tr>
+                    <td colSpan={8} className="px-4 py-4 text-center">
+                      <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                        กำลังโหลดและประมวลผลข้อมูลโครงสร้างกำลังพล...
+                      </span>
+                    </td>
+                  </tr>
+                  {[0, 1, 2, 3, 4, 5].map((idx) => (
+                    <tr key={`wp-sk-${idx}`}>
+                      <td colSpan={8} className="px-4 py-2">
+                        <div className="h-7 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-700/60" />
+                      </td>
+                    </tr>
+                  ))}
+                </>
               ) : filteredRows.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-12 text-center text-slate-400">
@@ -592,7 +606,17 @@ export default function WorkforceProfilePanel({
                           r.emp_id
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800 dark:text-white">{r.name_th || '-'}</td>
+                      <td className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800 dark:text-white">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedKpiEmp({ empId: r.emp_id, empName: r.name_th })}
+                          className="inline-flex items-center gap-1.5 text-left hover:text-indigo-600 hover:underline dark:hover:text-indigo-400 cursor-pointer"
+                          title="คลิกดูสถิติ YTD KPI รายบุคคล"
+                        >
+                          <span>{r.name_th || '-'}</span>
+                          <BarChart2 className="h-3.5 w-3.5 shrink-0 text-indigo-500/80" />
+                        </button>
+                      </td>
                       <td className="whitespace-nowrap px-3 py-2 text-slate-600 dark:text-slate-300">{r.line || '-'}</td>
                       <td className="whitespace-nowrap px-3 py-2 text-slate-600 dark:text-slate-300">{r.position || '-'}</td>
                       <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-slate-600 dark:text-slate-300">{r.jd_role || '-'}</td>
@@ -625,6 +649,16 @@ export default function WorkforceProfilePanel({
           </table>
         </div>
       </div>
+
+      {selectedKpiEmp && (
+        <EmployeeKpiModal
+          empId={selectedKpiEmp.empId}
+          empName={selectedKpiEmp.empName}
+          defaultStartDate={`${date.slice(0, 4)}-01-01`}
+          defaultEndDate={date}
+          onClose={() => setSelectedKpiEmp(null)}
+        />
+      )}
     </div>
   );
 }

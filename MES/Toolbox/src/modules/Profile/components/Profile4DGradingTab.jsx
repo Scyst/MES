@@ -85,7 +85,7 @@ function computeRowGpa(row, weights) {
   return totalW > 0 ? Number((sum / totalW).toFixed(2)) : 0;
 }
 
-export default function Profile4DGradingTab({ performance, loading }) {
+export default function Profile4DGradingTab({ performance, loading, onOpenAttendance }) {
   if (loading) {
     return (
       <div className="py-24 text-center text-xs text-slate-400 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
@@ -319,6 +319,15 @@ export default function Profile4DGradingTab({ performance, loading }) {
                 <span className="font-semibold text-slate-700 dark:text-slate-300 font-mono text-[11px] truncate">{dim.metric}</span>
                 <span className="text-[11px] text-slate-400 shrink-0">{dim.ratio}</span>
               </div>
+              {dim.icon === Clock && onOpenAttendance && (
+                <button
+                  type="button"
+                  onClick={onOpenAttendance}
+                  className="w-full min-h-[30px] rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 text-[11px] font-bold text-indigo-700 transition-colors hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300 cursor-pointer"
+                >
+                  ดูสถิติ YTD และประวัติรายวัน →
+                </button>
+              )}
             </div>
           );
         })}

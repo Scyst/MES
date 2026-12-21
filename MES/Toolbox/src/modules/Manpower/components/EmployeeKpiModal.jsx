@@ -257,9 +257,10 @@ export default function EmployeeKpiModal({
                   {summary?.line || '-'} {summary?.team_group ? `(${summary.team_group})` : ''}
                 </span>
                 {summary?.position && <span>• {summary.position}</span>}
-                {summary?.start_date && (
+                {(summary?.start_date || summary?.effective_start_date) && (
                   <span className="inline-flex items-center gap-1 font-mono">
-                    • เริ่มงาน {formatThaiDateShort(summary.start_date)}
+                    • เริ่มนับ {formatThaiDateShort(summary.start_date || summary.effective_start_date)}
+                    {!summary.start_date && summary.effective_start_date ? ' (อ้างอิงสแกนแรก)' : ''}
                   </span>
                 )}
               </div>

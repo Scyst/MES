@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Users, Clock, DollarSign, Layers, Search, Plus, Edit3, UserMinus, UserCheck, Save, Trash2, X, RefreshCw
+  Users, Clock, DollarSign, Layers, Search, Plus, Edit3, UserMinus, UserCheck, Save, Trash2, X, RefreshCw, BarChart2
 } from 'lucide-react';
 import { manpowerMasterApi } from '../../../shared/services/manpowerApi';
 import { useToast, useConfirm } from '../../../shared/contexts/FeedbackContext';
@@ -419,6 +419,14 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
                       </td>
                       {canEdit && (
                         <td className="px-4 py-2.5 text-right whitespace-nowrap space-x-1">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedKpiEmp({ empId: e.emp_id, empName: e.name_th })}
+                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-600 transition-colors hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300 cursor-pointer"
+                            title="ดูสถิติ YTD KPI รายบุคคล"
+                          >
+                            <BarChart2 className="h-4 w-4" />
+                          </button>
                           <button
                             type="button"
                             disabled={!isOnline}

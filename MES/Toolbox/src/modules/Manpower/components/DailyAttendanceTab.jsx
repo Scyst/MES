@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Search, Edit3, Trash2, AlertTriangle, CheckCircle2, ArrowLeftRight,
-  Fingerprint, Award, RefreshCw, X, CheckSquare, CalendarX, Eraser, User, Settings
+  Fingerprint, Award, RefreshCw, X, CheckSquare, CalendarX, Eraser, User, Settings, BarChart2
 } from 'lucide-react';
 import { manpowerOpsApi, manpowerMasterApi } from '../../../shared/services/manpowerApi';
 import { useToast, useConfirm } from '../../../shared/contexts/FeedbackContext';
@@ -88,6 +88,43 @@ export default function DailyAttendanceTab({
 
   // Single-Employee Instant YTD KPI Modal
   const [selectedKpiEmp, setSelectedKpiEmp] = useState(null);
+
+  // Inline background YTD KPI map for main attendance table badges
+  const [ytdKpiMap, setYtdKpiMap] = useState({});
+  const [ytdMapLoading, setYtdMapLoading] = useState(false);
+
+  const fetchYtdMap = useCallback(async () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return;
+    setYtdMapLoading(true);
+    try {
+      const res = await manpowerOpsApi.readKpiSummary({
+        startDate: `${date.slice(0, 4)}-01-01`,
+        endDate: date,
+        hcGroup,
+      });
+      const list = Array.isArray(res?.data) ? res.data : [];
+      const nextMap = {};
+      for (const item of list) {
+        const wd = Number(item.total_working_days || 0);
+        const att = Number(item.count_present || 0) + Number(item.count_late || 0);
+        nextMap[item.emp_id] = {
+          rate: wd > 0 ? (att / wd) * 100 : null,
+          holidayWork: Number(item.count_holiday_work || 0),
+          late: Number(item.count_late || 0),
+          absent: Number(item.count_absent || 0),
+        };
+      }
+      setYtdKpiMap(nextMap);
+    } catch {
+      // Non-critical background badge load
+    } finally {
+      setYtdMapLoading(false);
+    }
+  }, [date, hcGroup]);
+
+  useEffect(() => {
+    fetchYtdMap();
+  }, [fetchYtdMap, refreshSignal]);
 
   useEffect(() => {
     if (initialLineFilter) {
@@ -686,8 +723,24 @@ export default function DailyAttendanceTab({
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-500">
-                        {row.emp_id} • {row.line || '-'} ({row.team_group || '-'}) • กะ {row.shift_name || 'Day'}
+                      <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5">
+                        <span>{row.emp_id} • {row.line || '-'} ({row.team_group || '-'}) • กะ {row.shift_name || 'Day'}</span>
+                        {ytdKpiMap[row.emp_id] && ytdKpiMap[row.emp_id].rate !== null && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedKpiEmp({ empId: row.emp_id, empName: row.name_th })}
+                            className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-bold cursor-pointer ${
+                              ytdKpiMap[row.emp_id].rate >= 95
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                                : ytdKpiMap[row.emp_id].rate >= 85
+                                  ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                                  : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                            }`}
+                          >
+                            YTD {ytdKpiMap[row.emp_id].rate.toFixed(1)}%
+                            {ytdKpiMap[row.emp_id].holidayWork > 0 && ` · หยุด +${ytdKpiMap[row.emp_id].holidayWork}`}
+                          </button>
+                        )}
                       </div>
                     </div>
                     {canEdit && isOnline ? (
@@ -719,6 +772,14 @@ export default function DailyAttendanceTab({
                     </div>
                     {canEdit && (
                       <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedKpiEmp({ empId: row.emp_id, empName: row.name_th })}
+                          className="min-h-[34px] px-2.5 inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300"
+                        >
+                          <BarChart2 className="h-3.5 w-3.5" />
+                          KPI
+                        </button>
                         <button
                           type="button"
                           disabled={!isOnline}
@@ -796,8 +857,27 @@ export default function DailyAttendanceTab({
                             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" title={`ยืนยันโดย ${row.verified_by || 'System'}`} />
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-500">
-                          {row.emp_id} • {row.position || '-'}
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                          <span>{row.emp_id} • {row.position || '-'}</span>
+                          {ytdKpiMap[row.emp_id] && ytdKpiMap[row.emp_id].rate !== null ? (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedKpiEmp({ empId: row.emp_id, empName: row.name_th })}
+                              className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-bold transition-transform hover:scale-[1.03] cursor-pointer ${
+                                ytdKpiMap[row.emp_id].rate >= 95
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                                  : ytdKpiMap[row.emp_id].rate >= 85
+                                    ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                                    : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                              }`}
+                              title="คลิกดูสถิติ YTD KPI และประวัติรายวัน"
+                            >
+                              YTD {ytdKpiMap[row.emp_id].rate.toFixed(1)}%
+                              {ytdKpiMap[row.emp_id].holidayWork > 0 && ` · หยุด +${ytdKpiMap[row.emp_id].holidayWork}`}
+                            </button>
+                          ) : ytdMapLoading ? (
+                            <span className="inline-block h-4 w-16 animate-pulse rounded-full bg-slate-200 dark:bg-slate-700" />
+                          ) : null}
                         </div>
                       </td>
                       <td className="px-3 py-2.5">
@@ -843,6 +923,14 @@ export default function DailyAttendanceTab({
                       {canEdit && (
                         <td className="px-4 py-2.5 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedKpiEmp({ empId: row.emp_id, empName: row.name_th })}
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-600 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-900/60 cursor-pointer"
+                              title="ดูสถิติ YTD KPI รายบุคคล"
+                            >
+                              <BarChart2 className="h-4 w-4" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => openEmployeeProfile(row.emp_id)}

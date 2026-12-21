@@ -2,12 +2,13 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom';
 import {
   X, Search, Download, Edit3, History, Trash2, ArrowLeft, CheckSquare,
-  ChevronDown, Sun, Moon, AlertTriangle, Settings, User, RefreshCw, ExternalLink
+  ChevronDown, Sun, Moon, AlertTriangle, Settings, User, RefreshCw, ExternalLink, BarChart2
 } from 'lucide-react';
 import { manpowerOpsApi, manpowerMasterApi } from '../../../shared/services/manpowerApi';
 import { useToast, useConfirm } from '../../../shared/contexts/FeedbackContext';
 import { useAnimatedPresence } from '../../../shared/hooks/useAnimatedPresence';
 import { STATUS_BADGES, formatMoney, offsetIsoDate, exportRowsToExcel } from '../utils/manpowerHelpers';
+import EmployeeKpiModal from './EmployeeKpiModal';
 
 function checkStillWorkingShift(row) {
   if (!row.in_time || row.out_time) return false;
@@ -43,6 +44,7 @@ export default function ManpowerDetailModal({
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState([]);
   const [search, setSearch] = useState('');
+  const [selectedKpiEmp, setSelectedKpiEmp] = useState(null);
   const [teamFilter, setTeamFilter] = useState('ALL');
   const [statusOverride, setStatusOverride] = useState('');
 
@@ -659,9 +661,9 @@ export default function ManpowerDetailModal({
                       <td className="px-3 py-2">
                         <button
                           type="button"
-                          onClick={() => openProfile(row.emp_id)}
-                          className="text-left font-bold text-slate-800 hover:text-indigo-600 hover:underline dark:text-white dark:hover:text-indigo-300"
-                          title="คลิกเพื่อดูโปรไฟล์"
+                          onClick={() => setSelectedKpiEmp({ empId: row.emp_id, empName: row.name_th })}
+                          className="text-left font-bold text-slate-800 hover:text-indigo-600 hover:underline dark:text-white dark:hover:text-indigo-300 cursor-pointer"
+                          title="คลิกดูสถิติ YTD KPI รายบุคคล"
                         >
                           {row.name_th}
                         </button>
@@ -716,7 +718,29 @@ export default function ManpowerDetailModal({
                           {!historyTarget && (
                             <button
                               type="button"
-                              onClick={() => setHistoryTarget({ emp_id: row.emp_id, name_th: row.name_th })}
+                              onClick={() => setSelectedKpiEmp({ empId: row.emp_id, empName: row.name_th })}
+                              className="rounded border border-indigo-200 bg-indigo-50/70 p-1.5 text-indigo-600 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300 cursor-pointer"
+                              title="ดูสถิติ YTD KPI รายบุคคล"
+                            >
+                              <BarChart2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {!historyTarget && (
+                            <button
+                              type="button"
+                              onClick={() => openProfile(row.emp_id)}
+                              className="rounded border border-slate-200 p-1.5 text-violet-600 hover:bg-violet-50 dark:border-slate-700 dark:text-violet-400 cursor-pointer"
+                              title="ดูโปรไฟล์พนักงาน"
+                            >
+                              <Settings className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {!historyTarget && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setHistoryTarget({ emp_id: row.emp_id, name_th: row.name_th });
+                              }}
                               className="rounded border border-slate-200 p-1.5 text-sky-600 hover:bg-sky-50 dark:border-slate-700 dark:text-sky-400"
                               title="ดูประวัติ 30 วัน"
                             >
@@ -980,6 +1004,15 @@ export default function ManpowerDetailModal({
             )}
           </div>
         </div>
+      )}
+      {selectedKpiEmp && (
+        <EmployeeKpiModal
+          empId={selectedKpiEmp.empId}
+          empName={selectedKpiEmp.empName}
+          defaultStartDate={`${date.slice(0, 4)}-01-01`}
+          defaultEndDate={date}
+          onClose={() => setSelectedKpiEmp(null)}
+        />
       )}
     </div>,
     document.body
