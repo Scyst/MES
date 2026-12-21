@@ -686,7 +686,7 @@ export default function ProfileAttendanceKpiTab() {
                       autoComplete="off"
                       value={wageInput}
                       onChange={(e) => setWageInput(e.target.value)}
-                      placeholder={wageType === 'MONTHLY' ? 'เช่น 27000' : 'เช่น 400'}
+                      placeholder={wageType === 'MONTHLY' ? 'เช่น 20000' : 'เช่น 400'}
                       className="h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-sm font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     />
                   </div>
