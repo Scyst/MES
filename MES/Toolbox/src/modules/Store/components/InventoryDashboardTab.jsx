@@ -206,7 +206,7 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
       {/* Summary Metrics Cards - Horizontal Swipeable on Mobile, Grid on Desktop */}
       <div className="flex md:grid md:grid-cols-4 gap-2 sm:gap-3 overflow-x-auto no-scrollbar scroll-smooth whitespace-nowrap snap-x snap-mandatory pb-1 flex-nowrap flex-shrink-0 touch-pan-x">
         {/* Card 1: SKUs */}
-        <div className="w-[145px] shrink-0 md:w-auto md:shrink md:flex-1 p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2 sm:gap-3 snap-start border-l-4 border-l-blue-600">
+        <div className="w-[155px] shrink-0 md:w-auto md:shrink md:flex-1 p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2 sm:gap-3 snap-start border-l-4 border-l-blue-600">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
             <Boxes className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
@@ -214,29 +214,39 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
             <span className="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate block">
               รายการ (TOTAL SKUS)
             </span>
-            <div className="text-sm sm:text-xl font-black text-slate-900 dark:text-slate-100 font-mono tracking-tight truncate">
-              {Number(totalSkus).toLocaleString()}
+            <div className="flex items-baseline gap-1 truncate">
+              <span className="text-sm sm:text-xl font-black text-slate-900 dark:text-slate-100 font-mono tracking-tight">
+                {Number(totalSkus).toLocaleString()}
+              </span>
+              <span className="text-[10px] sm:text-xs font-semibold text-slate-400 dark:text-slate-500">
+                รายการ
+              </span>
             </div>
           </div>
         </div>
 
         {/* Card 2: Valuation */}
-        <div className="w-[170px] shrink-0 md:w-auto md:shrink md:flex-1 p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2 sm:gap-3 snap-start border-l-4 border-l-emerald-500">
+        <div className="w-[185px] shrink-0 md:w-auto md:shrink md:flex-1 p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2 sm:gap-3 snap-start border-l-4 border-l-emerald-500">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
             <DollarSign className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0 flex-1">
             <span className="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate block">
-              มูลค่าคงคลัง
+              มูลค่าคงคลัง (บาท)
             </span>
-            <div className="text-sm sm:text-xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight truncate">
-              ฿{Number(totalVal).toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            <div className="flex items-baseline gap-1 truncate">
+              <span className="text-sm sm:text-xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight">
+                ฿{Number(totalVal).toLocaleString(undefined, { maximumFractionDigits: 0 })}
+              </span>
+              <span className="text-[10px] sm:text-xs font-semibold text-emerald-600/70 dark:text-emerald-400/70">
+                บาท
+              </span>
             </div>
           </div>
         </div>
 
         {/* Card 3: Low/Out of Stock */}
-        <div className="w-[150px] shrink-0 md:w-auto md:shrink md:flex-1 p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2 sm:gap-3 snap-start border-l-4 border-l-rose-500">
+        <div className="w-[155px] shrink-0 md:w-auto md:shrink md:flex-1 p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2 sm:gap-3 snap-start border-l-4 border-l-rose-500">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0">
             <TrendingDown className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
@@ -244,23 +254,33 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
             <span className="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate block">
               สินค้าหมด (OUT/LOW)
             </span>
-            <div className="text-sm sm:text-xl font-black text-rose-600 dark:text-rose-400 font-mono tracking-tight truncate">
-              {Number(lowStock).toLocaleString()}
+            <div className="flex items-baseline gap-1 truncate">
+              <span className="text-sm sm:text-xl font-black text-rose-600 dark:text-rose-400 font-mono tracking-tight">
+                {Number(lowStock).toLocaleString()}
+              </span>
+              <span className="text-[10px] sm:text-xs font-semibold text-rose-500/70 dark:text-rose-400/70">
+                รายการ
+              </span>
             </div>
           </div>
         </div>
 
         {/* Card 4: Total Qty */}
-        <div className="w-[160px] shrink-0 md:w-auto md:shrink md:flex-1 p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2 sm:gap-3 snap-start border-l-4 border-l-purple-500">
+        <div className="w-[185px] shrink-0 md:w-auto md:shrink md:flex-1 p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2 sm:gap-3 snap-start border-l-4 border-l-purple-500">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center flex-shrink-0">
             <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0 flex-1">
             <span className="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate block">
-              ยอดรวมคงคลัง
+              ยอดรวมคงคลัง (จำนวนชิ้น)
             </span>
-            <div className="text-sm sm:text-xl font-black text-purple-600 dark:text-purple-400 font-mono tracking-tight truncate">
-              {Number(totalQty).toLocaleString()}
+            <div className="flex items-baseline gap-1 truncate">
+              <span className="text-sm sm:text-xl font-black text-purple-600 dark:text-purple-400 font-mono tracking-tight">
+                {Number(totalQty).toLocaleString()}
+              </span>
+              <span className="text-[10px] sm:text-xs font-semibold text-purple-600/70 dark:text-purple-400/70">
+                ชิ้น (PCS)
+              </span>
             </div>
           </div>
         </div>
