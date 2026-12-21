@@ -69,6 +69,18 @@ function formatThaiDateShort(iso) {
   return `${d}/${m}/${y}`;
 }
 
+function getPayrollCycleRange(todayIso, offsetMonths = 0) {
+  const [yStr, mStr, dStr] = String(todayIso).slice(0, 10).split('-');
+  const y = Number(yStr);
+  const m = Number(mStr) - 1; // 0-indexed month
+  const d = Number(dStr);
+  const baseStartMonth = d >= 18 ? m : m - 1;
+  const startDt = new Date(y, baseStartMonth + offsetMonths, 18);
+  const endDt = new Date(startDt.getFullYear(), startDt.getMonth() + 1, 17);
+  const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  return { startDate: fmt(startDt), endDate: fmt(endDt) };
+}
+
 export default function ProfileAttendanceKpiTab() {
   const { showToast } = useToast();
   const showToastRef = useRef(showToast);
@@ -94,9 +106,51 @@ export default function ProfileAttendanceKpiTab() {
   });
   const [eventFilter, setEventFilter] = useState('ALL');
 
+  // Independent OT Payroll Cycle (18 - 17) state
+  const currentCycle = useMemo(() => getPayrollCycleRange(todayIso, 0), [todayIso]);
+  const prevCycle = useMemo(() => getPayrollCycleRange(todayIso, -1), [todayIso]);
+  const ytdCycle = useMemo(() => ({ startDate: `${todayIso.slice(0, 4)}-01-01`, endDate: todayIso }), [todayIso]);
+
+  const [otPreset, setOtPreset] = useState('CURRENT_CYCLE'); // CURRENT_CYCLE | PREV_CYCLE | YTD | CUSTOM
+  const [otStartDate, setOtStartDate] = useState(() => getPayrollCycleRange(todayIso, 0).startDate);
+  const [otEndDate, setOtEndDate] = useState(() => getPayrollCycleRange(todayIso, 0).endDate);
+  const [otLoading, setOtLoading] = useState(false);
+
   // Private client-side OT calculator state (NEVER saved to DB or localStorage)
   const [wageType, setWageType] = useState('DAILY'); // DAILY | MONTHLY
   const [wageInput, setWageInput] = useState('');
+
+  const fetchOtSummary = useCallback(async (sDate, eDate) => {
+    setOtLoading(true);
+    try {
+      const res = await profileApi.getMyOtSummary({ startDate: sDate, endDate: eDate });
+      const payload = res?.data || {};
+      if (payload.ot_summary) {
+        setOtSummary(payload.ot_summary);
+      }
+    } catch (err) {
+      showToastRef.current?.(err?.message || 'ไม่สามารถคำนวณชั่วโมง OT รอบที่เลือกได้', 'error');
+    } finally {
+      setOtLoading(false);
+    }
+  }, []);
+
+  const handleSelectOtPreset = (presetId) => {
+    setOtPreset(presetId);
+    if (presetId === 'CURRENT_CYCLE') {
+      setOtStartDate(currentCycle.startDate);
+      setOtEndDate(currentCycle.endDate);
+      fetchOtSummary(currentCycle.startDate, currentCycle.endDate);
+    } else if (presetId === 'PREV_CYCLE') {
+      setOtStartDate(prevCycle.startDate);
+      setOtEndDate(prevCycle.endDate);
+      fetchOtSummary(prevCycle.startDate, prevCycle.endDate);
+    } else if (presetId === 'YTD') {
+      setOtStartDate(ytdCycle.startDate);
+      setOtEndDate(ytdCycle.endDate);
+      fetchOtSummary(ytdCycle.startDate, ytdCycle.endDate);
+    }
+  };
 
   const fetchData = useCallback(async (sDate, eDate) => {
     setLoading(true);
@@ -111,13 +165,6 @@ export default function ProfileAttendanceKpiTab() {
       setEmpId(payload.emp_id || '');
       setSummary(payload.summary || null);
       setEvents(Array.isArray(payload.events) ? payload.events : []);
-      setOtSummary(payload.ot_summary || {
-        ot_1_5_hours: 0,
-        holiday_base_hours: 0,
-        ot_3_0_hours: 0,
-        total_ot_hours: 0,
-        ot_days_count: 0,
-      });
     } catch (err) {
       const msg = err?.message || 'ไม่สามารถโหลดสถิติการมาทำงานได้';
       setErrorMsg(msg);
@@ -129,7 +176,8 @@ export default function ProfileAttendanceKpiTab() {
 
   useEffect(() => {
     fetchData(startDate, endDate);
-    // Initial load only; subsequent reloads triggered by the button
+    fetchOtSummary(currentCycle.startDate, currentCycle.endDate);
+    // Initial load only; subsequent reloads triggered by explicit buttons
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -444,8 +492,79 @@ export default function ProfileAttendanceKpiTab() {
             </div>
 
             <div className="p-4 space-y-4">
+              {/* Payroll Cycle (18 - 17) Selector Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { id: 'CURRENT_CYCLE', label: 'รอบปัจจุบัน (18–17)' },
+                    { id: 'PREV_CYCLE', label: 'รอบเดือนที่แล้ว (18–17)' },
+                    { id: 'YTD', label: 'ทั้งปี (YTD)' },
+                    { id: 'CUSTOM', label: 'เลือกช่วงเอง' },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      disabled={otLoading}
+                      onClick={() => handleSelectOtPreset(p.id)}
+                      className={`h-[34px] rounded-lg px-3 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+                        otPreset === p.id
+                          ? 'bg-indigo-600 text-white shadow-2xs'
+                          : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <input
+                    type="date"
+                    value={otStartDate}
+                    onChange={(e) => {
+                      setOtStartDate(e.target.value);
+                      setOtPreset('CUSTOM');
+                    }}
+                    className="h-[34px] rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  />
+                  <span className="text-xs text-slate-400">ถึง</span>
+                  <input
+                    type="date"
+                    value={otEndDate}
+                    onChange={(e) => {
+                      setOtEndDate(e.target.value);
+                      setOtPreset('CUSTOM');
+                    }}
+                    className="h-[34px] rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    disabled={otLoading}
+                    onClick={() => fetchOtSummary(otStartDate, otEndDate)}
+                    className="h-[34px] inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${otLoading ? 'animate-spin' : ''}`} />
+                    คำนวณรอบนี้
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] text-slate-500">
+                <span>
+                  รอบที่คำนวณ:{' '}
+                  <strong className="font-mono text-slate-700 dark:text-slate-200">
+                    {formatThaiDateShort(otStartDate)} – {formatThaiDateShort(otEndDate)}
+                  </strong>
+                </span>
+                {otLoading && (
+                  <span className="inline-flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400">
+                    <RefreshCw className="h-3 w-3 animate-spin" /> กำลังคำนวณชั่วโมง OT...
+                  </span>
+                )}
+              </div>
+
               {/* OT Hours Breakdown Cards */}
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className={`grid grid-cols-2 gap-3 lg:grid-cols-4 transition-opacity ${otLoading ? 'opacity-60' : 'opacity-100'}`}>
                 <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
                   <div className="text-[11px] font-semibold text-slate-500">OT วันทำงานปกติ (1.5x)</div>
                   <div className="mt-1 font-mono text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
@@ -472,38 +591,38 @@ export default function ProfileAttendanceKpiTab() {
                 </div>
               </div>
 
-              {/* Private Calculator Input */}
+              {/* Private Calculator Input — Strictly Aligned 42px Controls */}
               <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="space-y-1">
+                <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[auto_minmax(220px,280px)_auto]">
+                  <div className="space-y-1.5">
                     <span className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">ประเภทค่าจ้าง</span>
-                    <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
+                    <div className="inline-flex h-[42px] items-center rounded-lg border border-slate-300 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
                       <button
                         type="button"
                         onClick={() => setWageType('DAILY')}
-                        className={`rounded-md px-3 py-1.5 text-xs font-bold cursor-pointer transition-colors ${
+                        className={`h-full rounded-md px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                           wageType === 'DAILY'
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-indigo-600 text-white shadow-2xs'
                             : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                         }`}
                       >
-                        รายวัน (ค่าแรง/วัน ÷ 8)
+                        รายวัน (÷ 8)
                       </button>
                       <button
                         type="button"
                         onClick={() => setWageType('MONTHLY')}
-                        className={`rounded-md px-3 py-1.5 text-xs font-bold cursor-pointer transition-colors ${
+                        className={`h-full rounded-md px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                           wageType === 'MONTHLY'
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-indigo-600 text-white shadow-2xs'
                             : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                         }`}
                       >
-                        รายเดือน (เงินเดือน ÷ 30 ÷ 8)
+                        รายเดือน (÷ 30 ÷ 8)
                       </button>
                     </div>
                   </div>
 
-                  <div className="flex-1 min-w-[200px] max-w-xs space-y-1">
+                  <div className="space-y-1.5">
                     <label htmlFor="private-ot-wage" className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
                       {wageType === 'MONTHLY' ? 'ฐานเงินเดือนของคุณ (บาท)' : 'ค่าแรงต่อวันของคุณ (บาท)'}
                     </label>
@@ -516,8 +635,15 @@ export default function ProfileAttendanceKpiTab() {
                       value={wageInput}
                       onChange={(e) => setWageInput(e.target.value)}
                       placeholder={wageType === 'MONTHLY' ? 'เช่น 18000' : 'เช่น 400'}
-                      className="min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-sm font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      className="h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-sm font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     />
+                  </div>
+
+                  <div className="flex h-[42px] items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 text-xs dark:border-indigo-800 dark:bg-indigo-950/40 md:justify-start">
+                    <span className="text-slate-600 dark:text-slate-300 whitespace-nowrap">ค่าแรงต่อชม.:</span>
+                    <span className="font-mono font-black text-indigo-700 dark:text-indigo-300 tabular-nums whitespace-nowrap">
+                      {otEstimate ? `฿${otEstimate.hourlyRate.toFixed(2)} / ชม.` : '-'}
+                    </span>
                   </div>
                 </div>
 
