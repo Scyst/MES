@@ -29,7 +29,7 @@ export default function DailyAttendanceTab({
   onOpenMaster,
 }) {
   const { showToast } = useToast();
-  const { confirm } = useConfirm();
+  const confirm = useConfirm();
 
   const [lineFilter, setLineFilter] = useState(initialLineFilter || 'ALL');
   const [shiftFilter, setShiftFilter] = useState('ALL');

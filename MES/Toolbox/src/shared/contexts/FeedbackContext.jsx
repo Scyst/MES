@@ -145,21 +145,23 @@ export function FeedbackProvider({ children }) {
     setConfirmRequest(null);
   }, []);
 
-  const confirm = useCallback(
-    (options) =>
+  const confirm = useMemo(() => {
+    const fn = (options) =>
       new Promise((resolve) => {
         confirmResolverRef.current?.(false);
         confirmResolverRef.current = resolve;
+        const opts = typeof options === 'string' ? { message: options } : (options || {});
         setConfirmRequest({
           title: 'กรุณายืนยันการดำเนินการ',
           confirmText: 'ยืนยัน',
           cancelText: 'ยกเลิก',
-          danger: false,
-          ...(typeof options === 'string' ? { message: options } : options),
+          ...opts,
+          danger: Boolean(opts.danger || opts.variant === 'danger'),
         });
-      }),
-    []
-  );
+      });
+    fn.confirm = fn;
+    return fn;
+  }, []);
 
   useEffect(() => {
     registerErrorNotifier(toast.error);

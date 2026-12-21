@@ -14,7 +14,7 @@ const WEEKDAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
 
 export default function HolidayCalendarTab({ canEdit, isOnline, onMutated }) {
   const { showToast } = useToast();
-  const { confirm } = useConfirm();
+  const confirm = useConfirm();
 
   const [monthIso, setMonthIso] = useState(() => new Date().toISOString().slice(0, 7));
   const [events, setEvents] = useState([]);

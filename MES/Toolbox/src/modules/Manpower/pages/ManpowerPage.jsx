@@ -165,7 +165,7 @@ export default function ManpowerPage({ section = 'operations' }) {
 
       {/* Slim 3-Tab Header for Manpower Daily Operations & Master */}
       {section === 'operations' && (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm px-3.5 py-2 shadow-2xs dark:border-slate-700 dark:bg-slate-800/95">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-2 pr-2 border-r border-slate-200 dark:border-slate-700">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">

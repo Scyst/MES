@@ -14,7 +14,7 @@ const LEVEL_META = [
 
 export default function SkillMatrixTab({ hcGroup, structure, canEdit, isOnline }) {
   const { showToast } = useToast();
-  const { confirm } = useConfirm();
+  const confirm = useConfirm();
 
   const [lineFilter, setLineFilter] = useState('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');

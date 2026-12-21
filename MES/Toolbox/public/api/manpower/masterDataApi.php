@@ -63,6 +63,7 @@ try {
             $search = trim((string)($input['search'] ?? ''));
             $line = trim((string)($input['line'] ?? ''));
             $team = trim((string)($input['team'] ?? ''));
+            $hcGroup = trim((string)($input['hcGroup'] ?? 'ALL'));
             $status = strtoupper(trim((string)($input['status'] ?? '1')));
             $dateType = strtoupper(trim((string)($input['date_type'] ?? '')));
             $dateFrom = parseMpDate($input['date_from'] ?? null);
@@ -78,6 +79,10 @@ try {
                 $where[] = 'E.is_active = 0';
             } elseif ($status === 'OUTSIDER') {
                 $where[] = "(E.line = 'OTHER_DEPT' OR E.line IS NULL OR E.line = '' OR E.department_api NOT LIKE '%Toolbox%')";
+            }
+            if ($hcGroup !== '' && $hcGroup !== 'ALL' && $hcGroup !== 'undefined' && $hcGroup !== 'null' && $status !== 'OUTSIDER') {
+                $where[] = "COALESCE(TS.hc_group, 'UNASSIGNED') = ?";
+                $params[] = $hcGroup;
             }
             if ($line !== '' && $line !== 'ALL') {
                 $where[] = 'E.line = ?';

@@ -38,7 +38,7 @@ export default function ManpowerDetailModal({
   onOpenAttendanceTab,
 }) {
   const { showToast } = useToast();
-  const { confirm } = useConfirm();
+  const confirm = useConfirm();
 
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState([]);

@@ -16,13 +16,14 @@ const SUB_TABS = [
 
 export default function MasterDataTab({ structure, canEdit, isOnline, onStructureUpdated, initialSearch = '' }) {
   const { showToast } = useToast();
-  const { confirm } = useConfirm();
+  const confirm = useConfirm();
 
   const [subTab, setSubTab] = useState('employees');
   const [loading, setLoading] = useState(false);
 
   // Staff Directory state
   const [empSearch, setEmpSearch] = useState(initialSearch || '');
+  const [empHcGroup, setEmpHcGroup] = useState('TEAM 1');
   const [empLine, setEmpLine] = useState('ALL');
   const [empStatus, setEmpStatus] = useState('1');
   const [employees, setEmployees] = useState([]);
@@ -31,6 +32,7 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
     if (initialSearch) {
       setSubTab('employees');
       setEmpSearch(initialSearch);
+      setEmpHcGroup('ALL');
     }
   }, [initialSearch]);
 
@@ -73,6 +75,7 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
         const res = await manpowerMasterApi.readEmployees({
           search: empSearch,
           line: empLine,
+          hcGroup: empHcGroup,
           status: empStatus,
         });
         setEmployees(Array.isArray(res?.data) ? res.data : []);
@@ -92,7 +95,7 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
     } finally {
       setLoading(false);
     }
-  }, [subTab, empSearch, empLine, empStatus, showToast]);
+  }, [subTab, empSearch, empLine, empHcGroup, empStatus, showToast]);
 
   useEffect(() => {
     loadSubTab();
@@ -130,6 +133,8 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
       team_group: emp.team_group || '',
       department_api: emp.department_api || '',
       default_shift_id: Number(emp.default_shift_id || 1),
+      is_active: Number(emp.is_active ?? 1),
+      resign_date: emp.resign_date || getTodayIso(),
       start_date: emp.start_date || getTodayIso(),
       update_logs: false,
       effective_date: getTodayIso(),
@@ -178,25 +183,27 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
     }
   };
 
-  const handleToggleTerminate = async (emp) => {
+  const handleToggleTerminate = async (emp, customResignDate = null) => {
     if (!canEdit || !isOnline) return;
     const isCurrentlyActive = Number(emp.is_active) === 1;
+    const effectiveResignDate = customResignDate || emp.resign_date || getTodayIso();
     const ok = await confirm({
       title: isCurrentlyActive ? 'ยืนยันบันทึกพ้นสภาพพนักงาน' : 'ยืนยันรับกลับเข้าทำงาน',
       message: isCurrentlyActive
-        ? `ต้องการปรับสถานะ ${emp.emp_id} (${emp.name_th}) เป็นลาออก / พ้นสภาพ และลบ Log ล่วงหน้าที่ยังไม่ Verify ใช่หรือไม่?`
+        ? `ต้องการปรับสถานะ ${emp.emp_id} (${emp.name_th}) เป็นลาออก / พ้นสภาพ มีผลวันที่ ${effectiveResignDate} และลบ Log ล่วงหน้าที่ยังไม่ Verify ใช่หรือไม่?`
         : `ต้องการรับ ${emp.emp_id} (${emp.name_th}) กลับเข้าสู่สถานะ Active ใช่หรือไม่?`,
       confirmText: isCurrentlyActive ? 'บันทึกพ้นสภาพ' : 'เปิดใช้งานอีกครั้ง',
-      variant: isCurrentlyActive ? 'danger' : 'info',
+      danger: isCurrentlyActive,
     });
     if (!ok) return;
     try {
       if (isCurrentlyActive) {
-        await manpowerMasterApi.terminateEmployee(emp.emp_id, getTodayIso());
+        await manpowerMasterApi.terminateEmployee(emp.emp_id, effectiveResignDate);
       } else {
         await manpowerMasterApi.reactivateEmployee(emp.emp_id);
       }
       showToast('อัปเดตสถานะพนักงานเรียบร้อยแล้ว', 'success');
+      setEmpModal(null);
       loadSubTab();
       onStructureUpdated?.();
     } catch (err) {
@@ -290,6 +297,17 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
                 />
               </div>
               <select
+                value={empHcGroup}
+                onChange={(e) => setEmpHcGroup(e.target.value)}
+                className="min-h-[44px] rounded-lg border border-indigo-300 bg-indigo-50/70 px-3 text-sm font-semibold text-indigo-800 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200"
+              >
+                <option value="TEAM 1">กลุ่ม: TEAM 1 (Toolbox)</option>
+                {Array.from(new Set((structure?.hc_groups || ['EXCLUDE']).filter((g) => g !== 'TEAM 1' && g !== 'ALL'))).map((grp) => (
+                  <option key={grp} value={grp}>กลุ่ม: {grp}</option>
+                ))}
+                <option value="ALL">ทุกกลุ่ม (All SNC)</option>
+              </select>
+              <select
                 value={empLine}
                 onChange={(e) => setEmpLine(e.target.value)}
                 className="min-h-[44px] rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white"
@@ -307,6 +325,9 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
                 <option value="OUTSIDER">สาย/แผนกภายนอก (Outsider)</option>
                 <option value="ALL">ทั้งหมด</option>
               </select>
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 dark:bg-slate-900 dark:text-slate-300 tabular-nums">
+                {employees.length} คน
+              </span>
             </div>
 
             {canEdit && (
@@ -323,9 +344,9 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
           </div>
 
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-700 dark:bg-slate-800">
-            <div className="overflow-x-auto">
+            <div className="max-h-[calc(100vh-300px)] min-h-[320px] overflow-auto">
               <table className="w-full min-w-[820px] text-left text-xs">
-                <thead className="bg-slate-50 font-bold uppercase text-slate-600 dark:bg-slate-900/70 dark:text-slate-300">
+                <thead className="sticky top-0 z-10 bg-slate-50 font-bold uppercase text-slate-600 shadow-2xs dark:bg-slate-900 dark:text-slate-300">
                   <tr>
                     <th className="px-4 py-3">รหัส / ชื่อ-สกุล</th>
                     <th className="px-3 py-3">ตำแหน่ง / กลุ่มค่าแรง</th>
@@ -369,24 +390,22 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
                             type="button"
                             disabled={!isOnline}
                             onClick={() => openEditEmp(e)}
-                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-100 dark:border-slate-600"
+                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
                             title="แก้ไขข้อมูลพนักงาน"
                           >
                             <Edit3 className="h-4 w-4" />
                           </button>
-                          <button
-                            type="button"
-                            disabled={!isOnline}
-                            onClick={() => handleToggleTerminate(e)}
-                            className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border ${
-                              Number(e.is_active) === 1
-                                ? 'border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-800'
-                                : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-800'
-                            }`}
-                            title={Number(e.is_active) === 1 ? 'พ้นสภาพ' : 'รับกลับเข้าทำงาน'}
-                          >
-                            {Number(e.is_active) === 1 ? <UserMinus className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
-                          </button>
+                          {Number(e.is_active) !== 1 && (
+                            <button
+                              type="button"
+                              disabled={!isOnline}
+                              onClick={() => handleToggleTerminate(e)}
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-emerald-200 text-emerald-600 transition-colors hover:bg-emerald-50 dark:border-emerald-800"
+                              title="รับกลับเข้าทำงาน"
+                            >
+                              <UserCheck className="h-4 w-4" />
+                            </button>
+                          )}
                         </td>
                       )}
                     </tr>
@@ -755,25 +774,71 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
             </div>
 
             {empModal === 'edit' && (
-              <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-800 dark:bg-indigo-950/30 space-y-2">
-                <label className="flex items-center gap-2 text-xs font-semibold text-indigo-800 dark:text-indigo-200">
-                  <input
-                    type="checkbox"
-                    checked={empForm.update_logs}
-                    onChange={(e) => setEmpForm((f) => ({ ...f, update_logs: e.target.checked }))}
-                    className="h-4 w-4 rounded"
-                  />
-                  อัปเดตสายผลิต/ทีม/กะ ย้อนหลังในประวัติลงเวลาด้วย (Retroactive Sync)
-                </label>
-                {empForm.update_logs && (
-                  <div className="flex items-center gap-2 text-xs">
-                    <span>มีผลตั้งแต่วันที่:</span>
+              <div className="space-y-3">
+                <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-800 dark:bg-indigo-950/30 space-y-2">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-indigo-800 dark:text-indigo-200">
                     <input
-                      type="date"
-                      value={empForm.effective_date}
-                      onChange={(e) => setEmpForm((f) => ({ ...f, effective_date: e.target.value }))}
-                      className="min-h-[36px] rounded border border-slate-300 px-2 dark:border-slate-600 dark:bg-slate-900"
+                      type="checkbox"
+                      checked={empForm.update_logs}
+                      onChange={(e) => setEmpForm((f) => ({ ...f, update_logs: e.target.checked }))}
+                      className="h-4 w-4 rounded"
                     />
+                    อัปเดตสายผลิต/ทีม/กะ ย้อนหลังในประวัติลงเวลาด้วย (Retroactive Sync)
+                  </label>
+                  {empForm.update_logs && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span>มีผลตั้งแต่วันที่:</span>
+                      <input
+                        type="date"
+                        value={empForm.effective_date}
+                        onChange={(e) => setEmpForm((f) => ({ ...f, effective_date: e.target.value }))}
+                        className="min-h-[36px] rounded border border-slate-300 px-2 dark:border-slate-600 dark:bg-slate-900"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Danger Zone: Safe Terminate / Reactivate inside Edit Modal */}
+                {Number(empForm.is_active ?? 1) === 1 ? (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50/60 p-3 dark:border-rose-900/70 dark:bg-rose-950/30 space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-rose-700 dark:text-rose-300">
+                      Danger Zone — การพ้นสภาพ / ลาออก
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
+                        <span>วันที่มีผลลาออก:</span>
+                        <input
+                          type="date"
+                          value={empForm.resign_date || getTodayIso()}
+                          onChange={(e) => setEmpForm((f) => ({ ...f, resign_date: e.target.value }))}
+                          className="min-h-[36px] rounded border border-rose-300 bg-white px-2 text-xs text-slate-800 dark:border-rose-800 dark:bg-slate-900 dark:text-white"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={!isOnline}
+                        onClick={() => handleToggleTerminate(empForm, empForm.resign_date || getTodayIso())}
+                        className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white disabled:opacity-50 dark:border-rose-700 dark:bg-slate-900 dark:hover:bg-rose-600"
+                      >
+                        <UserMinus className="h-3.5 w-3.5" />
+                        บันทึกพ้นสภาพ / ลาออก
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                    <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                      พนักงานอยู่ในสถานะพ้นสภาพ ({empForm.resign_date || '-'})
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!isOnline}
+                      onClick={() => handleToggleTerminate(empForm)}
+                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      <UserCheck className="h-3.5 w-3.5" />
+                      รับกลับเข้าทำงาน (Active)
+                    </button>
                   </div>
                 )}
               </div>
