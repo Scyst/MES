@@ -115,7 +115,11 @@ try {
                 $eid = trim((string)$emp['emp_id']);
                 $agg = $aggByEmp[$eid] ?? null;
 
-                $effStart = $emp['start_date'] ?: ($agg['first_log_date'] ?? ($emp['created_date'] ?: null));
+                $effStart = $emp['start_date'] ?: ($emp['created_date'] ?: null);
+                $firstLog = $agg['first_log_date'] ?? null;
+                if ($firstLog !== null && ($effStart === null || $effStart < $firstLog)) {
+                    $effStart = $firstLog;
+                }
                 $effEnd = $emp['resign_date'] ?: $endDate;
 
                 $lo = 0;
@@ -191,7 +195,16 @@ try {
                     E.education_level,
                     E.jd_role,
                     CONVERT(VARCHAR(10), E.start_date, 23) AS start_date,
-                    CONVERT(VARCHAR(10), COALESCE(E.start_date, FL.first_log_date, CAST(E.created_at AS DATE)), 23) AS effective_start_date,
+                    CONVERT(VARCHAR(10),
+                        CASE
+                            WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN FL.first_log_date
+                            ELSE COALESCE(E.start_date, CAST(E.created_at AS DATE))
+                        END,
+                    23) AS effective_start_date,
+                    CASE
+                        WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN 'FIRST_LOG'
+                        ELSE 'START_DATE'
+                    END AS start_date_source,
                     CONVERT(VARCHAR(10), E.resign_date, 23) AS resign_date,
                     E.is_active,
                     ISNULL(TS.hc_group, E.team_group) AS team_group,
@@ -213,7 +226,16 @@ try {
                     WHERE emp_id = E.emp_id
                 ) FL
                 JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK)
-                  ON (COALESCE(E.start_date, FL.first_log_date, CAST(E.created_at AS DATE)) IS NULL OR C.calendar_date >= COALESCE(E.start_date, FL.first_log_date, CAST(E.created_at AS DATE)))
+                  ON (
+                        CASE
+                            WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN FL.first_log_date
+                            ELSE COALESCE(E.start_date, CAST(E.created_at AS DATE))
+                        END IS NULL
+                        OR C.calendar_date >= CASE
+                            WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN FL.first_log_date
+                            ELSE COALESCE(E.start_date, CAST(E.created_at AS DATE))
+                        END
+                  )
                  AND (E.resign_date IS NULL OR C.calendar_date <= E.resign_date)
                 LEFT JOIN dbo.MANPOWER_TEAM_SETTINGS TS WITH (NOLOCK) ON E.department_api = TS.department_api
                 LEFT JOIN dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK) ON L.emp_id = E.emp_id AND L.log_date = C.calendar_date
@@ -256,7 +278,16 @@ try {
                     WHERE emp_id = E.emp_id
                 ) FL
                 JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK)
-                  ON (COALESCE(E.start_date, FL.first_log_date, CAST(E.created_at AS DATE)) IS NULL OR C.calendar_date >= COALESCE(E.start_date, FL.first_log_date, CAST(E.created_at AS DATE)))
+                  ON (
+                        CASE
+                            WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN FL.first_log_date
+                            ELSE COALESCE(E.start_date, CAST(E.created_at AS DATE))
+                        END IS NULL
+                        OR C.calendar_date >= CASE
+                            WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN FL.first_log_date
+                            ELSE COALESCE(E.start_date, CAST(E.created_at AS DATE))
+                        END
+                  )
                  AND (E.resign_date IS NULL OR C.calendar_date <= E.resign_date)
                 LEFT JOIN dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK) ON L.emp_id = E.emp_id AND L.log_date = C.calendar_date
                 LEFT JOIN dbo.MANPOWER_SHIFTS S WITH (NOLOCK) ON S.shift_id = ISNULL(L.shift_id, E.default_shift_id)

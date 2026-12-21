@@ -46,10 +46,17 @@ try {
                     u.date_of_birth, u.marital_status, u.children_count, u.shirt_size, u.shoe_size,
                     u.last_login, u.pwd_changed_at,
                     u.preferred_lang, u.theme_preference, u.created_at,
+                    m.emp_id AS mp_emp_id,
+                    m.line AS mp_line,
+                    m.team_group AS mp_team_group,
+                    ISNULL(ts.hc_group, m.team_group) AS hc_group,
+                    sh.shift_name,
                     m.position, m.department_api, m.start_date,
                     m.emp_level, m.education_level, m.jd_role
                 FROM " . USERS_TABLE . " u
-                LEFT JOIN " . MANPOWER_EMPLOYEES_TABLE . " m ON u.emp_id = m.emp_id
+                LEFT JOIN " . MANPOWER_EMPLOYEES_TABLE . " m ON u.emp_id = m.emp_id COLLATE Thai_CI_AS
+                LEFT JOIN dbo.MANPOWER_TEAM_SETTINGS ts WITH (NOLOCK) ON m.department_api = ts.department_api
+                LEFT JOIN dbo.MANPOWER_SHIFTS sh WITH (NOLOCK) ON m.default_shift_id = sh.shift_id
                 WHERE u.id = ?
             ");
             $stmt->execute([$currentId]);
@@ -57,6 +64,35 @@ try {
 
             if (!$profile) {
                 throw new Exception('ไม่พบข้อมูลผู้ใช้งาน');
+            }
+
+            // Fallback match by fullname if USERS.emp_id is unlinked (e.g. admin accounts)
+            if (empty($profile['mp_emp_id']) && !empty($profile['fullname'])) {
+                $stmtMp = $pdo->prepare("
+                    SELECT TOP 1
+                        m.emp_id AS mp_emp_id,
+                        m.line AS mp_line,
+                        m.team_group AS mp_team_group,
+                        ISNULL(ts.hc_group, m.team_group) AS hc_group,
+                        sh.shift_name,
+                        m.position, m.department_api, m.start_date,
+                        m.emp_level, m.education_level, m.jd_role
+                    FROM " . MANPOWER_EMPLOYEES_TABLE . " m WITH (NOLOCK)
+                    LEFT JOIN dbo.MANPOWER_TEAM_SETTINGS ts WITH (NOLOCK) ON m.department_api = ts.department_api
+                    LEFT JOIN dbo.MANPOWER_SHIFTS sh WITH (NOLOCK) ON m.default_shift_id = sh.shift_id
+                    WHERE m.name_th = ?
+                    ORDER BY m.is_active DESC, m.emp_id DESC
+                ");
+                $stmtMp->execute([trim((string)$profile['fullname'])]);
+                $mpRow = $stmtMp->fetch(PDO::FETCH_ASSOC);
+                if ($mpRow) {
+                    $profile['emp_id'] = $profile['emp_id'] ?: $mpRow['mp_emp_id'];
+                    foreach ($mpRow as $k => $v) {
+                        if ($profile[$k] === null || $profile[$k] === '') {
+                            $profile[$k] = $v;
+                        }
+                    }
+                }
             }
 
             // ไม่ส่ง password hash กลับไปยัง client เด็ดขาด
@@ -263,7 +299,16 @@ try {
                     E.education_level,
                     E.jd_role,
                     CONVERT(VARCHAR(10), E.start_date, 23) AS start_date,
-                    CONVERT(VARCHAR(10), COALESCE(E.start_date, FL.first_log_date, CAST(E.created_at AS DATE)), 23) AS effective_start_date,
+                    CONVERT(VARCHAR(10),
+                        CASE
+                            WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN FL.first_log_date
+                            ELSE COALESCE(E.start_date, CAST(E.created_at AS DATE))
+                        END,
+                    23) AS effective_start_date,
+                    CASE
+                        WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN 'FIRST_LOG'
+                        ELSE 'START_DATE'
+                    END AS start_date_source,
                     CONVERT(VARCHAR(10), E.resign_date, 23) AS resign_date,
                     E.is_active,
                     ISNULL(TS.hc_group, E.team_group) AS team_group,
@@ -285,7 +330,16 @@ try {
                     WHERE emp_id = E.emp_id
                 ) FL
                 JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK)
-                  ON (COALESCE(E.start_date, FL.first_log_date, CAST(E.created_at AS DATE)) IS NULL OR C.calendar_date >= COALESCE(E.start_date, FL.first_log_date, CAST(E.created_at AS DATE)))
+                  ON (
+                        CASE
+                            WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN FL.first_log_date
+                            ELSE COALESCE(E.start_date, CAST(E.created_at AS DATE))
+                        END IS NULL
+                        OR C.calendar_date >= CASE
+                            WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN FL.first_log_date
+                            ELSE COALESCE(E.start_date, CAST(E.created_at AS DATE))
+                        END
+                  )
                  AND (E.resign_date IS NULL OR C.calendar_date <= E.resign_date)
                 LEFT JOIN dbo.MANPOWER_TEAM_SETTINGS TS WITH (NOLOCK) ON E.department_api = TS.department_api
                 LEFT JOIN dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK) ON L.emp_id = E.emp_id AND L.log_date = C.calendar_date
@@ -328,7 +382,16 @@ try {
                     WHERE emp_id = E.emp_id
                 ) FL
                 JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK)
-                  ON (COALESCE(E.start_date, FL.first_log_date, CAST(E.created_at AS DATE)) IS NULL OR C.calendar_date >= COALESCE(E.start_date, FL.first_log_date, CAST(E.created_at AS DATE)))
+                  ON (
+                        CASE
+                            WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN FL.first_log_date
+                            ELSE COALESCE(E.start_date, CAST(E.created_at AS DATE))
+                        END IS NULL
+                        OR C.calendar_date >= CASE
+                            WHEN FL.first_log_date IS NOT NULL AND (E.start_date IS NULL OR E.start_date < FL.first_log_date) THEN FL.first_log_date
+                            ELSE COALESCE(E.start_date, CAST(E.created_at AS DATE))
+                        END
+                  )
                  AND (E.resign_date IS NULL OR C.calendar_date <= E.resign_date)
                 LEFT JOIN dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK) ON L.emp_id = E.emp_id AND L.log_date = C.calendar_date
                 LEFT JOIN dbo.MANPOWER_SHIFTS S WITH (NOLOCK) ON S.shift_id = ISNULL(L.shift_id, E.default_shift_id)
@@ -347,6 +410,57 @@ try {
             $stmtEvt->execute([$empId, $startDate, $endDate]);
             $events = $stmtEvt->fetchAll(PDO::FETCH_ASSOC);
 
+            // Query 3: OT hours breakdown using FinalOT rule (DATEDIFF > 570 min, 30-min steps, max 6.0h/day)
+            $otSql = "
+                SELECT
+                    SUM(CASE WHEN {$isWorkdaySql} THEN CalcOT.ot_h ELSE 0 END) AS ot_1_5_hours,
+                    SUM(CASE WHEN NOT ({$isWorkdaySql}) THEN CalcOT.hol_base_h ELSE 0 END) AS holiday_base_hours,
+                    SUM(CASE WHEN NOT ({$isWorkdaySql}) THEN CalcOT.ot_h ELSE 0 END) AS ot_3_0_hours,
+                    SUM(CASE WHEN CalcOT.ot_h > 0 THEN 1 ELSE 0 END) AS ot_days_count
+                FROM dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK)
+                JOIN dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK) ON E.emp_id = L.emp_id
+                LEFT JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK) ON C.calendar_date = L.log_date
+                LEFT JOIN dbo.MANPOWER_SHIFTS S WITH (NOLOCK) ON S.shift_id = ISNULL(L.shift_id, E.default_shift_id)
+                CROSS APPLY (
+                    SELECT
+                        CASE
+                            WHEN L.scan_out_time IS NOT NULL AND S.start_time IS NOT NULL AND L.status IN ('PRESENT', 'LATE')
+                                 AND DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) > 570
+                            THEN CASE
+                                WHEN FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5 > 6.0
+                                THEN 6.0
+                                ELSE FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5
+                            END
+                            ELSE 0
+                        END AS ot_h,
+                        CASE
+                            WHEN L.status IN ('PRESENT', 'LATE') THEN
+                                CASE
+                                    WHEN L.scan_in_time IS NOT NULL AND L.scan_out_time IS NOT NULL THEN
+                                        CASE
+                                            WHEN DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) > 60
+                                            THEN CASE
+                                                WHEN FLOOR((DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) - 60) / 30.0) * 0.5 > 8.0 THEN 8.0
+                                                ELSE FLOOR((DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) - 60) / 30.0) * 0.5
+                                            END
+                                            ELSE 0
+                                        END
+                                    ELSE 8.0
+                                END
+                            ELSE 0
+                        END AS hol_base_h
+                ) CalcOT
+                WHERE L.emp_id = ?
+                  AND L.log_date BETWEEN ? AND ?
+                  AND L.status IN ('PRESENT', 'LATE')
+            ";
+            $stmtOt = $pdo->prepare($otSql);
+            $stmtOt->execute([$empId, $startDate, $endDate]);
+            $otRow = $stmtOt->fetch(PDO::FETCH_ASSOC) ?: [];
+            $ot15 = round((float)($otRow['ot_1_5_hours'] ?? 0), 1);
+            $holBase = round((float)($otRow['holiday_base_hours'] ?? 0), 1);
+            $ot30 = round((float)($otRow['ot_3_0_hours'] ?? 0), 1);
+
             echo json_encode([
                 'success' => true,
                 'data' => [
@@ -356,6 +470,13 @@ try {
                     'end_date' => $endDate,
                     'summary' => $summaryRow ?: null,
                     'events' => $events,
+                    'ot_summary' => [
+                        'ot_1_5_hours' => $ot15,
+                        'holiday_base_hours' => $holBase,
+                        'ot_3_0_hours' => $ot30,
+                        'total_ot_hours' => round($ot15 + $ot30, 1),
+                        'ot_days_count' => (int)($otRow['ot_days_count'] ?? 0),
+                    ],
                 ],
             ]);
             break;

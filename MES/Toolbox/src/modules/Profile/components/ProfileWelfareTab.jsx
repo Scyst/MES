@@ -13,6 +13,10 @@ import {
   CheckCircle2,
   X,
   AlertCircle,
+  Briefcase,
+  Award,
+  GraduationCap,
+  ShieldCheck,
 } from 'lucide-react';
 import { profileApi } from '../../../shared/services/profileApi';
 import { useToast } from '../../../shared/contexts/FeedbackContext';
@@ -106,6 +110,70 @@ export default function ProfileWelfareTab({ profile, onProfileUpdated }) {
   return (
     <>
       <form onSubmit={handleOpenConfirm} className="space-y-4 pb-16 sm:pb-20">
+        {/* Section 0: Read-only HR & Manpower Profile Card */}
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 shadow-2xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+            <div className="flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <h3 className="text-sm font-bold text-slate-800 dark:text-white">
+                ข้อมูลตำแหน่งและโครงสร้างกำลังพล (HR &amp; Manpower Profile)
+              </h3>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">
+              <ShieldCheck className="w-3 h-3" />
+              ข้อมูลจากระบบ Manpower (อ่านอย่างเดียว)
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
+            <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/50">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase">รหัสพนักงาน</div>
+              <div className="mt-0.5 font-mono font-bold text-slate-800 dark:text-white">{profile?.emp_id || '-'}</div>
+            </div>
+            <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/50">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase">ตำแหน่ง (Position)</div>
+              <div className="mt-0.5 font-bold text-slate-800 dark:text-white">{profile?.position || '-'}</div>
+            </div>
+            <div className="rounded-lg border border-amber-200/70 bg-amber-50/60 p-2.5 dark:border-amber-900/50 dark:bg-amber-950/30">
+              <div className="text-[10px] font-semibold text-amber-700/80 dark:text-amber-300/80 uppercase flex items-center gap-1">
+                <Award className="w-3 h-3" /> Level พนักงาน
+              </div>
+              <div className="mt-0.5 font-extrabold text-amber-800 dark:text-amber-200">{profile?.emp_level || 'ไม่ระบุ'}</div>
+            </div>
+            <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/50">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase flex items-center gap-1">
+                <GraduationCap className="w-3 h-3" /> วุฒิการศึกษา
+              </div>
+              <div className="mt-0.5 font-bold text-slate-800 dark:text-white">{profile?.education_level || 'ไม่ระบุ'}</div>
+            </div>
+            <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/50 sm:col-span-2 lg:col-span-2">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase">หน้าที่หลักตาม JD</div>
+              <div className="mt-0.5 font-mono font-bold text-indigo-700 dark:text-indigo-300">{profile?.jd_role || 'ไม่ระบุ'}</div>
+            </div>
+            <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/50">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase">สายการผลิต / ทีม</div>
+              <div className="mt-0.5 font-bold text-slate-800 dark:text-white">
+                {profile?.mp_line || profile?.line || '-'} ({profile?.mp_team_group || profile?.team_group || '-'})
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/50">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase">กลุ่มกำลังคน / กะ</div>
+              <div className="mt-0.5 font-bold text-slate-800 dark:text-white">
+                {profile?.hc_group || '-'} · {profile?.shift_name || '-'}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/50">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase">วันเริ่มงาน</div>
+              <div className="mt-0.5 font-mono font-bold text-slate-800 dark:text-white">
+                {profile?.start_date ? String(profile.start_date).slice(0, 10) : '-'}
+              </div>
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-400">
+            หากพบข้อมูลตำแหน่ง Level วุฒิการศึกษา หรือหน้าที่หลักตาม JD ไม่ถูกต้อง กรุณาแจ้งฝ่ายบุคคลหรือผู้ดูแลระบบ Manpower เพื่อปรับปรุงข้อมูล
+          </p>
+        </div>
+
         {/* Section 1: Contact & Social */}
         <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
