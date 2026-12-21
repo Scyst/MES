@@ -1003,8 +1003,9 @@ function handleGetWipOnhandReport(PDO $pdo, array $input): void {
     }
 
     $whereSql = 'WHERE ' . implode(' AND ', $conditions);
+    $unitCostExpr = "CASE WHEN i.material_type IN ('FG', 'SEMI', 'WIP') THEN COALESCE(NULLIF(i.Cost_Total, 0), NULLIF(i.StandardPrice, 0), 0) ELSE COALESCE(NULLIF(i.StandardPrice, 0), NULLIF(i.Cost_Total, 0), 0) END";
     $costCols = canViewProductionCosts()
-        ? ', i.Cost_Total, (oh.quantity * ISNULL(i.Cost_Total, 0)) AS total_value'
+        ? ", ({$unitCostExpr}) AS Cost_Total, (oh.quantity * ({$unitCostExpr})) AS total_value"
         : '';
     $sql = "
         SELECT TOP 500
@@ -1186,10 +1187,11 @@ function handleGetStockInventoryReport(PDO $pdo, array $input): void {
     $total = (int)$countStmt->fetchColumn();
 
     $canViewCost = canViewProductionCosts();
+    $unitCostExpr = "CASE WHEN i.material_type IN ('FG', 'SEMI', 'WIP') THEN COALESCE(NULLIF(i.Cost_Total, 0), NULLIF(i.StandardPrice, 0), 0) ELSE COALESCE(NULLIF(i.StandardPrice, 0), NULLIF(i.Cost_Total, 0), 0) END";
     $costCols = $canViewCost
-        ? ", i.Cost_Total, (ISNULL(SUM(CASE WHEN ISNULL(oh.stock_type, 'UNRESTRICTED') = 'UNRESTRICTED' THEN oh.quantity ELSE 0 END), 0) * ISNULL(i.Cost_Total, 0)) AS total_value"
+        ? ", ({$unitCostExpr}) AS Cost_Total, (ISNULL(SUM(CASE WHEN ISNULL(oh.stock_type, 'UNRESTRICTED') = 'UNRESTRICTED' THEN oh.quantity ELSE 0 END), 0) * ({$unitCostExpr})) AS total_value"
         : '';
-    $costGroupBy = $canViewCost ? ', i.Cost_Total' : '';
+    $costGroupBy = $canViewCost ? ', i.Cost_Total, i.StandardPrice' : '';
 
     $dataSql = "
         SELECT

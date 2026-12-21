@@ -1445,7 +1445,7 @@ try {
                     ISNULL(SUM(CASE WHEN ISNULL(Onhand.available_qty, 0) <= 0 THEN 1 ELSE 0 END), 0) as out_of_stock,
                     ISNULL(SUM(ISNULL(Onhand.available_qty, 0)), 0) as toolbar_total_pcs,
                     ISNULL(SUM(ISNULL(Pending.pending_qty, 0)), 0) as total_pending_qty,
-                    ISNULL(SUM(ISNULL(Onhand.available_qty, 0) * ISNULL(i.StandardPrice, 0)), 0) as total_value
+                    ISNULL(SUM(ISNULL(Onhand.available_qty, 0) * COALESCE(NULLIF(i.StandardPrice, 0), NULLIF(i.Cost_Total, 0), 0)), 0) as total_value
                 FROM dbo.ITEMS i WITH (NOLOCK)
                 OUTER APPLY (
                     SELECT SUM(o.quantity) AS available_qty 
@@ -1494,8 +1494,8 @@ try {
                     ISNULL(Onhand.available_qty, 0) AS onhand_qty,
                     ISNULL(Pending.pending_qty, 0) AS pending_qty,
                     (ISNULL(Onhand.available_qty, 0) + ISNULL(Pending.pending_qty, 0)) AS total_qty,
-                    ISNULL(i.StandardPrice, 0) AS unit_price,
-                    (ISNULL(Onhand.available_qty, 0) * ISNULL(i.StandardPrice, 0)) AS total_value,
+                    COALESCE(NULLIF(i.StandardPrice, 0), NULLIF(i.Cost_Total, 0), 0) AS unit_price,
+                    (ISNULL(Onhand.available_qty, 0) * COALESCE(NULLIF(i.StandardPrice, 0), NULLIF(i.Cost_Total, 0), 0)) AS total_value,
                     TopLoc.location_name,
                     TopLoc.zone_name
                 FROM dbo.ITEMS i WITH (NOLOCK)
