@@ -167,7 +167,7 @@ def main() -> None:
     parser.add_argument("--dpi", type=int, default=150, help="Render DPI (default: 150)")
     parser.add_argument("--max-pages", type=int, default=0, help="Max pages (0 = all)")
     parser.add_argument("--save-sample-png", type=Path, default=None, help="Optional PNG path for page 1")
-    parser.add_argument("--url", default="http://10.1.8.207:11434", help="Ollama base URL")
+    parser.add_argument("--url", default="http://10.1.8.207:11435", help="Ollama base URL")
     parser.add_argument("--model", default="qwen3.5:4b", help="Ollama vision model")
     parser.add_argument("--skip-existing", action="store_true", help="Skip if non-empty output exists")
     args = parser.parse_args()
