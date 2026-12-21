@@ -83,9 +83,10 @@ function callGeminiWithFallback(array $payload, string $apiKey): array {
  * @param array<int,array<string,mixed>> $messages
  * @param array<int,array<string,mixed>> $tools
  * @param array{base_url:string,chat_model:string} $cfg
+ * @param array{trace_id?:string,round?:int,client_app?:string} $traceMeta
  * @return array{message:?array,model:?string,lastError:?string,usage:array<string,int>}
  */
-function callOllamaChat(array $messages, array $tools, bool $allowTools, array $cfg): array {
+function callOllamaChat(array $messages, array $tools, bool $allowTools, array $cfg, array $traceMeta = []): array {
     $payload = [
         'model' => $cfg['chat_model'],
         'messages' => $messages,
@@ -103,11 +104,22 @@ function callOllamaChat(array $messages, array $tools, bool $allowTools, array $
         $payload['tools'] = $tools;
     }
 
+    $headers = ['Content-Type: application/json; charset=utf-8'];
+    if (!empty($traceMeta['trace_id'])) {
+        $headers[] = 'X-Trace-Id: ' . $traceMeta['trace_id'];
+    }
+    if (isset($traceMeta['round'])) {
+        $headers[] = 'X-Trace-Round: ' . (int)$traceMeta['round'];
+    }
+    if (!empty($traceMeta['client_app'])) {
+        $headers[] = 'X-Client-App: ' . $traceMeta['client_app'];
+    }
+
     $handle = curl_init($cfg['base_url'] . '/api/chat');
     curl_setopt_array($handle, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST => true,
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json; charset=utf-8'],
+        CURLOPT_HTTPHEADER => $headers,
         CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
         CURLOPT_TIMEOUT => 90,
         CURLOPT_CONNECTTIMEOUT => 8,
@@ -539,8 +551,20 @@ try {
         $allowedTools = $intentProfile['tools'];
         $ollamaTools = empty($allowedTools) ? [] : getOllamaToolDeclarations($allowedTools);
 
+        $traceId = 'mes-' . bin2hex(random_bytes(8));
+
         for ($round = 0; $round <= AI_MAX_TOOL_ROUNDS; $round++) {
-            $res = callOllamaChat($ollamaMessages, $ollamaTools, $round < AI_MAX_TOOL_ROUNDS && !empty($ollamaTools), $ollamaCfg);
+            $res = callOllamaChat(
+                $ollamaMessages,
+                $ollamaTools,
+                $round < AI_MAX_TOOL_ROUNDS && !empty($ollamaTools),
+                $ollamaCfg,
+                [
+                    'trace_id' => $traceId,
+                    'round' => $round + 1,
+                    'client_app' => 'ToolboxOS-Copilot',
+                ]
+            );
             if ($res['message'] === null) {
                 $failure = ['rateLimited' => false, 'lastError' => $res['lastError']];
                 break;
