@@ -21,6 +21,7 @@ export const manpowerOpsApi = {
   readDaily: (params = {}) => apiGet(OPS_ENDPOINT, { action: 'read_daily', ...params }),
   readTrend: (params = {}) => apiGet(OPS_ENDPOINT, { action: 'read_trend', ...params }),
   readKpiSummary: (params = {}) => apiGet(OPS_ENDPOINT, { action: 'read_kpi_summary', ...params }),
+  readEmpKpiDetail: (params = {}) => apiGet(OPS_ENDPOINT, { action: 'read_emp_kpi_detail', ...params }),
   readRangeReport: (params = {}) => apiGet(OPS_ENDPOINT, { action: 'read_range_report', ...params }),
   compareCost: (params = {}) => apiGet(OPS_ENDPOINT, { action: 'compare_cost', ...params }),
   integratedAnalysis: (params = {}) => apiGet(OPS_ENDPOINT, { action: 'integrated_analysis', ...params }),

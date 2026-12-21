@@ -6,6 +6,7 @@ import {
 import { manpowerMasterApi } from '../../../shared/services/manpowerApi';
 import { useToast, useConfirm } from '../../../shared/contexts/FeedbackContext';
 import { getTodayIso } from '../utils/manpowerHelpers';
+import EmployeeKpiModal from './EmployeeKpiModal';
 
 const SUB_TABS = [
   { id: 'employees', label: 'รายชื่อพนักงาน (Staff)', icon: Users },
@@ -27,6 +28,7 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
   const [empLine, setEmpLine] = useState('ALL');
   const [empStatus, setEmpStatus] = useState('1');
   const [employees, setEmployees] = useState([]);
+  const [selectedKpiEmp, setSelectedKpiEmp] = useState(null);
 
   useEffect(() => {
     if (initialSearch) {
@@ -358,10 +360,41 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                  {employees.map((e) => (
+                  {loading && employees.length === 0 ? (
+                    <>
+                      <tr>
+                        <td colSpan={canEdit ? 7 : 6} className="px-4 py-4 text-center">
+                          <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                            กำลังโหลดรายชื่อพนักงาน...
+                          </span>
+                        </td>
+                      </tr>
+                      {[0, 1, 2, 3, 4, 5].map((idx) => (
+                        <tr key={`emp-sk-${idx}`}>
+                          <td colSpan={canEdit ? 7 : 6} className="px-4 py-2.5">
+                            <div className="h-7 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-700/60" />
+                          </td>
+                        </tr>
+                      ))}
+                    </>
+                  ) : employees.length === 0 ? (
+                    <tr>
+                      <td colSpan={canEdit ? 7 : 6} className="px-4 py-10 text-center text-slate-400">
+                        ไม่พบรายชื่อพนักงานตามเงื่อนไขที่เลือก
+                      </td>
+                    </tr>
+                  ) : employees.map((e) => (
                     <tr key={e.emp_id} className="hover:bg-slate-50/70 dark:hover:bg-slate-700/30">
                       <td className="px-4 py-2.5">
-                        <div className="font-semibold text-slate-800 dark:text-white">{e.name_th}</div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedKpiEmp({ empId: e.emp_id, empName: e.name_th })}
+                          className="text-left font-semibold text-slate-800 hover:text-indigo-600 hover:underline dark:text-white dark:hover:text-indigo-400 cursor-pointer"
+                          title="คลิกดูสถิติ YTD KPI รายบุคคล"
+                        >
+                          {e.name_th}
+                        </button>
                         <div className="text-[11px] font-mono text-slate-500">{e.emp_id} {e.phone ? `• ${e.phone}` : ''}</div>
                       </td>
                       <td className="px-3 py-2.5">
@@ -906,6 +939,14 @@ export default function MasterDataTab({ structure, canEdit, isOnline, onStructur
           </form>
         </div>,
         document.body,
+      )}
+      {/* Single-Employee Instant YTD KPI Modal */}
+      {selectedKpiEmp && (
+        <EmployeeKpiModal
+          empId={selectedKpiEmp.empId}
+          empName={selectedKpiEmp.empName}
+          onClose={() => setSelectedKpiEmp(null)}
+        />
       )}
     </div>
   );

@@ -1,0 +1,542 @@
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  X, Download, RefreshCw, CalendarDays, CheckCircle2, Clock, UserX,
+  CalendarOff, Sparkles, User, Briefcase, Award
+} from 'lucide-react';
+import { manpowerOpsApi } from '../../../shared/services/manpowerApi';
+import { useToast } from '../../../shared/contexts/FeedbackContext';
+import { getTodayIso, exportRowsToExcel } from '../utils/manpowerHelpers';
+
+const EVENT_FILTERS = [
+  { id: 'ALL', label: 'ทั้งหมด' },
+  { id: 'LATE', label: 'มาสาย' },
+  { id: 'LEAVE', label: 'ลางาน' },
+  { id: 'ABSENT', label: 'ขาดงาน' },
+  { id: 'HOLIDAY_WORK', label: 'ทำวันหยุด' },
+];
+
+const EVENT_META = {
+  LATE: {
+    label: 'มาสาย',
+    cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+  },
+  ABSENT: {
+    label: 'ขาดงาน',
+    cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
+  },
+  SICK: {
+    label: 'ลาป่วย',
+    cls: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800',
+  },
+  BUSINESS: {
+    label: 'ลากิจ',
+    cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
+  },
+  VACATION: {
+    label: 'ลาพักร้อน',
+    cls: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
+  },
+  LEAVE: {
+    label: 'ลางาน',
+    cls: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800',
+  },
+  HOLIDAY_WORK: {
+    label: 'ทำวันหยุด (OT)',
+    cls: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800',
+  },
+};
+
+const DAY_TYPE_LABELS = {
+  NORMAL: 'วันทำงานปกติ',
+  HOLIDAY: 'วันหยุดนักขัตฤกษ์',
+  OFFDAY: 'วันหยุดประจำสัปดาห์',
+  SUNDAY: 'วันอาทิตย์',
+};
+
+const DOW_LABELS = {
+  Monday: 'จันทร์',
+  Tuesday: 'อังคาร',
+  Wednesday: 'พุธ',
+  Thursday: 'พฤหัสบดี',
+  Friday: 'ศุกร์',
+  Saturday: 'เสาร์',
+  Sunday: 'อาทิตย์',
+};
+
+function formatThaiDateShort(iso) {
+  if (!iso || String(iso).length < 10) return iso || '-';
+  const [y, m, d] = String(iso).slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
+}
+
+export default function EmployeeKpiModal({
+  empId,
+  empName = '',
+  defaultStartDate,
+  defaultEndDate,
+  onClose,
+}) {
+  const { showToast } = useToast();
+  const showToastRef = useRef(showToast);
+  useEffect(() => {
+    showToastRef.current = showToast;
+  }, [showToast]);
+
+  const todayIso = useMemo(() => getTodayIso(), []);
+  const initEnd = defaultEndDate && /^\d{4}-\d{2}-\d{2}$/.test(defaultEndDate) ? defaultEndDate : todayIso;
+  const initStart = defaultStartDate && /^\d{4}-\d{2}-\d{2}$/.test(defaultStartDate)
+    ? defaultStartDate
+    : `${initEnd.slice(0, 4)}-01-01`;
+
+  const [startDate, setStartDate] = useState(initStart);
+  const [endDate, setEndDate] = useState(initEnd);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [summary, setSummary] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [eventFilter, setEventFilter] = useState('ALL');
+
+  const fetchDetail = useCallback(async (sDate, eDate) => {
+    if (!empId) return;
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const res = await manpowerOpsApi.readEmpKpiDetail({
+        emp_id: empId,
+        startDate: sDate,
+        endDate: eDate,
+      });
+      setSummary(res?.data?.summary || null);
+      setEvents(Array.isArray(res?.data?.events) ? res.data.events : []);
+    } catch (err) {
+      const msg = err?.message || 'ไม่สามารถโหลดสถิติการทำงานรายบุคคลได้';
+      setErrorMsg(msg);
+      showToastRef.current?.(msg, 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [empId]);
+
+  useEffect(() => {
+    if (!empId) return;
+    setStartDate(initStart);
+    setEndDate(initEnd);
+    setEventFilter('ALL');
+    fetchDetail(initStart, initEnd);
+  }, [empId, initStart, initEnd, fetchDetail]);
+
+  useEffect(() => {
+    if (!empId) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [empId, onClose]);
+
+  const metrics = useMemo(() => {
+    const workDays = Number(summary?.total_working_days || 0);
+    const present = Number(summary?.count_present || 0);
+    const late = Number(summary?.count_late || 0);
+    const absent = Number(summary?.count_absent || 0);
+    const sick = Number(summary?.count_sick || 0);
+    const business = Number(summary?.count_business || 0);
+    const vacation = Number(summary?.count_vacation || 0);
+    const holidayWork = Number(summary?.count_holiday_work || 0);
+    const totalLeave = sick + business + vacation;
+    const attended = present + late;
+    const rate = workDays > 0 ? Math.min(100, (attended / workDays) * 100) : 0;
+    return {
+      workDays,
+      present,
+      late,
+      absent,
+      sick,
+      business,
+      vacation,
+      holidayWork,
+      totalLeave,
+      attended,
+      rate,
+    };
+  }, [summary]);
+
+  const filterCounts = useMemo(() => {
+    const counts = { ALL: events.length, LATE: 0, LEAVE: 0, ABSENT: 0, HOLIDAY_WORK: 0 };
+    for (const ev of events) {
+      if (ev.event_type === 'LATE') counts.LATE += 1;
+      else if (ev.event_type === 'ABSENT') counts.ABSENT += 1;
+      else if (ev.event_type === 'HOLIDAY_WORK') counts.HOLIDAY_WORK += 1;
+      else if (['SICK', 'BUSINESS', 'VACATION', 'LEAVE'].includes(ev.event_type)) counts.LEAVE += 1;
+    }
+    return counts;
+  }, [events]);
+
+  const filteredEvents = useMemo(() => {
+    if (eventFilter === 'ALL') return events;
+    if (eventFilter === 'LEAVE') {
+      return events.filter((ev) => ['SICK', 'BUSINESS', 'VACATION', 'LEAVE'].includes(ev.event_type));
+    }
+    return events.filter((ev) => ev.event_type === eventFilter);
+  }, [events, eventFilter]);
+
+  const handleExport = () => {
+    if (!events.length) {
+      showToast('ไม่มีรายการเหตุการณ์สำหรับส่งออก', 'warning');
+      return;
+    }
+    const exportData = filteredEvents.map((ev) => ({
+      รหัสพนักงาน: empId,
+      'ชื่อ-สกุล': summary?.name_th || empName || '',
+      วันที่: ev.log_date,
+      วันในสัปดาห์: DOW_LABELS[ev.dow] || ev.dow || '',
+      ประเภทวัน: DAY_TYPE_LABELS[ev.day_type] || ev.day_type || '',
+      เหตุการณ์: EVENT_META[ev.event_type]?.label || ev.event_type,
+      สถานะระบบ: ev.status,
+      เวลาเข้า: ev.scan_in_time || '-',
+      เวลาออก: ev.scan_out_time || '-',
+      'OT (ชม.)': Number(ev.ot_hours || 0),
+      หมายเหตุ: ev.remark || '',
+    }));
+    exportRowsToExcel(exportData, 'Emp_YTD_KPI', `KPI_${empId}_${startDate}_to_${endDate}.xlsx`);
+  };
+
+  if (!empId) return null;
+
+  const rateBarColor = metrics.rate >= 95
+    ? 'bg-emerald-500'
+    : metrics.rate >= 85
+      ? 'bg-amber-500'
+      : 'bg-rose-500';
+  const rateTextColor = metrics.rate >= 95
+    ? 'text-emerald-600 dark:text-emerald-400'
+    : metrics.rate >= 85
+      ? 'text-amber-600 dark:text-amber-400'
+      : 'text-rose-600 dark:text-rose-400';
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`สถิติการมาทำงานรายบุคคล ${empId}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+    >
+      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+        {/* Header */}
+        <div className="shrink-0 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-indigo-600 via-indigo-700 to-slate-900 px-5 py-4 text-white dark:border-slate-800">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
+              <User className="h-5 w-5 text-white" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-extrabold truncate">
+                  {summary?.name_th || empName || empId}
+                </h3>
+                <span className="rounded-full bg-white/20 px-2.5 py-0.5 font-mono text-[11px] font-bold">
+                  {empId}
+                </span>
+                {summary?.emp_level && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-bold text-amber-200 ring-1 ring-amber-300/30">
+                    <Award className="h-3 w-3" /> {summary.emp_level}
+                  </span>
+                )}
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-indigo-100/90">
+                <span className="inline-flex items-center gap-1">
+                  <Briefcase className="h-3.5 w-3.5" />
+                  {summary?.line || '-'} {summary?.team_group ? `(${summary.team_group})` : ''}
+                </span>
+                {summary?.position && <span>• {summary.position}</span>}
+                {summary?.start_date && (
+                  <span className="inline-flex items-center gap-1 font-mono">
+                    • เริ่มงาน {formatThaiDateShort(summary.start_date)}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg bg-white/10 p-1.5 text-white transition-colors hover:bg-white/20 cursor-pointer"
+            aria-label="ปิดหน้าต่าง"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Date Filter Toolbar */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2.5 dark:border-slate-800 dark:bg-slate-800/60">
+          <div className="flex flex-wrap items-center gap-2">
+            <CalendarDays className="h-4 w-4 text-indigo-500" />
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+            />
+            <span className="text-xs text-slate-500">ถึง</span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+            />
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => fetchDetail(startDate, endDate)}
+              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-bold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              ดึงข้อมูล
+            </button>
+          </div>
+          <button
+            type="button"
+            disabled={loading || events.length === 0}
+            onClick={handleExport}
+            className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export Excel
+          </button>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {loading ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/70 py-3 text-xs font-bold text-indigo-700 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-300">
+                <RefreshCw className="h-4 w-4 animate-spin" />
+                กำลังโหลดสถิติและประวัติการมาทำงานของ {empId}...
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="h-20 animate-pulse rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-800/70" />
+                ))}
+              </div>
+              <div className="h-14 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800/70" />
+              <div className="space-y-2 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-8 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800/70" />
+                ))}
+              </div>
+            </div>
+          ) : errorMsg ? (
+            <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-6 text-center dark:border-rose-900/60 dark:bg-rose-950/30">
+              <div className="text-sm font-bold text-rose-700 dark:text-rose-300">เกิดข้อผิดพลาดในการโหลดข้อมูล</div>
+              <div className="mt-1 text-xs text-rose-600/90 dark:text-rose-300/80 break-words">{errorMsg}</div>
+              <button
+                type="button"
+                onClick={() => fetchDetail(startDate, endDate)}
+                className="mt-3 min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 text-xs font-bold text-white hover:bg-rose-700 cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                ลองใหม่อีกครั้ง
+              </button>
+            </div>
+          ) : !summary ? (
+            <div className="rounded-xl border border-dashed border-slate-300 py-12 text-center text-sm text-slate-500 dark:border-slate-700">
+              ไม่พบข้อมูลวันทำงานของพนักงานรหัส {empId} ในช่วงวันที่เลือก
+            </div>
+          ) : (
+            <>
+              {/* Attendance Rate Highlight Bar */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                    อัตราการมาทำงาน (เฉพาะวันทำงานปกติ: {metrics.attended} / {metrics.workDays} วัน)
+                  </div>
+                  <div className={`font-mono text-2xl font-black tabular-nums ${rateTextColor}`}>
+                    {metrics.rate.toFixed(1)}%
+                  </div>
+                </div>
+                <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${rateBarColor}`}
+                    style={{ width: `${Math.max(0, Math.min(100, metrics.rate))}%` }}
+                  />
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  <span>ปกติ + สาย + ขาด + ลา = <strong className="font-mono text-slate-700 dark:text-slate-200">{metrics.present + metrics.late + metrics.absent + metrics.totalLeave}</strong> / <strong className="font-mono text-slate-700 dark:text-slate-200">{metrics.workDays}</strong> วัน</span>
+                  <span>• วันหยุดนักขัตฤกษ์/Offday แยกนับไว้ใน &quot;ทำวันหยุด (OT)&quot; เพื่อไม่ให้กระทบเปอร์เซ็นต์จริง</span>
+                </div>
+              </div>
+
+              {/* 6 Summary KPI Cards */}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/60">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                    <span>วันทำงานปกติ</span>
+                    <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-black text-slate-800 dark:text-white tabular-nums">
+                    {metrics.workDays}
+                  </div>
+                  <div className="text-[10px] text-slate-400">ไม่รวมวันหยุด</div>
+                </div>
+
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <span>มาปกติ</span>
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
+                    {metrics.present}
+                  </div>
+                  <div className="text-[10px] text-emerald-600/80 dark:text-emerald-400/80">ตรงเวลา</div>
+                </div>
+
+                <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 dark:border-amber-900/60 dark:bg-amber-950/30">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                    <span>มาสาย</span>
+                    <Clock className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-black text-amber-700 dark:text-amber-300 tabular-nums">
+                    {metrics.late}
+                  </div>
+                  <div className="text-[10px] text-amber-600/80 dark:text-amber-400/80">เฉพาะวันทำงาน</div>
+                </div>
+
+                <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-3 dark:border-rose-900/60 dark:bg-rose-950/30">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                    <span>ขาดงาน</span>
+                    <UserX className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-black text-rose-700 dark:text-rose-300 tabular-nums">
+                    {metrics.absent}
+                  </div>
+                  <div className="text-[10px] text-rose-600/80 dark:text-rose-400/80">ไม่แจ้ง/ไม่มีสแกน</div>
+                </div>
+
+                <div className="rounded-xl border border-cyan-200 bg-cyan-50/50 p-3 dark:border-cyan-900/60 dark:bg-cyan-950/30">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-cyan-700 dark:text-cyan-300">
+                    <span>ลารวม</span>
+                    <CalendarOff className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-black text-cyan-700 dark:text-cyan-300 tabular-nums">
+                    {metrics.totalLeave}
+                  </div>
+                  <div className="text-[10px] text-cyan-700/80 dark:text-cyan-300/80">
+                    ป {metrics.sick} · ก {metrics.business} · พ {metrics.vacation}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border-2 border-violet-300 bg-violet-50/70 p-3 shadow-2xs dark:border-violet-700 dark:bg-violet-950/40">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-violet-700 dark:text-violet-300">
+                    <span>ทำวันหยุด (OT)</span>
+                    <Sparkles className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-black text-violet-700 dark:text-violet-300 tabular-nums">
+                    {metrics.holidayWork}
+                  </div>
+                  <div className="text-[10px] text-violet-600/90 dark:text-violet-300/80">แยกจากวันปกติ</div>
+                </div>
+              </div>
+
+              {/* Event History Table */}
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/50">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                    ประวัติเหตุการณ์สำคัญ (มาสาย / ลา / ขาด / ทำวันหยุด)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {EVENT_FILTERS.map((f) => {
+                      const active = eventFilter === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setEventFilter(f.id)}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-indigo-600 text-white'
+                              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {f.label} ({filterCounts[f.id] || 0})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="max-h-[340px] overflow-auto">
+                  <table className="w-full min-w-[640px] text-left text-xs">
+                    <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      <tr>
+                        <th className="px-4 py-2">วันที่</th>
+                        <th className="px-3 py-2">ประเภทวัน</th>
+                        <th className="px-3 py-2">เหตุการณ์</th>
+                        <th className="px-3 py-2">เวลาเข้า / ออก</th>
+                        <th className="px-3 py-2 text-right">OT (ชม.)</th>
+                        <th className="px-3 py-2">หมายเหตุ</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {filteredEvents.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
+                            ไม่มีประวัติรายการในหมวดหมู่นี้
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredEvents.map((ev, idx) => {
+                          const meta = EVENT_META[ev.event_type] || {
+                            label: ev.event_type,
+                            cls: 'bg-slate-100 text-slate-600 border-slate-200',
+                          };
+                          return (
+                            <tr key={`${ev.log_date}-${idx}`} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                              <td className="px-4 py-2 whitespace-nowrap">
+                                <span className="font-mono font-bold text-slate-800 dark:text-white">
+                                  {formatThaiDateShort(ev.log_date)}
+                                </span>
+                                <span className="ml-1.5 text-[11px] text-slate-400">
+                                  ({DOW_LABELS[ev.dow] || ev.dow})
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
+                                {DAY_TYPE_LABELS[ev.day_type] || ev.day_type}
+                              </td>
+                              <td className="px-3 py-2">
+                                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${meta.cls}`}>
+                                  {meta.label}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 font-mono text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                                {ev.scan_in_time || '--:--'} / {ev.scan_out_time || '--:--'}
+                              </td>
+                              <td className="px-3 py-2 text-right font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+                                {Number(ev.ot_hours || 0) > 0 ? Number(ev.ot_hours).toFixed(1) : '-'}
+                              </td>
+                              <td className="px-3 py-2 max-w-[200px] truncate text-slate-500" title={ev.remark || ''}>
+                                {ev.remark || '-'}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

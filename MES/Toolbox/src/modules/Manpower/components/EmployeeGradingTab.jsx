@@ -13,6 +13,7 @@ import {
 } from '../utils/manpowerHelpers';
 import CurriculumRulesModal from './CurriculumRulesModal';
 import GradingAnalyticsModal from './GradingAnalyticsModal';
+import EmployeeKpiModal from './EmployeeKpiModal';
 
 const GRADE_OPTIONS = ['', 'A', 'B', 'C', 'D'];
 const GRADE_ORDER = { A: 4, B: 3, C: 2, D: 1, '': 0 };
@@ -87,6 +88,7 @@ export default function EmployeeGradingTab({
   });
 
   const [guideModalOpen, setGuideModalOpen] = useState(false);
+  const [selectedKpiEmp, setSelectedKpiEmp] = useState(null);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -874,7 +876,14 @@ export default function EmployeeGradingTab({
                   return (
                     <tr key={r.emp_id} className={dirtyMap[r.emp_id] ? 'bg-indigo-50/40 dark:bg-indigo-950/20' : 'hover:bg-slate-50/70 dark:hover:bg-slate-700/30'}>
                       <td className="px-4 py-2">
-                        <div className="font-semibold text-slate-800 dark:text-white">{r.name_th}</div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedKpiEmp({ empId: r.emp_id, empName: r.name_th })}
+                          className="text-left font-semibold text-slate-800 hover:text-indigo-600 hover:underline dark:text-white dark:hover:text-indigo-400 cursor-pointer"
+                          title="คลิกดูสถิติ YTD KPI รายบุคคล"
+                        >
+                          {r.name_th}
+                        </button>
                         <div className="text-[11px] text-slate-500">{r.emp_id} • {r.line} ({r.position})</div>
                       </td>
                       <td className="px-3 py-2 text-right font-mono">
@@ -895,7 +904,11 @@ export default function EmployeeGradingTab({
                             ? `${Number(r.score_5s).toFixed(1)} (${r.audit_5s_submitted || 1}/${r.audit_5s_required || 1})`
                             : 'รอตรวจ 5ส',
                         },
-                        { field: 'grade_attendance', sys: r.system_grade_attendance, hint: `สาย ${r.late_days}/ขาด ${r.absent_days} (${r.system_grade_attendance})` },
+                        {
+                          field: 'grade_attendance',
+                          sys: r.system_grade_attendance,
+                          hint: `สาย ${r.late_days}/ขาด ${r.absent_days} (${r.system_grade_attendance})${Number(r.holiday_work_days || 0) > 0 ? ` · หยุด +${r.holiday_work_days}` : ''}`,
+                        },
                         {
                           field: 'grade_learning',
                           sys: r.system_grade_learning,
@@ -1240,6 +1253,15 @@ export default function EmployeeGradingTab({
         isOnline={isOnline}
         onRulesUpdated={fetchGrading}
       />
+
+      {/* Single-Employee Instant YTD KPI Modal */}
+      {selectedKpiEmp && (
+        <EmployeeKpiModal
+          empId={selectedKpiEmp.empId}
+          empName={selectedKpiEmp.empName}
+          onClose={() => setSelectedKpiEmp(null)}
+        />
+      )}
     </div>
   );
 }

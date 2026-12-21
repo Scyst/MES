@@ -33,22 +33,25 @@ try {
             }
             $whereSql = implode(' AND ', $whereParts);
 
+            $isWorkdaySql = "ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') AND DATENAME(dw, C.calendar_date) != 'Sunday'";
+
             $sql = "
                 SELECT TOP (1000)
                     E.emp_id,
                     E.name_th,
                     E.line,
                     ISNULL(TS.hc_group, E.team_group) AS team_group,
-                    SUM(CASE WHEN ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') AND DATENAME(dw, C.calendar_date) != 'Sunday' THEN 1 ELSE 0 END) AS total_working_days,
-                    SUM(CASE WHEN L.status = 'PRESENT' THEN 1 ELSE 0 END) AS count_present,
-                    SUM(CASE WHEN L.status = 'LATE' THEN 1 ELSE 0 END) AS count_late,
+                    SUM(CASE WHEN {$isWorkdaySql} THEN 1 ELSE 0 END) AS total_working_days,
+                    SUM(CASE WHEN {$isWorkdaySql} AND L.status = 'PRESENT' THEN 1 ELSE 0 END) AS count_present,
+                    SUM(CASE WHEN {$isWorkdaySql} AND L.status = 'LATE' THEN 1 ELSE 0 END) AS count_late,
                     SUM(CASE
-                        WHEN ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') AND DATENAME(dw, C.calendar_date) != 'Sunday'
+                        WHEN {$isWorkdaySql}
                              AND (L.status = 'ABSENT' OR (L.log_id IS NULL AND C.calendar_date < CAST(GETDATE() AS DATE)))
                         THEN 1 ELSE 0 END) AS count_absent,
-                    SUM(CASE WHEN L.status = 'SICK' THEN 1 ELSE 0 END) AS count_sick,
-                    SUM(CASE WHEN L.status = 'BUSINESS' THEN 1 ELSE 0 END) AS count_business,
-                    SUM(CASE WHEN L.status = 'VACATION' THEN 1 ELSE 0 END) AS count_vacation
+                    SUM(CASE WHEN {$isWorkdaySql} AND L.status = 'SICK' THEN 1 ELSE 0 END) AS count_sick,
+                    SUM(CASE WHEN {$isWorkdaySql} AND L.status = 'BUSINESS' THEN 1 ELSE 0 END) AS count_business,
+                    SUM(CASE WHEN {$isWorkdaySql} AND L.status = 'VACATION' THEN 1 ELSE 0 END) AS count_vacation,
+                    SUM(CASE WHEN NOT ({$isWorkdaySql}) AND L.status IN ('PRESENT', 'LATE') THEN 1 ELSE 0 END) AS count_holiday_work
                 FROM dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK)
                 JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK)
                   ON (E.start_date IS NULL OR C.calendar_date >= E.start_date)
@@ -62,6 +65,104 @@ try {
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
             mpJsonSuccess($stmt->fetchAll(PDO::FETCH_ASSOC));
+
+        case 'read_emp_kpi_detail':
+            requireMpAccess(false);
+            $empIdFilter = trim((string)($input['emp_id'] ?? ''));
+            if ($empIdFilter === '') {
+                throw new InvalidArgumentException('กรุณาระบุรหัสพนักงาน (emp_id)');
+            }
+            $endDate = parseMpDate($input['endDate'] ?? null, date('Y-m-d'), 'วันสิ้นสุด');
+            $startDate = parseMpDate($input['startDate'] ?? null, date('Y-01-01'), 'วันเริ่มต้น');
+            $isWorkdaySql = "ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') AND DATENAME(dw, C.calendar_date) != 'Sunday'";
+
+            $summarySql = "
+                SELECT
+                    E.emp_id,
+                    E.name_th,
+                    E.line,
+                    E.position,
+                    E.emp_level,
+                    E.education_level,
+                    E.jd_role,
+                    CONVERT(VARCHAR(10), E.start_date, 23) AS start_date,
+                    CONVERT(VARCHAR(10), E.resign_date, 23) AS resign_date,
+                    E.is_active,
+                    ISNULL(TS.hc_group, E.team_group) AS team_group,
+                    SUM(CASE WHEN {$isWorkdaySql} THEN 1 ELSE 0 END) AS total_working_days,
+                    SUM(CASE WHEN {$isWorkdaySql} AND L.status = 'PRESENT' THEN 1 ELSE 0 END) AS count_present,
+                    SUM(CASE WHEN {$isWorkdaySql} AND L.status = 'LATE' THEN 1 ELSE 0 END) AS count_late,
+                    SUM(CASE
+                        WHEN {$isWorkdaySql}
+                             AND (L.status = 'ABSENT' OR (L.log_id IS NULL AND C.calendar_date < CAST(GETDATE() AS DATE)))
+                        THEN 1 ELSE 0 END) AS count_absent,
+                    SUM(CASE WHEN {$isWorkdaySql} AND L.status = 'SICK' THEN 1 ELSE 0 END) AS count_sick,
+                    SUM(CASE WHEN {$isWorkdaySql} AND L.status = 'BUSINESS' THEN 1 ELSE 0 END) AS count_business,
+                    SUM(CASE WHEN {$isWorkdaySql} AND L.status = 'VACATION' THEN 1 ELSE 0 END) AS count_vacation,
+                    SUM(CASE WHEN NOT ({$isWorkdaySql}) AND L.status IN ('PRESENT', 'LATE') THEN 1 ELSE 0 END) AS count_holiday_work
+                FROM dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK)
+                JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK)
+                  ON (E.start_date IS NULL OR C.calendar_date >= E.start_date)
+                 AND (E.resign_date IS NULL OR C.calendar_date <= E.resign_date)
+                LEFT JOIN dbo.MANPOWER_TEAM_SETTINGS TS WITH (NOLOCK) ON E.department_api = TS.department_api
+                LEFT JOIN dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK) ON L.emp_id = E.emp_id AND L.log_date = C.calendar_date
+                WHERE E.emp_id = ? AND C.calendar_date BETWEEN ? AND ?
+                GROUP BY
+                    E.emp_id, E.name_th, E.line, E.position, E.emp_level, E.education_level, E.jd_role,
+                    E.start_date, E.resign_date, E.is_active, ISNULL(TS.hc_group, E.team_group)
+            ";
+            $stmtSum = $pdo->prepare($summarySql);
+            $stmtSum->execute([$empIdFilter, $startDate, $endDate]);
+            $summaryRow = $stmtSum->fetch(PDO::FETCH_ASSOC);
+
+            $eventsSql = "
+                SELECT TOP (250)
+                    CONVERT(VARCHAR(10), C.calendar_date, 23) AS log_date,
+                    DATENAME(dw, C.calendar_date) AS dow,
+                    ISNULL(C.day_type, 'NORMAL') AS day_type,
+                    ISNULL(L.status, 'ABSENT') AS status,
+                    CASE
+                        WHEN NOT ({$isWorkdaySql}) AND L.status IN ('PRESENT', 'LATE') THEN 'HOLIDAY_WORK'
+                        WHEN L.log_id IS NULL THEN 'ABSENT'
+                        ELSE L.status
+                    END AS event_type,
+                    CONVERT(VARCHAR(5), L.scan_in_time, 108) AS scan_in_time,
+                    CONVERT(VARCHAR(5), L.scan_out_time, 108) AS scan_out_time,
+                    CASE
+                        WHEN L.scan_out_time IS NOT NULL AND S.start_time IS NOT NULL AND L.status IN ('PRESENT', 'LATE')
+                        THEN
+                            CASE WHEN DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) > 570
+                            THEN FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5
+                            ELSE 0 END
+                        ELSE 0
+                    END AS ot_hours,
+                    L.remark,
+                    ISNULL(L.is_verified, 0) AS is_verified
+                FROM dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK)
+                JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK)
+                  ON (E.start_date IS NULL OR C.calendar_date >= E.start_date)
+                 AND (E.resign_date IS NULL OR C.calendar_date <= E.resign_date)
+                LEFT JOIN dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK) ON L.emp_id = E.emp_id AND L.log_date = C.calendar_date
+                LEFT JOIN dbo.MANPOWER_SHIFTS S WITH (NOLOCK) ON S.shift_id = ISNULL(L.shift_id, E.default_shift_id)
+                WHERE E.emp_id = ?
+                  AND C.calendar_date BETWEEN ? AND ?
+                  AND (
+                        ({$isWorkdaySql} AND (
+                            L.status IN ('LATE', 'ABSENT', 'SICK', 'BUSINESS', 'VACATION', 'LEAVE')
+                            OR (L.log_id IS NULL AND C.calendar_date < CAST(GETDATE() AS DATE))
+                        ))
+                        OR (NOT ({$isWorkdaySql}) AND L.status IN ('PRESENT', 'LATE'))
+                  )
+                ORDER BY C.calendar_date DESC
+            ";
+            $stmtEvt = $pdo->prepare($eventsSql);
+            $stmtEvt->execute([$empIdFilter, $startDate, $endDate]);
+            $events = $stmtEvt->fetchAll(PDO::FETCH_ASSOC);
+
+            mpJsonSuccess([
+                'summary' => $summaryRow ?: null,
+                'events' => $events,
+            ]);
 
         case 'read_daily':
             requireMpAccess(false);

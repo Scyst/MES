@@ -40,6 +40,7 @@ try {
                     ISNULL(WAGE.ot_hours, 0.0) AS ot_hours,
                     ISNULL(WAGE.late_days, 0) AS late_days,
                     ISNULL(WAGE.absent_days, 0) AS absent_days,
+                    ISNULL(WAGE.holiday_work_days, 0) AS holiday_work_days,
                     C.threshold_a, C.threshold_b, C.threshold_c,
                     C.att_max_late_a, C.att_max_late_b, C.att_max_late_c,
                     ISNULL(TS.weight_iph, 25) AS weight_iph,
@@ -51,8 +52,20 @@ try {
                     SELECT
                         ml.emp_id,
                         SUM(CASE WHEN ml.status IN ('PRESENT', 'LATE') THEN 1 ELSE 0 END) AS present_days,
-                        SUM(CASE WHEN ml.status = 'LATE' THEN 1 ELSE 0 END) AS late_days,
-                        SUM(CASE WHEN ml.status = 'ABSENT' THEN 1 ELSE 0 END) AS absent_days,
+                        SUM(CASE
+                            WHEN ml.status = 'LATE'
+                                 AND ISNULL(mc.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY')
+                                 AND DATENAME(dw, ml.log_date) != 'Sunday'
+                            THEN 1 ELSE 0 END) AS late_days,
+                        SUM(CASE
+                            WHEN ml.status = 'ABSENT'
+                                 AND ISNULL(mc.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY')
+                                 AND DATENAME(dw, ml.log_date) != 'Sunday'
+                            THEN 1 ELSE 0 END) AS absent_days,
+                        SUM(CASE
+                            WHEN ml.status IN ('PRESENT', 'LATE')
+                                 AND (ISNULL(mc.day_type, 'NORMAL') IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') OR DATENAME(dw, ml.log_date) = 'Sunday')
+                            THEN 1 ELSE 0 END) AS holiday_work_days,
                         SUM(
                             CASE WHEN ml.scan_out_time IS NOT NULL AND ms.start_time IS NOT NULL AND ml.status IN ('PRESENT', 'LATE')
                             THEN
@@ -64,6 +77,7 @@ try {
                     FROM dbo.MANPOWER_DAILY_LOGS ml WITH (NOLOCK)
                     LEFT JOIN dbo.MANPOWER_EMPLOYEES emp WITH (NOLOCK) ON ml.emp_id = emp.emp_id COLLATE Thai_CI_AS
                     LEFT JOIN dbo.MANPOWER_SHIFTS ms WITH (NOLOCK) ON ms.shift_id = ISNULL(ml.shift_id, emp.default_shift_id)
+                    LEFT JOIN dbo.MANPOWER_CALENDAR mc WITH (NOLOCK) ON mc.calendar_date = ml.log_date
                     WHERE ml.log_date >= ? AND ml.log_date < ?
                     GROUP BY ml.emp_id
                 ) LOGS ON LOGS.emp_id = E.emp_id
@@ -91,7 +105,8 @@ try {
                         (LOGS.present_days * RATES.daily_rate) + (LOGS.ot_hours * RATES.ot_rate) AS total_wage,
                         LOGS.ot_hours,
                         LOGS.late_days,
-                        LOGS.absent_days
+                        LOGS.absent_days,
+                        LOGS.holiday_work_days
                 ) WAGE
                 LEFT JOIN dbo.EMPLOYEE_GRADES G WITH (NOLOCK) ON E.emp_id = G.emp_id AND G.evaluation_period = ?
                 LEFT JOIN (
@@ -171,6 +186,7 @@ try {
                     'ot_hours' => (float)($emp['ot_hours'] ?? 0),
                     'late_days' => $lateDays,
                     'absent_days' => $absentDays,
+                    'holiday_work_days' => (int)($emp['holiday_work_days'] ?? 0),
                     'ratio' => round($ratio, 2),
                     'system_grade_iph' => $sysIph,
                     'system_grade_attendance' => $sysAtt,

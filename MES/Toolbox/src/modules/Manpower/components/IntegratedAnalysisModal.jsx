@@ -13,6 +13,7 @@ import * as XLSX from 'xlsx';
 import { manpowerOpsApi } from '../../../shared/services/manpowerApi';
 import { useToast } from '../../../shared/contexts/FeedbackContext';
 import { formatMoney, formatNumber } from '../utils/manpowerHelpers';
+import EmployeeKpiModal from './EmployeeKpiModal';
 
 const THAI_SHORT_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const STRUCTURE_COLORS = ['#4f46e5', '#10b981', '#06b6d4', '#f59e0b', '#64748b', '#8b5cf6', '#ec4899', '#14b8a6'];
@@ -189,6 +190,7 @@ export default function IntegratedAnalysisModal({
   const [analysisData, setAnalysisData] = useState(null);
   const [kpiRows, setKpiRows] = useState([]);
   const [kpiSearch, setKpiSearch] = useState('');
+  const [selectedKpiEmp, setSelectedKpiEmp] = useState(null);
 
   // Sync defaults each time modal opens
   useEffect(() => {
@@ -367,6 +369,7 @@ export default function IntegratedAnalysisModal({
       const vacation = Number(r.count_vacation || 0);
       const leave = sick + business + vacation;
       const absent = Number(r.count_absent || 0);
+      const holidayWork = Number(r.count_holiday_work || 0);
       const rate = total > 0 ? ((present + late) / total) * 100 : 0;
       return {
         ...r,
@@ -375,6 +378,7 @@ export default function IntegratedAnalysisModal({
         late,
         leave,
         absent,
+        holidayWork,
         rate,
       };
     });
@@ -428,10 +432,11 @@ export default function IntegratedAnalysisModal({
         Late: r.late,
         Leave: r.leave,
         Absent: r.absent,
+        Holiday_OT: r.holidayWork,
         'Attendance Rate (%)': Number(r.rate.toFixed(1)),
       }));
       const wsKpi = XLSX.utils.json_to_sheet(kpiSheet);
-      wsKpi['!cols'] = [{ wch: 12 }, { wch: 26 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 10 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 18 }];
+      wsKpi['!cols'] = [{ wch: 12 }, { wch: 26 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 10 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 12 }, { wch: 18 }];
       XLSX.utils.book_append_sheet(wb, wsKpi, 'Employee KPIs');
     }
 
@@ -620,7 +625,24 @@ export default function IntegratedAnalysisModal({
       <div className="flex-1 overflow-y-auto">
         <div ref={captureRef} className="space-y-3 bg-slate-50 p-4 dark:bg-slate-950">
           {/* TAB 1: OPERATIONS & TRENDS */}
-          {activeTab === 'operations' && (
+          {activeTab === 'operations' && loading && !analysisData && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 py-3 text-xs font-bold text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300">
+                <RefreshCw className="h-4 w-4 animate-spin" />
+                กำลังประมวลผลข้อมูลวิเคราะห์กำลังคนและต้นทุน...
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-6">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="h-28 animate-pulse rounded-xl bg-slate-200/80 dark:bg-slate-800/80" />
+                ))}
+              </div>
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+                <div className="h-[280px] animate-pulse rounded-xl bg-slate-200/70 lg:col-span-8 dark:bg-slate-800/70" />
+                <div className="h-[280px] animate-pulse rounded-xl bg-slate-200/70 lg:col-span-4 dark:bg-slate-800/70" />
+              </div>
+            </div>
+          )}
+          {activeTab === 'operations' && (!loading || analysisData) && (
             <>
               {/* 6 KPI Gradient Cards */}
               <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-6">
@@ -887,14 +909,33 @@ export default function IntegratedAnalysisModal({
                       <th className="px-3 py-2.5 text-center">Late</th>
                       <th className="px-3 py-2.5 text-center">Leave</th>
                       <th className="px-3 py-2.5 text-center">Absent</th>
+                      <th className="px-3 py-2.5 text-center text-violet-700 dark:text-violet-300">Holiday OT</th>
                       <th className="px-3 py-2.5 text-center">Attendance %</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {filteredKpiRows.length === 0 ? (
+                    {loading && kpiRows.length === 0 ? (
+                      <>
+                        <tr>
+                          <td colSpan={10} className="px-4 py-4 text-center">
+                            <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                              กำลังโหลดข้อมูล KPI พนักงาน...
+                            </span>
+                          </td>
+                        </tr>
+                        {[0, 1, 2, 3, 4, 5].map((idx) => (
+                          <tr key={`ia-kpi-sk-${idx}`}>
+                            <td colSpan={10} className="px-4 py-2">
+                              <div className="h-7 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800/70" />
+                            </td>
+                          </tr>
+                        ))}
+                      </>
+                    ) : filteredKpiRows.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="px-4 py-12 text-center text-slate-400">
-                          {loading ? 'กำลังโหลดข้อมูล KPI พนักงาน...' : 'ไม่พบข้อมูลพนักงานตามเงื่อนไขที่เลือก'}
+                        <td colSpan={10} className="px-4 py-12 text-center text-slate-400">
+                          ไม่พบข้อมูลพนักงานตามเงื่อนไขที่เลือก
                         </td>
                       </tr>
                     ) : (
@@ -907,16 +948,32 @@ export default function IntegratedAnalysisModal({
                         return (
                           <tr key={r.emp_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                             <td className="px-4 py-2">
-                              <div className="font-bold text-slate-800 dark:text-white">{r.name_th || '-'}</div>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedKpiEmp({ empId: r.emp_id, empName: r.name_th })}
+                                className="text-left font-bold text-indigo-700 hover:underline dark:text-indigo-400 cursor-pointer"
+                                title="คลิกดูประวัติมาสาย / ลา / ทำวันหยุด รายวัน"
+                              >
+                                {r.name_th || '-'}
+                              </button>
                               <div className="font-mono text-[11px] text-slate-400">{r.emp_id}</div>
                             </td>
                             <td className="px-3 py-2 text-center font-semibold text-slate-600 dark:text-slate-300">{r.line || '-'}</td>
                             <td className="px-3 py-2 text-center text-slate-500">{r.team_group || '-'}</td>
-                            <td className="px-3 py-2 text-center font-mono font-semibold">{r.total}</td>
-                            <td className="px-3 py-2 text-center font-mono font-bold text-emerald-600">{r.present}</td>
-                            <td className="px-3 py-2 text-center font-mono font-bold text-amber-600">{r.late}</td>
-                            <td className="px-3 py-2 text-center font-mono font-bold text-cyan-600">{r.leave}</td>
-                            <td className="px-3 py-2 text-center font-mono font-bold text-rose-600">{r.absent}</td>
+                            <td className="px-3 py-2 text-center font-mono font-semibold tabular-nums">{r.total}</td>
+                            <td className="px-3 py-2 text-center font-mono font-bold text-emerald-600 tabular-nums">{r.present}</td>
+                            <td className="px-3 py-2 text-center font-mono font-bold text-amber-600 tabular-nums">{r.late}</td>
+                            <td className="px-3 py-2 text-center font-mono font-bold text-cyan-600 tabular-nums">{r.leave}</td>
+                            <td className="px-3 py-2 text-center font-mono font-bold text-rose-600 tabular-nums">{r.absent}</td>
+                            <td className="px-3 py-2 text-center font-mono tabular-nums">
+                              {r.holidayWork > 0 ? (
+                                <span className="inline-flex rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
+                                  +{r.holidayWork}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">0</span>
+                              )}
+                            </td>
                             <td className="px-3 py-2 text-center">
                               <span className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold ${badgeCls}`}>
                                 {r.rate.toFixed(1)}%
@@ -1067,6 +1124,16 @@ export default function IntegratedAnalysisModal({
           )}
         </div>
       </div>
+      {/* Single-Employee Instant YTD KPI Modal */}
+      {selectedKpiEmp && (
+        <EmployeeKpiModal
+          empId={selectedKpiEmp.empId}
+          empName={selectedKpiEmp.empName}
+          defaultStartDate={startDate}
+          defaultEndDate={endDate}
+          onClose={() => setSelectedKpiEmp(null)}
+        />
+      )}
     </div>,
     document.body,
   );

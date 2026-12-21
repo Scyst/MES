@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Search, Edit3, Trash2, AlertTriangle, CheckCircle2, ArrowLeftRight,
   Fingerprint, Award, RefreshCw, X, CheckSquare, CalendarX, Eraser, User, Settings
@@ -6,6 +7,7 @@ import {
 import { manpowerOpsApi, manpowerMasterApi } from '../../../shared/services/manpowerApi';
 import { useToast, useConfirm } from '../../../shared/contexts/FeedbackContext';
 import { STATUS_BADGES, formatNumber, offsetIsoDate, exportRowsToExcel } from '../utils/manpowerHelpers';
+import EmployeeKpiModal from './EmployeeKpiModal';
 
 const ANOMALY_LABELS = {
   DAY_BUT_NIGHT_SCAN: 'กะเช้าแต่สแกนเข้ากลางคืน',
@@ -83,6 +85,9 @@ export default function DailyAttendanceTab({
   const [kpiRows, setKpiRows] = useState([]);
   const [kpiLoading, setKpiLoading] = useState(false);
   const [kpiSearch, setKpiSearch] = useState('');
+
+  // Single-Employee Instant YTD KPI Modal
+  const [selectedKpiEmp, setSelectedKpiEmp] = useState(null);
 
   useEffect(() => {
     if (initialLineFilter) {
@@ -647,7 +652,17 @@ export default function DailyAttendanceTab({
 
         {/* Mobile Responsive Cards View */}
         <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-700/70">
-          {filteredLogs.length === 0 ? (
+          {loading && logs.length === 0 ? (
+            <div className="space-y-3 p-4">
+              <div className="flex items-center justify-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                <RefreshCw className="h-4 w-4 animate-spin" />
+                กำลังโหลดข้อมูลลงเวลาประจำวัน...
+              </div>
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-20 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-700/60" />
+              ))}
+            </div>
+          ) : filteredLogs.length === 0 ? (
             <div className="px-4 py-8 text-center text-xs text-slate-400">
               ไม่พบรายการลงเวลาตามเงื่อนไขที่เลือก
             </div>
@@ -659,7 +674,14 @@ export default function DailyAttendanceTab({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 font-bold text-sm text-slate-800 dark:text-white truncate">
-                        <span className="truncate">{row.name_th}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedKpiEmp({ empId: row.emp_id, empName: row.name_th })}
+                          className="truncate text-left hover:text-indigo-600 hover:underline dark:hover:text-indigo-400 cursor-pointer"
+                          title="คลิกดูสถิติ YTD KPI รายบุคคล"
+                        >
+                          {row.name_th}
+                        </button>
                         {Number(row.is_verified) === 1 && (
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                         )}
@@ -731,7 +753,25 @@ export default function DailyAttendanceTab({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700/70">
-              {filteredLogs.length === 0 ? (
+              {loading && logs.length === 0 ? (
+                <>
+                  <tr>
+                    <td colSpan={canEdit ? 10 : 9} className="px-4 py-4 text-center">
+                      <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                        กำลังโหลดข้อมูลลงเวลาประจำวัน...
+                      </span>
+                    </td>
+                  </tr>
+                  {[0, 1, 2, 3, 4, 5].map((idx) => (
+                    <tr key={`sk-${idx}`}>
+                      <td colSpan={canEdit ? 10 : 9} className="px-4 py-2.5">
+                        <div className="h-7 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-700/60" />
+                      </td>
+                    </tr>
+                  ))}
+                </>
+              ) : filteredLogs.length === 0 ? (
                 <tr>
                   <td colSpan={canEdit ? 10 : 9} className="px-4 py-8 text-center text-slate-400">
                     ไม่พบรายการลงเวลาตามเงื่อนไขที่เลือก
@@ -744,7 +784,14 @@ export default function DailyAttendanceTab({
                     <tr key={`${row.emp_id}-${row.log_id || 0}`} className="hover:bg-slate-50/80 dark:hover:bg-slate-700/40">
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-white">
-                          <span>{row.name_th}</span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedKpiEmp({ empId: row.emp_id, empName: row.name_th })}
+                            className="text-left hover:text-indigo-600 hover:underline dark:hover:text-indigo-400 cursor-pointer"
+                            title="คลิกดูสถิติ YTD KPI รายบุคคล"
+                          >
+                            {row.name_th}
+                          </button>
                           {Number(row.is_verified) === 1 && (
                             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" title={`ยืนยันโดย ${row.verified_by || 'System'}`} />
                           )}
@@ -1174,15 +1221,15 @@ export default function DailyAttendanceTab({
       )}
 
       {/* YTD Individual KPI Modal */}
-      {kpiModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs">
+      {kpiModalOpen && createPortal(
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs">
           <div className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-700">
               <div>
                 <h4 className="text-base font-bold text-slate-800 dark:text-white">สรุปสถิติการมาทำงานรายบุคคล (YTD Attendance KPI)</h4>
-                <p className="text-xs text-slate-500">สะสมวันทำงาน มาตรงเวลา มาสาย ขาดงาน และวันลาแยกประเภท</p>
+                <p className="text-xs text-slate-500">คำนวณเฉพาะวันทำงานปกติ · แยกวันหยุดที่มาทำ (OT) ออกต่างหาก · คลิกชื่อพนักงานเพื่อดูประวัติรายวัน</p>
               </div>
-              <button type="button" onClick={() => setKpiModalOpen(false)} className="p-1.5 text-slate-500">
+              <button type="button" onClick={() => setKpiModalOpen(false)} className="p-1.5 text-slate-500 hover:text-slate-700 cursor-pointer">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -1203,9 +1250,11 @@ export default function DailyAttendanceTab({
                 />
                 <button
                   type="button"
+                  disabled={kpiLoading}
                   onClick={() => handleLoadKpi()}
-                  className="min-h-[40px] rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
                 >
+                  <RefreshCw className={`h-3.5 w-3.5 ${kpiLoading ? 'animate-spin' : ''}`} />
                   ดึงข้อมูล
                 </button>
               </div>
@@ -1219,8 +1268,32 @@ export default function DailyAttendanceTab({
                 />
                 <button
                   type="button"
-                  onClick={() => exportRowsToExcel(filteredKpiRows, 'YTD_KPI', `Manpower_YTD_KPI_${kpiRange.endDate}.xlsx`)}
-                  className="min-h-[40px] rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                  disabled={kpiLoading || filteredKpiRows.length === 0}
+                  onClick={() => exportRowsToExcel(
+                    filteredKpiRows.map((k) => {
+                      const workDays = Number(k.total_working_days || 0);
+                      const attCount = Number(k.count_present || 0) + Number(k.count_late || 0);
+                      const rate = workDays > 0 ? Number(((attCount / workDays) * 100).toFixed(1)) : 0;
+                      return {
+                        emp_id: k.emp_id,
+                        name_th: k.name_th,
+                        line: k.line,
+                        team_group: k.team_group || '-',
+                        total_working_days: workDays,
+                        count_present: Number(k.count_present || 0),
+                        count_late: Number(k.count_late || 0),
+                        count_absent: Number(k.count_absent || 0),
+                        count_sick: Number(k.count_sick || 0),
+                        count_business: Number(k.count_business || 0),
+                        count_vacation: Number(k.count_vacation || 0),
+                        count_holiday_work: Number(k.count_holiday_work || 0),
+                        attendance_rate_pct: rate,
+                      };
+                    }),
+                    'YTD_KPI',
+                    `Manpower_YTD_KPI_${kpiRange.endDate}.xlsx`,
+                  )}
+                  className="min-h-[40px] rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
                 >
                   Export
                 </button>
@@ -1228,10 +1301,18 @@ export default function DailyAttendanceTab({
             </div>
             <div className="flex-1 overflow-auto p-3">
               {kpiLoading ? (
-                <div className="py-12 text-center text-sm text-slate-400">กำลังโหลดข้อมูล YTD KPI...</div>
+                <div className="space-y-2.5 p-2">
+                  <div className="flex items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/70 py-3 text-xs font-bold text-indigo-700 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-300">
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    กำลังคำนวณสถิติการมาทำงานรายบุคคล (YTD KPI)...
+                  </div>
+                  {[0, 1, 2, 3, 4, 5, 6].map((idx) => (
+                    <div key={`kpi-sk-${idx}`} className="h-9 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800/70" />
+                  ))}
+                </div>
               ) : (
-                <table className="w-full min-w-[760px] text-left text-xs">
-                  <thead className="bg-slate-50 font-bold dark:bg-slate-800">
+                <table className="w-full min-w-[840px] text-left text-xs">
+                  <thead className="sticky top-0 z-10 bg-slate-50 font-bold shadow-2xs dark:bg-slate-800">
                     <tr>
                       <th className="px-3 py-2">รหัส</th>
                       <th className="px-3 py-2">ชื่อ-สกุล</th>
@@ -1243,36 +1324,76 @@ export default function DailyAttendanceTab({
                       <th className="px-3 py-2 text-right">ป่วย</th>
                       <th className="px-3 py-2 text-right">กิจ</th>
                       <th className="px-3 py-2 text-right">พักร้อน</th>
+                      <th className="px-3 py-2 text-right text-violet-700 dark:text-violet-300">ทำวันหยุด</th>
                       <th className="px-3 py-2 text-right">% มาทำงาน</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {filteredKpiRows.map((k) => {
-                      const workDays = Number(k.total_working_days || 0);
-                      const attCount = Number(k.count_present || 0) + Number(k.count_late || 0);
-                      const rate = workDays > 0 ? ((attCount / workDays) * 100).toFixed(1) : '0.0';
-                      return (
-                        <tr key={k.emp_id}>
-                          <td className="px-3 py-2 font-mono">{k.emp_id}</td>
-                          <td className="px-3 py-2 font-semibold">{k.name_th}</td>
-                          <td className="px-3 py-2">{k.line} ({k.team_group || '-'})</td>
-                          <td className="px-3 py-2 text-right font-mono">{workDays}</td>
-                          <td className="px-3 py-2 text-right font-mono text-emerald-600">{k.count_present}</td>
-                          <td className="px-3 py-2 text-right font-mono text-amber-600">{k.count_late}</td>
-                          <td className="px-3 py-2 text-right font-mono text-rose-600">{k.count_absent}</td>
-                          <td className="px-3 py-2 text-right font-mono">{k.count_sick}</td>
-                          <td className="px-3 py-2 text-right font-mono">{k.count_business}</td>
-                          <td className="px-3 py-2 text-right font-mono">{k.count_vacation}</td>
-                          <td className="px-3 py-2 text-right font-mono font-bold">{rate}%</td>
-                        </tr>
-                      );
-                    })}
+                    {filteredKpiRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={12} className="px-4 py-10 text-center text-slate-400">
+                          ไม่พบข้อมูลพนักงานตามเงื่อนไขที่เลือก
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredKpiRows.map((k) => {
+                        const workDays = Number(k.total_working_days || 0);
+                        const attCount = Number(k.count_present || 0) + Number(k.count_late || 0);
+                        const rate = workDays > 0 ? ((attCount / workDays) * 100).toFixed(1) : '0.0';
+                        const holidayWork = Number(k.count_holiday_work || 0);
+                        return (
+                          <tr key={k.emp_id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                            <td className="px-3 py-2 font-mono">{k.emp_id}</td>
+                            <td className="px-3 py-2 font-semibold">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedKpiEmp({ empId: k.emp_id, empName: k.name_th })}
+                                className="text-left text-indigo-700 hover:underline dark:text-indigo-400 cursor-pointer"
+                                title="คลิกดูประวัติมาสาย / ลา / ทำวันหยุด รายวัน"
+                              >
+                                {k.name_th}
+                              </button>
+                            </td>
+                            <td className="px-3 py-2">{k.line} ({k.team_group || '-'})</td>
+                            <td className="px-3 py-2 text-right font-mono tabular-nums">{workDays}</td>
+                            <td className="px-3 py-2 text-right font-mono text-emerald-600 tabular-nums">{k.count_present}</td>
+                            <td className="px-3 py-2 text-right font-mono text-amber-600 tabular-nums">{k.count_late}</td>
+                            <td className="px-3 py-2 text-right font-mono text-rose-600 tabular-nums">{k.count_absent}</td>
+                            <td className="px-3 py-2 text-right font-mono tabular-nums">{k.count_sick}</td>
+                            <td className="px-3 py-2 text-right font-mono tabular-nums">{k.count_business}</td>
+                            <td className="px-3 py-2 text-right font-mono tabular-nums">{k.count_vacation}</td>
+                            <td className="px-3 py-2 text-right font-mono tabular-nums">
+                              {holidayWork > 0 ? (
+                                <span className="inline-flex rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
+                                  +{holidayWork}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">0</span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2 text-right font-mono font-bold tabular-nums">{rate}%</td>
+                          </tr>
+                        );
+                      })
+                    )}
                   </tbody>
                 </table>
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
+      )}
+
+      {/* Single-Employee Instant YTD KPI Modal */}
+      {selectedKpiEmp && (
+        <EmployeeKpiModal
+          empId={selectedKpiEmp.empId}
+          empName={selectedKpiEmp.empName}
+          defaultStartDate={kpiModalOpen ? kpiRange.startDate : `${date.slice(0, 4)}-01-01`}
+          defaultEndDate={kpiModalOpen ? kpiRange.endDate : date}
+          onClose={() => setSelectedKpiEmp(null)}
+        />
       )}
     </div>
   );
