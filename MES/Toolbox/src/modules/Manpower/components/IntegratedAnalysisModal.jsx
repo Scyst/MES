@@ -124,19 +124,46 @@ function KpiGradientCard({ label, total, stats, badge, gradientClass, Icon }) {
   );
 }
 
-function MovementCard({ label, value, colorClass, iconClass, Icon }) {
+const MOVEMENT_VARIANTS = {
+  emerald: {
+    card: 'border-2 border-emerald-300 border-t-4 border-t-emerald-500 bg-gradient-to-br from-emerald-50 via-white to-emerald-100/70 dark:border-emerald-700 dark:border-t-emerald-400 dark:from-emerald-950/60 dark:via-slate-900 dark:to-emerald-900/30',
+    title: 'text-emerald-700 dark:text-emerald-300',
+    value: 'text-emerald-700 dark:text-emerald-300',
+    badge: 'bg-emerald-600 text-white dark:bg-emerald-500',
+    footer: 'bg-emerald-100/80 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
+    icon: 'text-emerald-500',
+  },
+  rose: {
+    card: 'border-2 border-rose-300 border-t-4 border-t-rose-500 bg-gradient-to-br from-rose-50 via-white to-rose-100/70 dark:border-rose-700 dark:border-t-rose-400 dark:from-rose-950/60 dark:via-slate-900 dark:to-rose-900/30',
+    title: 'text-rose-700 dark:text-rose-300',
+    value: 'text-rose-700 dark:text-rose-300',
+    badge: 'bg-rose-600 text-white dark:bg-rose-500',
+    footer: 'bg-rose-100/80 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200',
+    icon: 'text-rose-500',
+  },
+};
+
+function MovementCard({ label, value, variant = 'emerald', badgeText, Icon }) {
+  const styles = MOVEMENT_VARIANTS[variant] || MOVEMENT_VARIANTS.emerald;
   return (
-    <div className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-xs dark:border-slate-700 dark:bg-slate-800">
-      <div className={`relative z-10 text-[11px] font-bold uppercase tracking-wide ${colorClass}`}>
-        {label}
+    <div className={`relative flex flex-col justify-between overflow-hidden rounded-xl p-3 shadow-sm ${styles.card}`}>
+      <div className="relative z-10 flex items-center justify-between gap-1">
+        <span className={`text-[11px] font-bold uppercase tracking-wide ${styles.title}`}>
+          {label}
+        </span>
+        {badgeText && (
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold shadow-xs ${styles.badge}`}>
+            {badgeText}
+          </span>
+        )}
       </div>
-      <div className={`relative z-10 my-2 text-center text-3xl font-black leading-none tabular-nums ${colorClass}`}>
+      <div className={`relative z-10 my-2 text-center text-3xl font-black leading-none tabular-nums ${styles.value}`}>
         {formatNumber(value)}
       </div>
-      <div className="relative z-10 border-t border-slate-100 pt-1.5 text-center text-[11px] text-slate-400 dark:border-slate-700">
+      <div className={`relative z-10 rounded-lg px-2 py-1 text-center text-[10px] font-semibold ${styles.footer}`}>
         In selected range
       </div>
-      <Icon className={`pointer-events-none absolute -bottom-3 -right-3 h-16 w-16 opacity-10 ${iconClass}`} aria-hidden="true" />
+      <Icon className={`pointer-events-none absolute -bottom-3 -right-3 h-16 w-16 opacity-15 ${styles.icon}`} aria-hidden="true" />
     </div>
   );
 }
@@ -635,15 +662,15 @@ export default function IntegratedAnalysisModal({
                 <MovementCard
                   label="New Joiners"
                   value={newJoin}
-                  colorClass="text-emerald-600 dark:text-emerald-400"
-                  iconClass="text-emerald-600"
+                  variant="emerald"
+                  badgeText="เข้าใหม่"
                   Icon={UserPlus}
                 />
                 <MovementCard
                   label="Resigned"
                   value={resigned}
-                  colorClass="text-rose-600 dark:text-rose-400"
-                  iconClass="text-rose-600"
+                  variant="rose"
+                  badgeText="ลาออก"
                   Icon={UserMinus}
                 />
               </div>
