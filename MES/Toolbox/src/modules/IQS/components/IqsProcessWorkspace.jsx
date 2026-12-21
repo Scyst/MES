@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import { QRCodeSVG } from 'qrcode.react';
 import {
-  Plus, Edit3, QrCode, Printer, Download, RotateCcw, Save,
+  Plus, Edit3, QrCode, Printer, Download, RotateCcw, Save, Eye,
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, SlidersHorizontal, Check, X, Maximize2,
   FileText, Copy, Clock, AlertCircle, ExternalLink
 } from 'lucide-react';
@@ -11,6 +12,7 @@ import { iqsProcessApi, resolveIqsDrawingUrl, resolveDocCenterUrl } from '../../
 import { toLocalDateStr, addDaysStr, getCurrentShiftInfo } from '../utils/iqsI18n';
 import IqsProcessTemplateModal from './IqsProcessTemplateModal';
 import PdfCanvasViewer from './PdfCanvasViewer';
+import IqsProcessPaperSheet from './IqsProcessPaperSheet';
 
 const PROC_SLOTS_DAY = [
   'START 1', 'START 2', '08.00', '09.00', '10.00', '11.00',
@@ -91,6 +93,9 @@ const PROC_I18N = {
     colChecked: 'ตรวจแล้ว',
     colResult: 'ผล',
     colorLabel: 'สี',
+    paperPreview: 'ดูหน้ากระดาษ',
+    printPdf: 'พิมพ์ / PDF',
+    includeDrawing: 'แสดงรูป Drawing',
   },
   zh: {
     allModels: '全部',
@@ -141,6 +146,9 @@ const PROC_I18N = {
     colChecked: '已检',
     colResult: '判定',
     colorLabel: '颜色',
+    paperPreview: '纸张预览',
+    printPdf: '打印 / PDF',
+    includeDrawing: '包含图纸',
   },
   en: {
     allModels: 'All',
@@ -191,6 +199,9 @@ const PROC_I18N = {
     colChecked: 'Checked',
     colResult: 'Result',
     colorLabel: 'Color',
+    paperPreview: 'Paper Preview',
+    printPdf: 'Print / PDF',
+    includeDrawing: 'Include Drawing',
   }
 };
 
@@ -354,6 +365,19 @@ export default function IqsProcessWorkspace({
   const [statsSummary, setStatsSummary] = useState({ sheet_count: 0, ok_sheets: 0, ng_sheets: 0, checked_slots: 0 });
   const [statsHistory, setStatsHistory] = useState([]);
   const [loadingStats, setLoadingStats] = useState(false);
+
+  const [paperPreviewOpen, setPaperPreviewOpen] = useState(false);
+  const [printShowDrawing, setPrintShowDrawing] = useState(true);
+  const [paperZoom, setPaperZoom] = useState('fit');
+
+  useEffect(() => {
+    if (!paperPreviewOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setPaperPreviewOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [paperPreviewOpen]);
 
   const saveTimerRef = useRef(null);
   const isHydratingRef = useRef(false);
@@ -824,11 +848,21 @@ export default function IqsProcessWorkspace({
         #iqsProcessPrintRoot { display: none; }
         @media print {
           @page { size: A4 landscape; margin: 7mm; }
+          html, body {
+            background: #fff !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
           body > *:not(#iqsProcessPrintRoot) { display: none !important; }
-          #iqsProcessPrintRoot { display: block !important; font-family: sans-serif; color: #000; background: #fff; }
-          #iqsProcessPrintRoot table { width: 100%; border-collapse: collapse; font-size: 9px; }
-          #iqsProcessPrintRoot th, #iqsProcessPrintRoot td { border: 1px solid #334155; padding: 3px 4px; }
-          #iqsProcessPrintRoot th { background: #f1f5f9; }
+          #iqsProcessPrintRoot {
+            display: block !important;
+            width: 100% !important;
+            font-family: sans-serif;
+            color: #000;
+            background: #fff;
+          }
         }
       `}</style>
 
@@ -884,13 +918,20 @@ export default function IqsProcessWorkspace({
                       value={selectedTemplateId || ''}
                       onChange={(e) => setSelectedTemplateId(Number(e.target.value))}
                       aria-label="Part Template"
-                      className="h-9 flex-1 min-w-0 lg:max-w-[420px] px-2 sm:px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate"
+                      className="h-9 flex-1 min-w-0 lg:max-w-[460px] px-2 sm:px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate"
                     >
                       {visibleTemplates.map((tpl) => {
                         const cnt = tpl.slot_count || slotCount;
+                        const partRef = String(tpl.part_nos || tpl.part_code || tpl.dwg_no || '').trim();
+                        const namePart = modelFilter === 'ALL'
+                          ? `${tpl.model_no} · ${tpl.part_name}`
+                          : tpl.part_name;
+                        const optionLabel = partRef
+                          ? `${partRef} · ${namePart} (${tpl.checked_slots_today || 0}/${cnt})`
+                          : `${namePart} (${tpl.checked_slots_today || 0}/${cnt})`;
                         return (
                           <option key={tpl.template_id} value={tpl.template_id}>
-                            {tpl.model_no} · {tpl.part_name} ({tpl.checked_slots_today || 0}/{cnt})
+                            {optionLabel}
                           </option>
                         );
                       })}
@@ -1514,10 +1555,17 @@ export default function IqsProcessWorkspace({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => { setPaperZoom('fit'); setPaperPreviewOpen(true); }}
+                          className="h-9 px-3 rounded-lg border border-blue-300 dark:border-blue-700 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-950 text-blue-700 dark:text-blue-300 text-xs font-semibold inline-flex items-center gap-1.5"
+                        >
+                          <Eye size={14} /> {tr.paperPreview}
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => window.print()}
                           className="h-9 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5"
                         >
-                          <Printer size={14} /> พิมพ์ / PDF
+                          <Printer size={14} /> {tr.printPdf}
                         </button>
                         <button
                           type="button"
@@ -2050,56 +2098,142 @@ export default function IqsProcessWorkspace({
         </div>
       )}
 
-      {/* Print Root for Process Sheet */}
-      {templateDetail && (
-        <div id="iqsProcessPrintRoot" aria-hidden="true">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <div>
-              <strong style={{ fontSize: 15 }}>SCAN — INPROCESS QUALITY SHEET ({processCode})</strong>
-              <div style={{ fontSize: 11 }}>
-                Model: {templateDetail.model_no} | Part: {templateDetail.part_name} ({templateDetail.part_nos || templateDetail.part_code}) | DWG: {templateDetail.dwg_no || '-'}
+      {/* Paper Preview Modal (A4 Landscape — same sheet as Print/PDF) */}
+      {paperPreviewOpen && templateDetail && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex flex-col p-2 sm:p-4"
+          onClick={() => setPaperPreviewOpen(false)}
+        >
+          <div
+            className="w-full max-w-6xl mx-auto bg-slate-100 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Toolbar */}
+            <div className="px-3 sm:px-4 py-2.5 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Eye size={16} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                  {tr.paperPreview} — {templateDetail.doc_no || defaultDocNo}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {drawingSrc && isImageDrawing && (
+                  <label className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-50 dark:bg-slate-900">
+                    <input
+                      type="checkbox"
+                      checked={printShowDrawing}
+                      onChange={(e) => setPrintShowDrawing(e.target.checked)}
+                      className="rounded border-slate-300 text-blue-600"
+                    />
+                    <span>{tr.includeDrawing}</span>
+                  </label>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPaperZoom((z) => (z === 'fit' ? '100' : 'fit'))}
+                  className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                >
+                  {paperZoom === 'fit' ? '100%' : 'Fit'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="h-8 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Printer size={13} /> {tr.printPdf}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportExcel}
+                  className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Download size={13} /> Excel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaperPreviewOpen(false)}
+                  className="w-8 h-8 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 inline-flex items-center justify-center"
+                  aria-label="Close"
+                >
+                  <X size={16} />
+                </button>
               </div>
             </div>
-            <div style={{ textAlign: 'right', fontSize: 11 }}>
-              <div>Doc No: {templateDetail.doc_no || defaultDocNo}{poNo ? ` | PO: ${poNo}` : ''}</div>
-              <div>Date: {prodDate} | {shift} | Page {pageNo}</div>
-              {isPaintSheet && (extraHeader.code_color || extraHeader.gloss || extraHeader.lab_de) && (
-                <div>Color: {extraHeader.code_color || '-'} | Gloss: {extraHeader.gloss || '-'} | CrossCut: {extraHeader.cross_cut || '-'} | ΔE: {extraHeader.lab_de || '-'}</div>
-              )}
+
+            {/* A4 Landscape Paper Canvas */}
+            <div className="flex-1 overflow-auto p-3 sm:p-5 bg-slate-200/80 dark:bg-slate-950">
+              <div
+                className={`mx-auto bg-white shadow-xl border border-slate-300 p-4 sm:p-5 ${
+                  paperZoom === 'fit' ? 'w-full max-w-[1060px]' : 'w-[1060px]'
+                }`}
+              >
+                <IqsProcessPaperSheet
+                  processCode={processCode}
+                  templateDetail={templateDetail}
+                  defaultDocNo={defaultDocNo}
+                  prodDate={prodDate}
+                  shift={shift}
+                  pageNo={pageNo}
+                  workOrderNo={workOrderNo}
+                  poNo={poNo}
+                  qtyTotal={qtyTotal}
+                  qtyOk={qtyOk}
+                  qtyNg={qtyNg}
+                  machineName={machineName}
+                  operatorName={operatorName}
+                  qcName={qcName}
+                  qcApprovedBy={qcApprovedBy}
+                  supApprovedBy={supApprovedBy}
+                  isPaintSheet={isPaintSheet}
+                  extraHeader={extraHeader}
+                  drawingSrc={drawingSrc}
+                  isImageDrawing={isImageDrawing}
+                  showDrawing={printShowDrawing}
+                  groupedSpecs={groupedSpecs}
+                  slots={slots}
+                  slotEvaluations={slotEvaluations}
+                  evaluateSpecDetail={evaluateSpecDetail}
+                  lang={lang}
+                />
+              </div>
             </div>
           </div>
-          <table>
-            <thead>
-              <tr>
-                <th>No.</th>
-                <th>SPEC</th>
-                <th>LIMIT</th>
-                <th>TOOL</th>
-                {slots.map((sl) => <th key={sl.slot_label}>{sl.slot_label}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {groupedSpecs.map((grp) => (
-                <React.Fragment key={grp.name}>
-                  <tr><td colSpan={4 + slotCount} style={{ fontWeight: 'bold', background: '#f8fafc' }}>{grp.name}</td></tr>
-                  {grp.items.map((sp) => (
-                    <tr key={sp.spec_id}>
-                      <td>{sp.item_no}</td>
-                      <td>{sp.spec_label}</td>
-                      <td>{sp.limit_text || ''}</td>
-                      <td>{sp.tool_name || ''}</td>
-                      {slots.map((sl) => <td key={sl.slot_label} style={{ textAlign: 'center' }}>{sl.values?.[sp.spec_id] ?? ''}</td>)}
-                    </tr>
-                  ))}
-                </React.Fragment>
-              ))}
-              <tr>
-                <td colSpan={4} style={{ fontWeight: 'bold' }}>ผลตัดสิน</td>
-                {slotEvaluations.map((st, i) => <td key={i} style={{ textAlign: 'center', fontWeight: 'bold' }}>{st === 'EMPTY' ? '' : st}</td>)}
-              </tr>
-            </tbody>
-          </table>
         </div>
+      )}
+
+      {/* Print Root Portal directly under <body> so @media print hides #root cleanly without blank PDFs */}
+      {templateDetail && typeof document !== 'undefined' && createPortal(
+        <div id="iqsProcessPrintRoot" aria-hidden="true">
+          <IqsProcessPaperSheet
+            processCode={processCode}
+            templateDetail={templateDetail}
+            defaultDocNo={defaultDocNo}
+            prodDate={prodDate}
+            shift={shift}
+            pageNo={pageNo}
+            workOrderNo={workOrderNo}
+            poNo={poNo}
+            qtyTotal={qtyTotal}
+            qtyOk={qtyOk}
+            qtyNg={qtyNg}
+            machineName={machineName}
+            operatorName={operatorName}
+            qcName={qcName}
+            qcApprovedBy={qcApprovedBy}
+            supApprovedBy={supApprovedBy}
+            isPaintSheet={isPaintSheet}
+            extraHeader={extraHeader}
+            drawingSrc={drawingSrc}
+            isImageDrawing={isImageDrawing}
+            showDrawing={printShowDrawing}
+            groupedSpecs={groupedSpecs}
+            slots={slots}
+            slotEvaluations={slotEvaluations}
+            evaluateSpecDetail={evaluateSpecDetail}
+            lang={lang}
+          />
+        </div>,
+        document.body
       )}
     </div>
   );

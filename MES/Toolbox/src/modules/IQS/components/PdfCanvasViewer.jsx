@@ -1,11 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, ExternalLink, FileWarning } from 'lucide-react';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString();
+let pdfjsLoaderPromise = null;
+function loadPdfJs() {
+  if (!pdfjsLoaderPromise) {
+    pdfjsLoaderPromise = import('pdfjs-dist').then((mod) => {
+      mod.GlobalWorkerOptions.workerSrc = new URL(
+        'pdfjs-dist/build/pdf.worker.min.mjs',
+        import.meta.url
+      ).toString();
+      return mod;
+    });
+  }
+  return pdfjsLoaderPromise;
+}
 
 /**
  * Canvas-based PDF viewer for IQS Drawing previews.
@@ -41,13 +49,19 @@ export default function PdfCanvasViewer({ src, className = 'h-[380px] lg:h-[480p
       return undefined;
     }
 
-    const loadingTask = pdfjsLib.getDocument({
-      url: src,
-      withCredentials: true,
-    });
+    let loadingTask = null;
 
-    loadingTask.promise
+    loadPdfJs()
+      .then((pdfjsLib) => {
+        if (cancelled) return null;
+        loadingTask = pdfjsLib.getDocument({
+          url: src,
+          withCredentials: true,
+        });
+        return loadingTask.promise;
+      })
       .then((doc) => {
+        if (!doc) return;
         if (cancelled) {
           doc.destroy().catch(() => {});
           return;
@@ -65,7 +79,7 @@ export default function PdfCanvasViewer({ src, className = 'h-[380px] lg:h-[480p
 
     return () => {
       cancelled = true;
-      loadingTask.destroy().catch(() => {});
+      if (loadingTask) loadingTask.destroy().catch(() => {});
       if (pdfDocRef.current) {
         pdfDocRef.current.destroy().catch(() => {});
         pdfDocRef.current = null;
