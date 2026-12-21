@@ -103,6 +103,7 @@ export default function ProfileAttendanceKpiTab() {
   const [events, setEvents] = useState([]);
   const [otSummary, setOtSummary] = useState({
     ot_1_5_hours: 0,
+    ot_2_0_hours: 0,
     holiday_base_hours: 0,
     ot_3_0_hours: 0,
     total_ot_hours: 0,
@@ -236,15 +237,17 @@ export default function ProfileAttendanceKpiTab() {
     if (!Number.isFinite(raw) || raw <= 0) return null;
     const hourlyRate = wageType === 'MONTHLY' ? raw / 30 / 8 : raw / 8;
     const ot15Pay = hourlyRate * 1.5 * Number(otSummary.ot_1_5_hours || 0);
+    const ot20Pay = hourlyRate * 2.0 * Number(otSummary.ot_2_0_hours || 0);
     const holBaseMult = wageType === 'MONTHLY' ? 1.0 : 2.0;
     const holBasePay = hourlyRate * holBaseMult * Number(otSummary.holiday_base_hours || 0);
     const ot30Pay = hourlyRate * 3.0 * Number(otSummary.ot_3_0_hours || 0);
-    const totalPay = ot15Pay + holBasePay + ot30Pay;
+    const totalPay = ot15Pay + ot20Pay + holBasePay + ot30Pay;
     return {
       baseAmount: raw,
       hourlyRate,
       holBaseMult,
       ot15Pay,
+      ot20Pay,
       holBasePay,
       ot30Pay,
       totalPay,
@@ -570,10 +573,10 @@ export default function ProfileAttendanceKpiTab() {
                 )}
               </div>
 
-              {/* Unified 4 OT Metric Cards (Hours + Live THB Estimate) */}
-              <div className={`grid grid-cols-2 gap-3 lg:grid-cols-4 transition-opacity ${otLoading ? 'opacity-60' : 'opacity-100'}`}>
+              {/* Unified 5 OT Metric Cards (Hours + Live THB Estimate) */}
+              <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 transition-opacity ${otLoading ? 'opacity-60' : 'opacity-100'}`}>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
-                  <div className="text-[11px] font-semibold text-slate-500">OT วันทำงานปกติ (1.5x)</div>
+                  <div className="text-[11px] font-semibold text-slate-500">OT วันปกติ (1.5x)</div>
                   <div className="mt-1 font-mono text-2xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
                     {Number(otSummary.ot_1_5_hours || 0).toFixed(1)}{' '}
                     <span className="text-xs font-semibold text-slate-500">ชม.</span>
@@ -585,9 +588,22 @@ export default function ProfileAttendanceKpiTab() {
                   )}
                 </div>
 
+                <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-3.5 dark:border-amber-900/50 dark:bg-amber-950/20">
+                  <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">OT หลังเที่ยงคืน (2.0x)</div>
+                  <div className="mt-1 font-mono text-2xl font-black text-amber-600 dark:text-amber-400 tabular-nums">
+                    {Number(otSummary.ot_2_0_hours || 0).toFixed(1)}{' '}
+                    <span className="text-xs font-semibold text-amber-600/80 dark:text-amber-400/80">ชม.</span>
+                  </div>
+                  {otEstimate && (
+                    <div className="mt-1.5 border-t border-amber-200/80 pt-1.5 font-mono text-xs font-bold text-amber-800 dark:border-amber-900/50 dark:text-amber-200 tabular-nums">
+                      {formatThb(otEstimate.ot20Pay)}
+                    </div>
+                  )}
+                </div>
+
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
                   <div className="text-[11px] font-semibold text-slate-500">
-                    ทำงานวันหยุด ({otEstimate ? `${otEstimate.holBaseMult.toFixed(1)}x` : 'ช่วงปกติ'})
+                    ทำงานวันหยุด ({otEstimate ? `${otEstimate.holBaseMult.toFixed(1)}x` : '1.0x / 2.0x'})
                   </div>
                   <div className="mt-1 font-mono text-2xl font-black text-violet-600 dark:text-violet-400 tabular-nums">
                     {Number(otSummary.holiday_base_hours || 0).toFixed(1)}{' '}
@@ -601,7 +617,7 @@ export default function ProfileAttendanceKpiTab() {
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
-                  <div className="text-[11px] font-semibold text-slate-500">OT วันหยุดเกินเวลา (3.0x)</div>
+                  <div className="text-[11px] font-semibold text-slate-500">OT วันหยุด (3.0x)</div>
                   <div className="mt-1 font-mono text-2xl font-black text-fuchsia-600 dark:text-fuchsia-400 tabular-nums">
                     {Number(otSummary.ot_3_0_hours || 0).toFixed(1)}{' '}
                     <span className="text-xs font-semibold text-slate-500">ชม.</span>
@@ -613,8 +629,8 @@ export default function ProfileAttendanceKpiTab() {
                   )}
                 </div>
 
-                <div className="rounded-xl border-2 border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-800 dark:bg-indigo-950/40">
-                  <div className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">รวมชั่วโมง OT (1.5x + 3.0x)</div>
+                <div className="col-span-2 sm:col-span-1 rounded-xl border-2 border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-800 dark:bg-indigo-950/40">
+                  <div className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">รวมชั่วโมง OT</div>
                   <div className="mt-1 font-mono text-2xl font-black text-indigo-700 dark:text-indigo-200 tabular-nums">
                     {Number(otSummary.total_ot_hours || 0).toFixed(1)}{' '}
                     <span className="text-xs font-semibold">ชม. ({otSummary.ot_days_count || 0} วัน)</span>
@@ -723,7 +739,7 @@ export default function ProfileAttendanceKpiTab() {
                     ) : (
                       <>
                         <div className="text-xs text-slate-700 dark:text-slate-200">
-                          รวมค่า OT &amp; วันหยุด (1.5x {formatThb(otEstimate.ot15Pay)} + วันหยุด 2.0x {formatThb(otEstimate.holBasePay)} + 3.0x {formatThb(otEstimate.ot30Pay)})
+                          รวมค่า OT &amp; วันหยุด (1.5x {formatThb(otEstimate.ot15Pay)} + 2.0x {formatThb(otEstimate.ot20Pay)} + วันหยุด 2.0x {formatThb(otEstimate.holBasePay)} + 3.0x {formatThb(otEstimate.ot30Pay)})
                         </div>
                         <div className="flex items-baseline gap-2.5">
                           <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
@@ -740,7 +756,7 @@ export default function ProfileAttendanceKpiTab() {
               </div>
 
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                * ช่วงเวลา OT คำนวณจากเวลาสแกนออกจริงเทียบเวลากะ (หัก 570 นาที, ปัดทุก 30 นาที, สูงสุด 6 ชม./วัน) เป็นค่าประมาณการณ์เบื้องต้น กรุณาอ้างอิงสลิปเงินเดือนและ WebTime HR เป็นหลัก
+                * ช่วงเวลา OT คำนวณจากเวลาสแกนออกจริงเทียบเวลากะ (หัก 570 นาที, ปัดทุก 30 นาที, กะเช้าหลัง 00:00 นับเป็น 2.0x, เพดานป้องกันข้อมูลผิดพลาด 16 ชม./วัน, วันหยุดต้องมีเวลาสแกนเข้า-ออกครบ) — ใช้สำหรับประมาณการเบื้องต้นเท่านั้น ไม่มีผลกระทบต่อตารางเงินเดือนหรือเกรด กรุณาอ้างอิงสลิปเงินเดือนและ WebTime HR เป็นหลัก
               </p>
             </div>
           </div>

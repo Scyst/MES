@@ -410,56 +410,8 @@ try {
             $stmtEvt->execute([$empId, $startDate, $endDate]);
             $events = $stmtEvt->fetchAll(PDO::FETCH_ASSOC);
 
-            // Query 3: OT hours breakdown using FinalOT rule (DATEDIFF > 570 min, 30-min steps, max 6.0h/day)
-            $otSql = "
-                SELECT
-                    SUM(CASE WHEN {$isWorkdaySql} THEN CalcOT.ot_h ELSE 0 END) AS ot_1_5_hours,
-                    SUM(CASE WHEN NOT ({$isWorkdaySql}) THEN CalcOT.hol_base_h ELSE 0 END) AS holiday_base_hours,
-                    SUM(CASE WHEN NOT ({$isWorkdaySql}) THEN CalcOT.ot_h ELSE 0 END) AS ot_3_0_hours,
-                    SUM(CASE WHEN CalcOT.ot_h > 0 THEN 1 ELSE 0 END) AS ot_days_count
-                FROM dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK)
-                JOIN dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK) ON E.emp_id = L.emp_id
-                LEFT JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK) ON C.calendar_date = L.log_date
-                LEFT JOIN dbo.MANPOWER_SHIFTS S WITH (NOLOCK) ON S.shift_id = ISNULL(L.shift_id, E.default_shift_id)
-                CROSS APPLY (
-                    SELECT
-                        CASE
-                            WHEN L.scan_out_time IS NOT NULL AND S.start_time IS NOT NULL AND L.status IN ('PRESENT', 'LATE')
-                                 AND DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) > 570
-                            THEN CASE
-                                WHEN FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5 > 6.0
-                                THEN 6.0
-                                ELSE FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5
-                            END
-                            ELSE 0
-                        END AS ot_h,
-                        CASE
-                            WHEN L.status IN ('PRESENT', 'LATE') THEN
-                                CASE
-                                    WHEN L.scan_in_time IS NOT NULL AND L.scan_out_time IS NOT NULL THEN
-                                        CASE
-                                            WHEN DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) > 60
-                                            THEN CASE
-                                                WHEN FLOOR((DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) - 60) / 30.0) * 0.5 > 8.0 THEN 8.0
-                                                ELSE FLOOR((DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) - 60) / 30.0) * 0.5
-                                            END
-                                            ELSE 0
-                                        END
-                                    ELSE 8.0
-                                END
-                            ELSE 0
-                        END AS hol_base_h
-                ) CalcOT
-                WHERE L.emp_id = ?
-                  AND L.log_date BETWEEN ? AND ?
-                  AND L.status IN ('PRESENT', 'LATE')
-            ";
-            $stmtOt = $pdo->prepare($otSql);
-            $stmtOt->execute([$empId, $startDate, $endDate]);
-            $otRow = $stmtOt->fetch(PDO::FETCH_ASSOC) ?: [];
-            $ot15 = round((float)($otRow['ot_1_5_hours'] ?? 0), 1);
-            $holBase = round((float)($otRow['holiday_base_hours'] ?? 0), 1);
-            $ot30 = round((float)($otRow['ot_3_0_hours'] ?? 0), 1);
+            // Query 3: Safe WebTime-aligned OT breakdown (Profile self-view only; zero impact on Manpower/grading)
+            $otSummary = fetchProfileOtSummary($pdo, $empId, $startDate, $endDate, $isWorkdaySql);
 
             echo json_encode([
                 'success' => true,
@@ -470,13 +422,7 @@ try {
                     'end_date' => $endDate,
                     'summary' => $summaryRow ?: null,
                     'events' => $events,
-                    'ot_summary' => [
-                        'ot_1_5_hours' => $ot15,
-                        'holiday_base_hours' => $holBase,
-                        'ot_3_0_hours' => $ot30,
-                        'total_ot_hours' => round($ot15 + $ot30, 1),
-                        'ot_days_count' => (int)($otRow['ot_days_count'] ?? 0),
-                    ],
+                    'ot_summary' => $otSummary,
                 ],
             ]);
             break;
@@ -525,55 +471,7 @@ try {
             }
 
             $isWorkdaySql = "ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY') AND DATENAME(dw, C.calendar_date) != 'Sunday'";
-            $otSql = "
-                SELECT
-                    SUM(CASE WHEN {$isWorkdaySql} THEN CalcOT.ot_h ELSE 0 END) AS ot_1_5_hours,
-                    SUM(CASE WHEN NOT ({$isWorkdaySql}) THEN CalcOT.hol_base_h ELSE 0 END) AS holiday_base_hours,
-                    SUM(CASE WHEN NOT ({$isWorkdaySql}) THEN CalcOT.ot_h ELSE 0 END) AS ot_3_0_hours,
-                    SUM(CASE WHEN CalcOT.ot_h > 0 THEN 1 ELSE 0 END) AS ot_days_count
-                FROM dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK)
-                JOIN dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK) ON E.emp_id = L.emp_id
-                LEFT JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK) ON C.calendar_date = L.log_date
-                LEFT JOIN dbo.MANPOWER_SHIFTS S WITH (NOLOCK) ON S.shift_id = ISNULL(L.shift_id, E.default_shift_id)
-                CROSS APPLY (
-                    SELECT
-                        CASE
-                            WHEN L.scan_out_time IS NOT NULL AND S.start_time IS NOT NULL AND L.status IN ('PRESENT', 'LATE')
-                                 AND DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) > 570
-                            THEN CASE
-                                WHEN FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5 > 6.0
-                                THEN 6.0
-                                ELSE FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5
-                            END
-                            ELSE 0
-                        END AS ot_h,
-                        CASE
-                            WHEN L.status IN ('PRESENT', 'LATE') THEN
-                                CASE
-                                    WHEN L.scan_in_time IS NOT NULL AND L.scan_out_time IS NOT NULL THEN
-                                        CASE
-                                            WHEN DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) > 60
-                                            THEN CASE
-                                                WHEN FLOOR((DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) - 60) / 30.0) * 0.5 > 8.0 THEN 8.0
-                                                ELSE FLOOR((DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) - 60) / 30.0) * 0.5
-                                            END
-                                            ELSE 0
-                                        END
-                                    ELSE 8.0
-                                END
-                            ELSE 0
-                        END AS hol_base_h
-                ) CalcOT
-                WHERE L.emp_id = ?
-                  AND L.log_date BETWEEN ? AND ?
-                  AND L.status IN ('PRESENT', 'LATE')
-            ";
-            $stmtOt = $pdo->prepare($otSql);
-            $stmtOt->execute([$empId, $startDate, $endDate]);
-            $otRow = $stmtOt->fetch(PDO::FETCH_ASSOC) ?: [];
-            $ot15 = round((float)($otRow['ot_1_5_hours'] ?? 0), 1);
-            $holBase = round((float)($otRow['holiday_base_hours'] ?? 0), 1);
-            $ot30 = round((float)($otRow['ot_3_0_hours'] ?? 0), 1);
+            $otSummary = fetchProfileOtSummary($pdo, $empId, $startDate, $endDate, $isWorkdaySql);
 
             echo json_encode([
                 'success' => true,
@@ -582,13 +480,7 @@ try {
                     'emp_id' => $empId,
                     'start_date' => $startDate,
                     'end_date' => $endDate,
-                    'ot_summary' => [
-                        'ot_1_5_hours' => $ot15,
-                        'holiday_base_hours' => $holBase,
-                        'ot_3_0_hours' => $ot30,
-                        'total_ot_hours' => round($ot15 + $ot30, 1),
-                        'ot_days_count' => (int)($otRow['ot_days_count'] ?? 0),
-                    ],
+                    'ot_summary' => $otSummary,
                 ],
             ]);
             break;
@@ -601,5 +493,78 @@ try {
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+}
+
+/**
+ * Self-view WebTime-aligned OT summary (isolated to Profile API).
+ * - Safety cap: 16.0h/day (prevents corrupted multi-day scan inflation while allowing overnight shifts).
+ * - Day shift (start < 12:00) on workdays splits hours past 6.5h (after 00:00) into 2.0x.
+ * - Night shift (start >= 12:00) keeps all workday OT in 1.5x.
+ * - Holiday base hours require BOTH scan_in and scan_out (no phantom 8.0h on missing scan_out).
+ */
+function fetchProfileOtSummary(PDO $pdo, string $empId, string $startDate, string $endDate, string $isWorkdaySql): array
+{
+    $otSql = "
+        SELECT
+            SUM(CASE
+                WHEN {$isWorkdaySql} THEN
+                    CASE WHEN CalcOT.is_day_shift = 1 AND CalcOT.ot_h > 6.5 THEN 6.5 ELSE CalcOT.ot_h END
+                ELSE 0
+            END) AS ot_1_5_hours,
+            SUM(CASE
+                WHEN {$isWorkdaySql} AND CalcOT.is_day_shift = 1 AND CalcOT.ot_h > 6.5
+                THEN CalcOT.ot_h - 6.5
+                ELSE 0
+            END) AS ot_2_0_hours,
+            SUM(CASE WHEN NOT ({$isWorkdaySql}) THEN CalcOT.hol_base_h ELSE 0 END) AS holiday_base_hours,
+            SUM(CASE WHEN NOT ({$isWorkdaySql}) THEN CalcOT.ot_h ELSE 0 END) AS ot_3_0_hours,
+            SUM(CASE WHEN CalcOT.ot_h > 0 THEN 1 ELSE 0 END) AS ot_days_count
+        FROM dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK)
+        JOIN dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK) ON E.emp_id = L.emp_id
+        LEFT JOIN dbo.MANPOWER_CALENDAR C WITH (NOLOCK) ON C.calendar_date = L.log_date
+        LEFT JOIN dbo.MANPOWER_SHIFTS S WITH (NOLOCK) ON S.shift_id = ISNULL(L.shift_id, E.default_shift_id)
+        CROSS APPLY (
+            SELECT
+                CASE WHEN S.start_time IS NOT NULL AND DATEPART(HOUR, S.start_time) < 12 THEN 1 ELSE 0 END AS is_day_shift,
+                CASE
+                    WHEN L.scan_out_time IS NOT NULL AND S.start_time IS NOT NULL AND L.status IN ('PRESENT', 'LATE')
+                         AND DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) > 570
+                    THEN CASE
+                        WHEN FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5 > 16.0
+                        THEN 16.0
+                        ELSE FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5
+                    END
+                    ELSE 0
+                END AS ot_h,
+                CASE
+                    WHEN L.status IN ('PRESENT', 'LATE') AND L.scan_in_time IS NOT NULL AND L.scan_out_time IS NOT NULL
+                         AND DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) > 60
+                    THEN CASE
+                        WHEN FLOOR((DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) - 60) / 30.0) * 0.5 > 8.0 THEN 8.0
+                        ELSE FLOOR((DATEDIFF(MINUTE, L.scan_in_time, L.scan_out_time) - 60) / 30.0) * 0.5
+                    END
+                    ELSE 0
+                END AS hol_base_h
+        ) CalcOT
+        WHERE L.emp_id = ?
+          AND L.log_date BETWEEN ? AND ?
+          AND L.status IN ('PRESENT', 'LATE')
+    ";
+    $stmtOt = $pdo->prepare($otSql);
+    $stmtOt->execute([$empId, $startDate, $endDate]);
+    $otRow = $stmtOt->fetch(PDO::FETCH_ASSOC) ?: [];
+    $ot15 = round((float)($otRow['ot_1_5_hours'] ?? 0), 1);
+    $ot20 = round((float)($otRow['ot_2_0_hours'] ?? 0), 1);
+    $holBase = round((float)($otRow['holiday_base_hours'] ?? 0), 1);
+    $ot30 = round((float)($otRow['ot_3_0_hours'] ?? 0), 1);
+
+    return [
+        'ot_1_5_hours' => $ot15,
+        'ot_2_0_hours' => $ot20,
+        'holiday_base_hours' => $holBase,
+        'ot_3_0_hours' => $ot30,
+        'total_ot_hours' => round($ot15 + $ot20 + $ot30, 1),
+        'ot_days_count' => (int)($otRow['ot_days_count'] ?? 0),
+    ];
 }
 ?>
