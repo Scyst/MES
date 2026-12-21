@@ -486,6 +486,172 @@ try {
             break;
 
         // ─────────────────────────────────────────────
+        case 'get_my_daily_logs':
+            $dayOfMonth = (int)date('j');
+            $defaultStart = $dayOfMonth >= 18
+                ? date('Y-m-18')
+                : date('Y-m-18', strtotime('first day of -1 month'));
+            $defaultEnd = date('Y-m-17', strtotime($defaultStart . ' +1 month'));
+
+            $startDate = trim((string)($_GET['startDate'] ?? $defaultStart));
+            $endDate = trim((string)($_GET['endDate'] ?? $defaultEnd));
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) {
+                $startDate = $defaultStart;
+            }
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate)) {
+                $endDate = $defaultEnd;
+            }
+            if ($startDate > $endDate) {
+                $tmp = $startDate;
+                $startDate = $endDate;
+                $endDate = $tmp;
+            }
+            // Clamp date range to max 366 days for query safety
+            $maxEnd = date('Y-m-d', strtotime($startDate . ' +365 days'));
+            if ($endDate > $maxEnd) {
+                $endDate = $maxEnd;
+            }
+
+            // Strictly resolve emp_id server-side from the authenticated session user
+            $stmtEmp = $pdo->prepare("SELECT emp_id, fullname FROM " . USERS_TABLE . " WITH (NOLOCK) WHERE id = ?");
+            $stmtEmp->execute([$currentId]);
+            $uRow = $stmtEmp->fetch(PDO::FETCH_ASSOC) ?: [];
+            $empId = trim((string)($uRow['emp_id'] ?? ''));
+
+            if ($empId === '' && !empty($uRow['fullname'])) {
+                $stmtFallback = $pdo->prepare("SELECT TOP 1 emp_id FROM dbo.MANPOWER_EMPLOYEES WITH (NOLOCK) WHERE name_th = ? ORDER BY is_active DESC, emp_id DESC");
+                $stmtFallback->execute([trim((string)$uRow['fullname'])]);
+                $empId = trim((string)($stmtFallback->fetchColumn() ?: ''));
+            }
+
+            if ($empId === '') {
+                echo json_encode([
+                    'success' => true,
+                    'data' => [
+                        'has_emp_id' => false,
+                        'emp_id' => '',
+                        'start_date' => $startDate,
+                        'end_date' => $endDate,
+                        'logs' => [],
+                        'counts' => [
+                            'total_days' => 0,
+                            'worked_days' => 0,
+                            'missing_scan_days' => 0,
+                            'ot_days' => 0,
+                        ],
+                    ],
+                ]);
+                break;
+            }
+
+            $dailySql = "
+                SELECT
+                    CONVERT(VARCHAR(10), C.calendar_date, 120) AS log_date,
+                    DATENAME(dw, C.calendar_date) AS dow,
+                    ISNULL(C.day_type, CASE WHEN DATENAME(dw, C.calendar_date) = 'Sunday' THEN 'SUNDAY' ELSE 'NORMAL' END) AS day_type,
+                    CASE
+                        WHEN ISNULL(C.day_type, 'NORMAL') NOT IN ('HOLIDAY', 'SUNDAY', 'OFFDAY')
+                             AND DATENAME(dw, C.calendar_date) != 'Sunday'
+                        THEN 1 ELSE 0
+                    END AS is_workday,
+                    S.shift_name,
+                    L.status,
+                    CASE WHEN L.scan_in_time IS NOT NULL THEN CONVERT(VARCHAR(5), L.scan_in_time, 108) ELSE NULL END AS scan_in_time,
+                    CASE WHEN L.scan_out_time IS NOT NULL THEN CONVERT(VARCHAR(5), L.scan_out_time, 108) ELSE NULL END AS scan_out_time,
+                    CASE
+                        WHEN L.scan_out_time IS NOT NULL AND L.log_date IS NOT NULL
+                             AND CAST(L.scan_out_time AS DATE) > L.log_date
+                        THEN 1 ELSE 0
+                    END AS is_overnight_out,
+                    CASE
+                        WHEN L.scan_out_time IS NOT NULL AND S.start_time IS NOT NULL AND L.status IN ('PRESENT', 'LATE')
+                             AND DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) > 570
+                        THEN CASE
+                            WHEN FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5 > 16.0
+                            THEN 16.0
+                            ELSE FLOOR((DATEDIFF(MINUTE, CAST(CONCAT(CONVERT(VARCHAR(10), L.log_date, 120), ' ', CONVERT(VARCHAR(8), S.start_time, 108)) AS DATETIME), L.scan_out_time) - 570) / 30.0) * 0.5
+                        END
+                        ELSE 0
+                    END AS ot_hours,
+                    CASE WHEN L.status IN ('PRESENT', 'LATE') AND L.scan_in_time IS NULL THEN 1 ELSE 0 END AS is_missing_in,
+                    CASE
+                        WHEN L.status IN ('PRESENT', 'LATE') AND L.scan_in_time IS NOT NULL
+                             AND L.scan_out_time IS NULL AND C.calendar_date < CAST(GETDATE() AS DATE)
+                        THEN 1 ELSE 0
+                    END AS is_missing_out,
+                    L.remark
+                FROM dbo.MANPOWER_CALENDAR C WITH (NOLOCK)
+                LEFT JOIN dbo.MANPOWER_DAILY_LOGS L WITH (NOLOCK)
+                    ON L.emp_id = ? AND L.log_date = C.calendar_date
+                LEFT JOIN dbo.MANPOWER_EMPLOYEES E WITH (NOLOCK)
+                    ON E.emp_id = ?
+                LEFT JOIN dbo.MANPOWER_SHIFTS S WITH (NOLOCK)
+                    ON S.shift_id = ISNULL(L.shift_id, E.default_shift_id)
+                WHERE C.calendar_date BETWEEN ? AND ?
+                  AND C.calendar_date <= CAST(GETDATE() AS DATE)
+                ORDER BY C.calendar_date DESC
+            ";
+            $stmtDaily = $pdo->prepare($dailySql);
+            $stmtDaily->execute([$empId, $empId, $startDate, $endDate]);
+            $rows = $stmtDaily->fetchAll(PDO::FETCH_ASSOC);
+
+            $workedDays = 0;
+            $missingScanDays = 0;
+            $otDays = 0;
+            $logs = [];
+            foreach ($rows as $r) {
+                $status = $r['status'] ?? null;
+                $isWorkday = (int)($r['is_workday'] ?? 0);
+                $isMissingIn = (int)($r['is_missing_in'] ?? 0);
+                $isMissingOut = (int)($r['is_missing_out'] ?? 0);
+                $otHours = round((float)($r['ot_hours'] ?? 0), 1);
+
+                if (in_array($status, ['PRESENT', 'LATE'], true)) {
+                    $workedDays++;
+                }
+                if ($isMissingIn === 1 || $isMissingOut === 1 || ($isWorkday === 1 && $status === 'ABSENT')) {
+                    $missingScanDays++;
+                }
+                if ($otHours > 0) {
+                    $otDays++;
+                }
+
+                $logs[] = [
+                    'log_date' => $r['log_date'],
+                    'dow' => $r['dow'],
+                    'day_type' => $r['day_type'],
+                    'is_workday' => $isWorkday,
+                    'shift_name' => $r['shift_name'] ?? null,
+                    'status' => $status,
+                    'scan_in_time' => $r['scan_in_time'] ?? null,
+                    'scan_out_time' => $r['scan_out_time'] ?? null,
+                    'is_overnight_out' => (int)($r['is_overnight_out'] ?? 0),
+                    'ot_hours' => $otHours,
+                    'is_missing_in' => $isMissingIn,
+                    'is_missing_out' => $isMissingOut,
+                    'remark' => $r['remark'] ?? null,
+                ];
+            }
+
+            echo json_encode([
+                'success' => true,
+                'data' => [
+                    'has_emp_id' => true,
+                    'emp_id' => $empId,
+                    'start_date' => $startDate,
+                    'end_date' => $endDate,
+                    'logs' => $logs,
+                    'counts' => [
+                        'total_days' => count($logs),
+                        'worked_days' => $workedDays,
+                        'missing_scan_days' => $missingScanDays,
+                        'ot_days' => $otDays,
+                    ],
+                ],
+            ]);
+            break;
+
+        // ─────────────────────────────────────────────
         default:
             throw new Exception('Invalid action specified.');
     }

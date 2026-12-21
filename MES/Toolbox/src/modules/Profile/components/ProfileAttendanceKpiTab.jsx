@@ -15,6 +15,86 @@ const EVENT_FILTERS = [
   { id: 'HOLIDAY_WORK', label: 'ทำวันหยุด' },
 ];
 
+const TIMECARD_FILTERS = [
+  { id: 'ALL', label: 'ทั้งหมด' },
+  { id: 'MISSING', label: 'สแกนไม่ครบ / ขาด' },
+  { id: 'OT', label: 'มี OT' },
+  { id: 'ISSUE', label: 'มาสาย / ลา' },
+];
+
+const TIMECARD_STATUS_META = {
+  PRESENT: {
+    label: 'มาปกติ',
+    cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+  },
+  LATE: {
+    label: 'มาสาย',
+    cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+  },
+  ABSENT: {
+    label: 'ขาดงาน',
+    cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
+  },
+  SICK: {
+    label: 'ลาป่วย',
+    cls: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800',
+  },
+  LEAVE_SICK: {
+    label: 'ลาป่วย',
+    cls: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800',
+  },
+  BUSINESS: {
+    label: 'ลากิจ',
+    cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
+  },
+  LEAVE_BUSINESS: {
+    label: 'ลากิจ',
+    cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
+  },
+  VACATION: {
+    label: 'ลาพักร้อน',
+    cls: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
+  },
+  LEAVE_VACATION: {
+    label: 'ลาพักร้อน',
+    cls: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
+  },
+  LEAVE: {
+    label: 'ลางาน',
+    cls: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800',
+  },
+  HOLIDAY: {
+    label: 'วันหยุด',
+    cls: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+  },
+  HOLIDAY_WORK: {
+    label: 'ทำวันหยุด (OT)',
+    cls: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800',
+  },
+};
+
+function resolveDailyStatusMeta(row) {
+  const status = row?.status ? String(row.status).toUpperCase() : '';
+  const isWorkday = Number(row?.is_workday || 0) === 1;
+  if (!isWorkday && (status === 'PRESENT' || status === 'LATE')) {
+    return TIMECARD_STATUS_META.HOLIDAY_WORK;
+  }
+  if (status && TIMECARD_STATUS_META[status]) {
+    return TIMECARD_STATUS_META[status];
+  }
+  if (!isWorkday) {
+    return TIMECARD_STATUS_META.HOLIDAY;
+  }
+  return {
+    label: status || 'ไม่มีบันทึก',
+    cls: 'bg-slate-50 text-slate-400 border-slate-200 dark:bg-slate-800/50 dark:text-slate-500 dark:border-slate-700',
+  };
+}
+
+function isLeaveStatus(status) {
+  return ['SICK', 'BUSINESS', 'VACATION', 'LEAVE', 'LEAVE_SICK', 'LEAVE_BUSINESS', 'LEAVE_VACATION'].includes(String(status || '').toUpperCase());
+}
+
 const EVENT_META = {
   LATE: {
     label: 'มาสาย',
@@ -121,9 +201,28 @@ export default function ProfileAttendanceKpiTab() {
   const [otEndDate, setOtEndDate] = useState(() => getPayrollCycleRange(todayIso, 0).endDate);
   const [otLoading, setOtLoading] = useState(false);
 
+  // Bottom history card: Daily Timecard (default) vs YTD Events
+  const [historyTab, setHistoryTab] = useState('TIMECARD'); // TIMECARD | EVENTS
+  const [dailyLogs, setDailyLogs] = useState([]);
+  const [dailyLoading, setDailyLoading] = useState(false);
+  const [dailyFilter, setDailyFilter] = useState('ALL'); // ALL | MISSING | OT | ISSUE
+
   // Private client-side OT calculator state (NEVER saved to DB or localStorage)
   const [wageType, setWageType] = useState('DAILY'); // DAILY | MONTHLY
   const [wageInput, setWageInput] = useState('');
+
+  const fetchDailyLogs = useCallback(async (sDate, eDate) => {
+    setDailyLoading(true);
+    try {
+      const res = await profileApi.getMyDailyLogs({ startDate: sDate, endDate: eDate });
+      const payload = res?.data || {};
+      setDailyLogs(Array.isArray(payload.logs) ? payload.logs : []);
+    } catch (err) {
+      showToastRef.current?.(err?.message || 'ไม่สามารถโหลดบันทึกเวลาสแกนรายวันได้', 'error');
+    } finally {
+      setDailyLoading(false);
+    }
+  }, []);
 
   const fetchOtSummary = useCallback(async (sDate, eDate) => {
     setOtLoading(true);
@@ -140,20 +239,25 @@ export default function ProfileAttendanceKpiTab() {
     }
   }, []);
 
+  const reloadOtAndTimecard = useCallback((sDate, eDate) => {
+    fetchOtSummary(sDate, eDate);
+    fetchDailyLogs(sDate, eDate);
+  }, [fetchOtSummary, fetchDailyLogs]);
+
   const handleSelectOtPreset = (presetId) => {
     setOtPreset(presetId);
     if (presetId === 'CURRENT_CYCLE') {
       setOtStartDate(currentCycle.startDate);
       setOtEndDate(currentCycle.endDate);
-      fetchOtSummary(currentCycle.startDate, currentCycle.endDate);
+      reloadOtAndTimecard(currentCycle.startDate, currentCycle.endDate);
     } else if (presetId === 'PREV_CYCLE') {
       setOtStartDate(prevCycle.startDate);
       setOtEndDate(prevCycle.endDate);
-      fetchOtSummary(prevCycle.startDate, prevCycle.endDate);
+      reloadOtAndTimecard(prevCycle.startDate, prevCycle.endDate);
     } else if (presetId === 'YTD') {
       setOtStartDate(ytdCycle.startDate);
       setOtEndDate(ytdCycle.endDate);
-      fetchOtSummary(ytdCycle.startDate, ytdCycle.endDate);
+      reloadOtAndTimecard(ytdCycle.startDate, ytdCycle.endDate);
     }
   };
 
@@ -181,7 +285,7 @@ export default function ProfileAttendanceKpiTab() {
 
   useEffect(() => {
     fetchData(startDate, endDate);
-    fetchOtSummary(currentCycle.startDate, currentCycle.endDate);
+    reloadOtAndTimecard(currentCycle.startDate, currentCycle.endDate);
     // Initial load only; subsequent reloads triggered by explicit buttons
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -231,6 +335,60 @@ export default function ProfileAttendanceKpiTab() {
     }
     return events.filter((ev) => ev.event_type === eventFilter);
   }, [events, eventFilter]);
+
+  const dailyCounts = useMemo(() => {
+    const counts = { ALL: dailyLogs.length, MISSING: 0, OT: 0, ISSUE: 0 };
+    for (const row of dailyLogs) {
+      const isMissing = Number(row.is_missing_in) === 1
+        || Number(row.is_missing_out) === 1
+        || (Number(row.is_workday) === 1 && String(row.status || '').toUpperCase() === 'ABSENT');
+      if (isMissing) counts.MISSING += 1;
+      if (Number(row.ot_hours || 0) > 0) counts.OT += 1;
+      if (String(row.status || '').toUpperCase() === 'LATE' || isLeaveStatus(row.status)) counts.ISSUE += 1;
+    }
+    return counts;
+  }, [dailyLogs]);
+
+  const filteredDailyLogs = useMemo(() => {
+    if (dailyFilter === 'ALL') return dailyLogs;
+    if (dailyFilter === 'MISSING') {
+      return dailyLogs.filter((row) => (
+        Number(row.is_missing_in) === 1
+        || Number(row.is_missing_out) === 1
+        || (Number(row.is_workday) === 1 && String(row.status || '').toUpperCase() === 'ABSENT')
+      ));
+    }
+    if (dailyFilter === 'OT') {
+      return dailyLogs.filter((row) => Number(row.ot_hours || 0) > 0);
+    }
+    if (dailyFilter === 'ISSUE') {
+      return dailyLogs.filter((row) => String(row.status || '').toUpperCase() === 'LATE' || isLeaveStatus(row.status));
+    }
+    return dailyLogs;
+  }, [dailyLogs, dailyFilter]);
+
+  const handleExportTimecard = () => {
+    if (!filteredDailyLogs.length) {
+      showToastRef.current?.('ไม่มีข้อมูลเวลาสแกนรายวันสำหรับส่งออก', 'warning');
+      return;
+    }
+    const exportData = filteredDailyLogs.map((row) => ({
+      รหัสพนักงาน: empId || summary?.emp_id || '',
+      'ชื่อ-สกุล': summary?.name_th || '',
+      วันที่: row.log_date,
+      วันในสัปดาห์: DOW_LABELS[row.dow] || row.dow || '',
+      ประเภทวัน: DAY_TYPE_LABELS[row.day_type] || row.day_type || '',
+      กะ: row.shift_name || '-',
+      เวลาเข้า: row.scan_in_time || (Number(row.is_missing_in) === 1 ? 'ไม่พบสแกนเข้า' : '-'),
+      เวลาออก: row.scan_out_time
+        ? `${row.scan_out_time}${Number(row.is_overnight_out) === 1 ? ' (+1 วัน)' : ''}`
+        : (Number(row.is_missing_out) === 1 ? 'ลืมสแกนออก' : '-'),
+      'OT (ชม.)': Number(row.ot_hours || 0),
+      สถานะ: resolveDailyStatusMeta(row).label,
+      หมายเหตุ: row.remark || '',
+    }));
+    exportRowsToExcel(exportData, 'My_Daily_Timecard', `Timecard_${empId || 'profile'}_${otStartDate}_to_${otEndDate}.xlsx`);
+  };
 
   const otEstimate = useMemo(() => {
     const raw = Number(wageInput);
@@ -549,11 +707,11 @@ export default function ProfileAttendanceKpiTab() {
                   />
                   <button
                     type="button"
-                    disabled={otLoading}
-                    onClick={() => fetchOtSummary(otStartDate, otEndDate)}
+                    disabled={otLoading || dailyLoading}
+                    onClick={() => reloadOtAndTimecard(otStartDate, otEndDate)}
                     className="h-[34px] inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
                   >
-                    <RefreshCw className={`h-3.5 w-3.5 ${otLoading ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`h-3.5 w-3.5 ${(otLoading || dailyLoading) ? 'animate-spin' : ''}`} />
                     คำนวณรอบนี้
                   </button>
                 </div>
@@ -761,92 +919,277 @@ export default function ProfileAttendanceKpiTab() {
             </div>
           </div>
 
-          {/* Filterable Event History Table */}
+          {/* Bottom History Card: Daily Scan Timecard & YTD Important Events */}
           <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/50">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                ประวัติเหตุการณ์สำคัญ (มาสาย / ลา / ขาด / ทำวันหยุด)
-              </span>
-              <div className="flex flex-wrap items-center gap-1">
-                {EVENT_FILTERS.map((f) => {
-                  const active = eventFilter === f.id;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setEventFilter(f.id)}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-indigo-600 text-white'
-                          : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
-                      }`}
-                    >
-                      {f.label} ({filterCounts[f.id] || 0})
-                    </button>
-                  );
-                })}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/50">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+                <button
+                  type="button"
+                  onClick={() => setHistoryTab('TIMECARD')}
+                  className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    historyTab === 'TIMECARD'
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  บันทึกเวลาสแกนรายวัน (Timecard) ({dailyLogs.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHistoryTab('EVENTS')}
+                  className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    historyTab === 'EVENTS'
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  เหตุการณ์สำคัญ (สาย / ลา / ขาด / ทำวันหยุด) ({events.length})
+                </button>
               </div>
+
+              {historyTab === 'TIMECARD' ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {TIMECARD_FILTERS.map((f) => {
+                    const active = dailyFilter === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setDailyFilter(f.id)}
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-indigo-600 text-white'
+                            : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                        }`}
+                      >
+                        {f.label} ({dailyCounts[f.id] || 0})
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    disabled={dailyLoading || filteredDailyLogs.length === 0}
+                    onClick={handleExportTimecard}
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Download className="h-3 w-3" />
+                    Export Timecard
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-1">
+                  {EVENT_FILTERS.map((f) => {
+                    const active = eventFilter === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setEventFilter(f.id)}
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-indigo-600 text-white'
+                            : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                        }`}
+                      >
+                        {f.label} ({filterCounts[f.id] || 0})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
-            <div className="max-h-[420px] overflow-auto">
-              <table className="w-full min-w-[640px] text-left text-xs">
-                <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  <tr>
-                    <th className="px-4 py-2.5">วันที่</th>
-                    <th className="px-3 py-2.5">ประเภทวัน</th>
-                    <th className="px-3 py-2.5">เหตุการณ์</th>
-                    <th className="px-3 py-2.5">เวลาเข้า / ออก</th>
-                    <th className="px-3 py-2.5 text-right">OT (ชม.)</th>
-                    <th className="px-3 py-2.5">หมายเหตุ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {filteredEvents.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
-                        ไม่มีประวัติรายการในหมวดหมู่นี้
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredEvents.map((ev, idx) => {
-                      const meta = EVENT_META[ev.event_type] || {
-                        label: ev.event_type,
-                        cls: 'bg-slate-100 text-slate-600 border-slate-200',
-                      };
-                      return (
-                        <tr key={`${ev.log_date}-${idx}`} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                          <td className="px-4 py-2 whitespace-nowrap">
-                            <span className="font-mono font-bold text-slate-800 dark:text-white">
-                              {formatThaiDateShort(ev.log_date)}
-                            </span>
-                            <span className="ml-1.5 text-[11px] text-slate-400">
-                              ({DOW_LABELS[ev.dow] || ev.dow})
-                            </span>
-                          </td>
-                          <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
-                            {DAY_TYPE_LABELS[ev.day_type] || ev.day_type}
-                          </td>
-                          <td className="px-3 py-2">
-                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${meta.cls}`}>
-                              {meta.label}
-                            </span>
-                          </td>
-                          <td className="px-3 py-2 font-mono text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                            {ev.scan_in_time || '--:--'} / {ev.scan_out_time || '--:--'}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono font-semibold text-indigo-600 dark:text-indigo-400">
-                            {Number(ev.ot_hours || 0) > 0 ? Number(ev.ot_hours).toFixed(1) : '-'}
-                          </td>
-                          <td className="px-3 py-2 max-w-[240px] truncate text-slate-500" title={ev.remark || ''}>
-                            {ev.remark || '-'}
+            {historyTab === 'TIMECARD' ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2 text-[11px] text-slate-500 dark:border-slate-800">
+                  <span>
+                    แสดงข้อมูลช่วงเดียวกับรอบคำนวณ OT:{' '}
+                    <strong className="font-mono text-slate-700 dark:text-slate-200">
+                      {formatThaiDateShort(otStartDate)} – {formatThaiDateShort(otEndDate)}
+                    </strong>
+                  </span>
+                  {dailyLoading && (
+                    <span className="inline-flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400">
+                      <RefreshCw className="h-3 w-3 animate-spin" /> กำลังโหลดเวลาสแกนรายวัน...
+                    </span>
+                  )}
+                </div>
+
+                {dailyCounts.MISSING > 0 && (
+                  <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50/80 px-4 py-2 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <span>
+                      พบ {dailyCounts.MISSING} วันที่เวลาสแกนเข้า-ออกไม่ครบหรือขาดสแกน กรุณาตรวจสอบและแจ้งแก้ไขในระบบ WebTime HR
+                    </span>
+                  </div>
+                )}
+
+                <div className="max-h-[460px] overflow-auto">
+                  <table className="w-full min-w-[760px] text-left text-xs">
+                    <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      <tr>
+                        <th className="px-4 py-2.5">วันที่</th>
+                        <th className="px-3 py-2.5">ประเภทวัน</th>
+                        <th className="px-3 py-2.5">กะ</th>
+                        <th className="px-3 py-2.5">เวลาเข้า</th>
+                        <th className="px-3 py-2.5">เวลาออก</th>
+                        <th className="px-3 py-2.5 text-right">OT (ชม.)</th>
+                        <th className="px-3 py-2.5">สถานะ</th>
+                        <th className="px-3 py-2.5">หมายเหตุ</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {dailyLoading && dailyLogs.length === 0 ? (
+                        <tr>
+                          <td colSpan={8} className="px-4 py-10 text-center text-slate-400">
+                            <RefreshCw className="mx-auto mb-2 h-5 w-5 animate-spin text-indigo-500" />
+                            กำลังโหลดบันทึกเวลาสแกนรายวัน...
                           </td>
                         </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
+                      ) : filteredDailyLogs.length === 0 ? (
+                        <tr>
+                          <td colSpan={8} className="px-4 py-10 text-center text-slate-400">
+                            ไม่พบรายการบันทึกเวลาสแกนในช่วงวันที่หรือหมวดหมู่นี้
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredDailyLogs.map((row) => {
+                          const meta = resolveDailyStatusMeta(row);
+                          const isMissingIn = Number(row.is_missing_in) === 1;
+                          const isMissingOut = Number(row.is_missing_out) === 1;
+                          const isOvernightOut = Number(row.is_overnight_out) === 1;
+                          const isAbsentWorkday = Number(row.is_workday) === 1 && String(row.status || '').toUpperCase() === 'ABSENT';
+                          const rowBg = isAbsentWorkday
+                            ? 'bg-rose-50/50 hover:bg-rose-50/80 dark:bg-rose-950/20 dark:hover:bg-rose-950/30'
+                            : (isMissingOut || isMissingIn)
+                              ? 'bg-amber-50/50 hover:bg-amber-50/80 dark:bg-amber-950/20 dark:hover:bg-amber-950/30'
+                              : Number(row.is_workday) === 0 && !row.status
+                                ? 'bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-900/40 dark:hover:bg-slate-800/40'
+                                : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40';
+
+                          return (
+                            <tr key={row.log_date} className={rowBg}>
+                              <td className="px-4 py-2 whitespace-nowrap">
+                                <span className="font-mono font-bold text-slate-800 dark:text-white">
+                                  {formatThaiDateShort(row.log_date)}
+                                </span>
+                                <span className="ml-1.5 text-[11px] text-slate-400">
+                                  ({DOW_LABELS[row.dow] || row.dow})
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                {DAY_TYPE_LABELS[row.day_type] || row.day_type}
+                              </td>
+                              <td className="px-3 py-2 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                {row.shift_name || '-'}
+                              </td>
+                              <td className="px-3 py-2 whitespace-nowrap">
+                                {isMissingIn ? (
+                                  <span className="inline-flex items-center rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                                    ไม่พบสแกนเข้า
+                                  </span>
+                                ) : (
+                                  <span className="font-mono text-slate-700 dark:text-slate-200">
+                                    {row.scan_in_time || '--:--'}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-3 py-2 whitespace-nowrap">
+                                {isMissingOut ? (
+                                  <span className="inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                    ลืมสแกนออก
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1.5 font-mono text-slate-700 dark:text-slate-200">
+                                    <span>{row.scan_out_time || '--:--'}</span>
+                                    {isOvernightOut && (
+                                      <span className="rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 font-sans text-[10px] font-bold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300">
+                                        +1 วัน
+                                      </span>
+                                    )}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-3 py-2 text-right font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+                                {Number(row.ot_hours || 0) > 0 ? Number(row.ot_hours).toFixed(1) : '-'}
+                              </td>
+                              <td className="px-3 py-2 whitespace-nowrap">
+                                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${meta.cls}`}>
+                                  {meta.label}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 max-w-[240px] truncate text-slate-500" title={row.remark || ''}>
+                                {row.remark || '-'}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <div className="max-h-[420px] overflow-auto">
+                <table className="w-full min-w-[640px] text-left text-xs">
+                  <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <tr>
+                      <th className="px-4 py-2.5">วันที่</th>
+                      <th className="px-3 py-2.5">ประเภทวัน</th>
+                      <th className="px-3 py-2.5">เหตุการณ์</th>
+                      <th className="px-3 py-2.5">เวลาเข้า / ออก</th>
+                      <th className="px-3 py-2.5 text-right">OT (ชม.)</th>
+                      <th className="px-3 py-2.5">หมายเหตุ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {filteredEvents.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
+                          ไม่มีประวัติรายการในหมวดหมู่นี้
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredEvents.map((ev, idx) => {
+                        const meta = EVENT_META[ev.event_type] || {
+                          label: ev.event_type,
+                          cls: 'bg-slate-100 text-slate-600 border-slate-200',
+                        };
+                        return (
+                          <tr key={`${ev.log_date}-${idx}`} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                            <td className="px-4 py-2 whitespace-nowrap">
+                              <span className="font-mono font-bold text-slate-800 dark:text-white">
+                                {formatThaiDateShort(ev.log_date)}
+                              </span>
+                              <span className="ml-1.5 text-[11px] text-slate-400">
+                                ({DOW_LABELS[ev.dow] || ev.dow})
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
+                              {DAY_TYPE_LABELS[ev.day_type] || ev.day_type}
+                            </td>
+                            <td className="px-3 py-2">
+                              <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${meta.cls}`}>
+                                {meta.label}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 font-mono text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                              {ev.scan_in_time || '--:--'} / {ev.scan_out_time || '--:--'}
+                            </td>
+                            <td className="px-3 py-2 text-right font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+                              {Number(ev.ot_hours || 0) > 0 ? Number(ev.ot_hours).toFixed(1) : '-'}
+                            </td>
+                            <td className="px-3 py-2 max-w-[240px] truncate text-slate-500" title={ev.remark || ''}>
+                              {ev.remark || '-'}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           <div className="rounded-lg border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">

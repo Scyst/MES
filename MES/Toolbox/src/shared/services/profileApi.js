@@ -44,4 +44,8 @@ export const profileApi = {
   getMyOtSummary: async (params = {}) => {
     return apiGet(PROFILE_API, { action: 'get_my_ot_summary', ...params, _t: Date.now() });
   },
+
+  getMyDailyLogs: async (params = {}) => {
+    return apiGet(PROFILE_API, { action: 'get_my_daily_logs', ...params, _t: Date.now() });
+  },
 };
