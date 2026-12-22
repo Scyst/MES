@@ -28,7 +28,7 @@ export function detectCurrentSlot(shift) {
 
 // Parameter standards for OOR highlighting (mirrors server-side PARAM_STANDARDS)
 export const PARAM_STANDARDS = {
-  F_Al: { min: 10.0, max: 12.0, unit: 'pt' },
+  F_Al: { min: 10.0, max: 14.0, unit: 'pt' },
   Temperature: { min: 25.0, max: 35.0, unit: '°C' },
   Pressure: { min: 0.4, max: 0.8, unit: 'Bar' },
   Conta_WR1: { min: null, max: null, unit: '' },
@@ -36,7 +36,7 @@ export const PARAM_STANDARDS = {
   pH: { min: 9.0, max: 11.0, unit: '' },
   TC: { min: 2.0, max: 4.0, unit: 'pt' },
   FA: { min: 0.3, max: 0.5, unit: 'pt' },
-  TA: { min: 23.0, max: 25.0, unit: 'pt' },
+  TA: { min: 23.0, max: 27.0, unit: 'pt' },
   AC: { min: 2.0, max: 4.0, unit: 'pt' },
   Conta_WR3: { min: null, max: null, unit: '' },
   Conta_WR4: { min: null, max: null, unit: '' },

@@ -200,11 +200,11 @@ try {
 
     // 6. Parameter Standards & Specs for reference lines in Recharts
     $specs = [
-        'F_Al'         => ['min' => 10.0, 'max' => 12.0, 'unit' => 'pt',   'label' => 'Degreasing (F.Al)'],
+        'F_Al'         => ['min' => 10.0, 'max' => 14.0, 'unit' => 'pt',   'label' => 'Degreasing (F.Al)'],
         'pH_SC'        => ['min' => 9.0,  'max' => 11.0, 'unit' => '',     'label' => 'Surface Cond. (pH)'],
         'TC_SC'        => ['min' => 2.0,  'max' => 4.0,  'unit' => 'pt',   'label' => 'Surface Cond. (T.C)'],
         'FA_ZP'        => ['min' => 0.3,  'max' => 0.5,  'unit' => 'pt',   'label' => 'Zinc Phosphate (FA)'],
-        'TA_ZP'        => ['min' => 23.0, 'max' => 25.0, 'unit' => 'pt',   'label' => 'Zinc Phosphate (TA)'],
+        'TA_ZP'        => ['min' => 23.0, 'max' => 27.0, 'unit' => 'pt',   'label' => 'Zinc Phosphate (TA)'],
         'AC_ZP'        => ['min' => 2.0,  'max' => 4.0,  'unit' => 'pt',   'label' => 'Zinc Phosphate (AC)'],
         'EC_DI'        => ['min' => null, 'max' => 300.0, 'unit' => 'µS/cm', 'label' => 'DI Water (EC)'],
         'BakeOvenTemp' => ['min' => 175.0,'max' => 220.0,'unit' => '°C',   'label' => 'Bake Oven Temp.'],

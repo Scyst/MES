@@ -23,7 +23,7 @@ if (empty($clientToken) || empty($serverToken) || !hash_equals($serverToken, $cl
 }
 
 const PARAM_STANDARDS = [
-    'F_Al'         => ['min' => 10.0,  'max' => 12.0],
+    'F_Al'         => ['min' => 10.0,  'max' => 14.0],
     'Temperature'  => ['min' => 25.0,  'max' => 35.0],
     'Pressure'     => ['min' => 0.4,   'max' => 0.8],
     'Conta_WR1'    => ['min' => null,  'max' => null],
@@ -31,7 +31,7 @@ const PARAM_STANDARDS = [
     'pH'           => ['min' => 9.0,   'max' => 11.0],
     'TC'           => ['min' => 2.0,   'max' => 4.0],
     'FA'           => ['min' => 0.3,   'max' => 0.5],
-    'TA'           => ['min' => 23.0,  'max' => 25.0],
+    'TA'           => ['min' => 23.0,  'max' => 27.0],
     'AC'           => ['min' => 2.0,   'max' => 4.0],
     'Conta_WR3'    => ['min' => null,  'max' => null],
     'Conta_WR4'    => ['min' => null,  'max' => null],

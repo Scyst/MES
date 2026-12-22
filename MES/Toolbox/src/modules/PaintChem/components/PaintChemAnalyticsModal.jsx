@@ -30,12 +30,12 @@ const TABS = [
 
 // Master parameters definition for SPC Statistical Table
 const PARAMETER_METRICS = [
-  { key: 'F_Al_1', name: 'Degreasing 1: F.Al (ความเข้มข้นล้างไขมัน 1)', tank: 'บ่อ 1 (Degreasing 1)', min: 10.0, max: 12.0, unit: 'pt' },
-  { key: 'F_Al_2', name: 'Degreasing 2: F.Al (ความเข้มข้นล้างไขมัน 2)', tank: 'บ่อ 2 (Degreasing 2)', min: 10.0, max: 12.0, unit: 'pt' },
+  { key: 'F_Al_1', name: 'Degreasing 1: F.Al (ความเข้มข้นล้างไขมัน 1)', tank: 'บ่อ 1 (Degreasing 1)', min: 10.0, max: 14.0, unit: 'pt' },
+  { key: 'F_Al_2', name: 'Degreasing 2: F.Al (ความเข้มข้นล้างไขมัน 2)', tank: 'บ่อ 2 (Degreasing 2)', min: 10.0, max: 14.0, unit: 'pt' },
   { key: 'TC_SC', name: 'Surface Cond.: T.C (ความเข้มข้นปรับผิว)', tank: 'บ่อ 5 (Surface Cond.)', min: 2.0, max: 4.0, unit: 'pt' },
   { key: 'pH_SC', name: 'Surface Cond.: pH (กรด-ด่างปรับผิว)', tank: 'บ่อ 5 (Surface Cond.)', min: 9.0, max: 11.0, unit: '' },
   { key: 'FA_ZP', name: 'Zinc Phos.: FA (กรดอิสระ Free Acid)', tank: 'บ่อ 6 (Zinc Phos.)', min: 0.3, max: 0.5, unit: 'pt' },
-  { key: 'TA_ZP', name: 'Zinc Phos.: TA (กรดรวม Total Acidity)', tank: 'บ่อ 6 (Zinc Phos.)', min: 23.0, max: 25.0, unit: 'pt' },
+  { key: 'TA_ZP', name: 'Zinc Phos.: TA (กรดรวม Total Acidity)', tank: 'บ่อ 6 (Zinc Phos.)', min: 23.0, max: 27.0, unit: 'pt' },
   { key: 'AC_ZP', name: 'Zinc Phos.: A.C (ตัวเร่งปฏิกิริยา Accelerator)', tank: 'บ่อ 6 (Zinc Phos.)', min: 2.0, max: 4.0, unit: 'pt' },
   { key: 'pH_WR1', name: 'Water Rinse 1: pH (บ่อล้างน้ำ 1)', tank: 'บ่อ 3 (Rinse 1)', min: 8.0, max: 10.0, unit: '' },
   { key: 'pH_WR2', name: 'Water Rinse 2: pH (บ่อล้างน้ำ 2)', tank: 'บ่อ 4 (Rinse 2)', min: 8.0, max: 10.0, unit: '' },
@@ -643,7 +643,7 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                             <span>บ่อ 1 &amp; 2 ล้างไขมัน (FC-T5008) และ บ่อ 5 ปรับสภาพผิว (Surface Cond.)</span>
                           </h3>
                           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            เกณฑ์ควบคุม F.Al: 10.0 – 12.0 pt | Surface Cond. T.C: 2.0 – 4.0 pt | pH: 9.0 – 11.0
+                            เกณฑ์ควบคุม F.Al: 10.0 – 14.0 pt | Surface Cond. T.C: 2.0 – 4.0 pt | pH: 9.0 – 11.0
                           </p>
                         </div>
                         {/* Interactive Line Visibility Toggles */}
@@ -675,12 +675,12 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                           <LineChart data={timeline} margin={{ top: 15, right: 30, left: 0, bottom: 25 }}>
                             <CartesianGrid {...MES_CHART_DEFAULTS.gridProps} />
                             <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-25} textAnchor="end" height={45} />
-                            <YAxis domain={[0, 15]} tick={MES_CHART_SEMANTIC.axisTick} />
+                            <YAxis domain={[0, 16]} tick={MES_CHART_SEMANTIC.axisTick} />
                             <Tooltip content={<CustomTooltip />} />
-                            {/* Universal Spec Band for F.Al (10.0 - 12.0 pt) */}
-                            <ReferenceArea y1={10.0} y2={12.0} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
+                            {/* Universal Spec Band for F.Al (10.0 - 14.0 pt) */}
+                            <ReferenceArea y1={10.0} y2={14.0} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
                             <ReferenceLine y={10.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Min 10.0 pt', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideTopLeft' }} />
-                            <ReferenceLine y={12.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Max 12.0 pt', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideBottomLeft' }} />
+                            <ReferenceLine y={14.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'Max 14.0 pt', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideBottomLeft' }} />
                             {!hiddenSeries['F_Al_1'] && (
                               <Line type="monotone" dataKey="F_Al_1" name="Degreasing 1 (F.Al)" stroke={MES_CHART_PALETTE[0]} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={{ r: 2.5 }} activeDot={{ r: 6 }} />
                             )}
@@ -708,7 +708,7 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                             บ่อ 6 ซิงค์ฟอสเฟต Zinc Phosphate (PB-LT5103 / AC-131)
                           </h3>
                           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            เกณฑ์ควบคุม Total Acidity (TA): 23.0 – 25.0 pt | Accelerator (A.C): 2.0 – 4.0 pt | Free Acid (FA): 0.3 – 0.5 pt
+                            เกณฑ์ควบคุม Total Acidity (TA): 23.0 – 27.0 pt | Accelerator (A.C): 2.0 – 4.0 pt | Free Acid (FA): 0.3 – 0.5 pt
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -740,10 +740,10 @@ export default function PaintChemAnalyticsModal({ isOpen, onClose, initialViewMo
                             <XAxis dataKey="label" tick={MES_CHART_SEMANTIC.axisTickSmall} angle={-25} textAnchor="end" height={45} />
                             <YAxis domain={[0, 30]} tick={MES_CHART_SEMANTIC.axisTick} />
                             <Tooltip content={<CustomTooltip />} />
-                            {/* Universal Spec Band for Total Acidity (23.0 - 25.0 pt) */}
-                            <ReferenceArea y1={23.0} y2={25.0} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
+                            {/* Universal Spec Band for Total Acidity (23.0 - 27.0 pt) */}
+                            <ReferenceArea y1={23.0} y2={27.0} fill={MES_CHART_SEMANTIC.specFill} fillOpacity={MES_CHART_SEMANTIC.specFillOpacity} />
                             <ReferenceLine y={23.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'TA Min 23.0', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideTopLeft' }} />
-                            <ReferenceLine y={25.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'TA Max 25.0', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideBottomLeft' }} />
+                            <ReferenceLine y={27.0} stroke={MES_CHART_SEMANTIC.specStroke} strokeDasharray={MES_CHART_DEFAULTS.limitDash} label={{ value: 'TA Max 27.0', fill: MES_CHART_SEMANTIC.specStroke, fontSize: 10, position: 'insideBottomLeft' }} />
                             {!hiddenSeries['TA_ZP'] && (
                               <Line type="monotone" dataKey="TA_ZP" name="Total Acidity (TA)" stroke={MES_CHART_PALETTE[0]} strokeWidth={MES_CHART_DEFAULTS.lineWidth} dot={{ r: 2.5 }} />
                             )}
