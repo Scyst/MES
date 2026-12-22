@@ -6,6 +6,7 @@ export default defineConfig({
   base: '/iot-toolbox/sandbox-b9/Toolbox/',
   plugins: [react()],
   build: {
+    cssTarget: 'chrome87',
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html')
