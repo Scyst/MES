@@ -864,19 +864,49 @@ export default function RmReceivingTab() {
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 text-xs">
                       <div>
                         <span className="text-slate-400 block text-[10px]">จำนวนเริ่มต้น:</span>
-                        <span className="font-mono font-bold">{traceData.tag_info?.qty_per_pallet} PCS</span>
+                        <span className="font-mono font-bold">
+                          {Number(traceData.tag_info?.qty_per_pallet || 0).toLocaleString()} {traceData.tag_info?.unit || 'PCS'}
+                        </span>
                       </div>
                       <div>
                         <span className="text-slate-400 block text-[10px]">คงเหลือปัจจุบัน:</span>
-                        <span className="font-mono font-bold text-emerald-600">{traceData.tag_info?.current_qty} PCS</span>
+                        <span className="font-mono font-bold text-emerald-600">
+                          {Number(traceData.tag_info?.current_qty || 0).toLocaleString()} {traceData.tag_info?.unit || 'PCS'}
+                        </span>
                       </div>
                       <div>
                         <span className="text-slate-400 block text-[10px]">PO Number:</span>
                         <span className="font-mono font-bold">{traceData.tag_info?.po_number || '-'}</span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[10px]">ตำแหน่ง:</span>
-                        <span className="font-bold">{traceData.tag_info?.location_name || traceData.tag_info?.warehouse_no || '-'}</span>
+                        <span className="text-slate-400 block text-[10px]">ตำแหน่งปัจจุบัน:</span>
+                        {traceData.tag_info?.location_name ? (
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 mt-0.5 rounded-full font-bold text-[11px] ${
+                              String(traceData.tag_info?.location_type || '').toUpperCase() === 'WIP' ||
+                              String(traceData.tag_info?.status || '').toUpperCase() === 'WIP'
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
+                                : 'bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                            }`}
+                          >
+                            <MapPin className="w-3 h-3 flex-shrink-0" />
+                            <span>
+                              {traceData.tag_info.location_name}
+                              {traceData.tag_info?.zone_name ? ` • ${traceData.tag_info.zone_name}` : ''}
+                              {(String(traceData.tag_info?.location_type || '').toUpperCase() === 'WIP' ||
+                                String(traceData.tag_info?.status || '').toUpperCase() === 'WIP')
+                                ? ' (WIP)'
+                                : ''}
+                            </span>
+                          </span>
+                        ) : String(traceData.tag_info?.status || '').toUpperCase() === 'PENDING' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 mt-0.5 rounded-full font-semibold text-[11px] bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                            <MapPin className="w-3 h-3 flex-shrink-0" />
+                            <span>ยังไม่ระบุตำแหน่ง (รอรับเข้า)</span>
+                          </span>
+                        ) : (
+                          <span className="font-bold">{traceData.tag_info?.warehouse_no || 'ไม่ระบุตำแหน่ง'}</span>
+                        )}
                       </div>
                     </div>
                   </div>

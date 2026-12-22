@@ -314,9 +314,28 @@ function renderTraceData(data) {
     
     const traceInv = document.getElementById('traceInv');
     if (traceInv) traceInv.innerText = tag.warehouse_no || '-';
+    const unit = (tag.unit || 'PCS').toUpperCase();
     document.getElementById('traceQty').innerText = tag.total_tags 
-        ? `${parseFloat(tag.total_qty).toLocaleString()} (รวม ${tag.total_tags} ใบ)` 
-        : `${parseFloat(tag.current_qty).toLocaleString()} / ${parseFloat(tag.qty_per_pallet).toLocaleString()}`;
+        ? `${parseFloat(tag.total_qty).toLocaleString()} ${unit} (รวม ${tag.total_tags} ใบ)` 
+        : `${parseFloat(tag.current_qty).toLocaleString()} / ${parseFloat(tag.qty_per_pallet).toLocaleString()} ${unit}`;
+
+    const locBadge = document.getElementById('traceLocationBadge');
+    if (locBadge) {
+        if (tag.location_name) {
+            const locText = tag.zone_name ? `${tag.location_name} • ${tag.zone_name}` : tag.location_name;
+            const isWip = (String(tag.location_type || '').toUpperCase() === 'WIP' || String(tag.status || '').toUpperCase() === 'WIP');
+            locBadge.className = isWip
+                ? 'badge bg-warning-subtle text-dark border border-warning px-2 py-1 rounded-pill fw-bold text-wrap text-end'
+                : 'badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 rounded-pill fw-bold text-wrap text-end';
+            locBadge.innerText = isWip ? `${locText} (WIP)` : locText;
+        } else if (String(tag.status || '').toUpperCase() === 'PENDING') {
+            locBadge.className = 'badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 rounded-pill fw-bold text-wrap text-end';
+            locBadge.innerText = 'ยังไม่ระบุตำแหน่ง (รอรับเข้า)';
+        } else {
+            locBadge.className = 'badge bg-light text-secondary border px-2 py-1 rounded-pill fw-bold text-wrap text-end';
+            locBadge.innerText = tag.warehouse_no || 'ไม่ระบุตำแหน่ง';
+        }
+    }
     
     const tbody = document.getElementById('traceHistoryTbody');
     tbody.innerHTML = '';

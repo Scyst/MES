@@ -200,14 +200,18 @@
                 <div id="traceResult" class="d-none mt-2">
                     
                     <!-- Modern Tabs (Top) -->
+                    <style>
+                        #scannerBottomTabs .nav-link { color: #64748b; }
+                        #scannerBottomTabs .nav-link.active { color: #ffffff !important; }
+                    </style>
                     <ul class="nav nav-pills nav-fill p-1 bg-light rounded-pill mb-3 border border-light-subtle" id="scannerBottomTabs" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link active rounded-pill fw-bold text-secondary" id="tab-action" data-bs-toggle="tab" data-bs-target="#pane-action" type="button" role="tab">
+                            <button class="nav-link active rounded-pill fw-bold" id="tab-action" data-bs-toggle="tab" data-bs-target="#pane-action" type="button" role="tab">
                                 <i class="fas fa-bolt me-1"></i> จัดการ
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link rounded-pill fw-bold text-secondary" id="tab-history" data-bs-toggle="tab" data-bs-target="#pane-history" type="button" role="tab">
+                            <button class="nav-link rounded-pill fw-bold" id="tab-history" data-bs-toggle="tab" data-bs-target="#pane-history" type="button" role="tab">
                                 <i class="fas fa-history me-1"></i> ประวัติ
                             </button>
                         </li>
@@ -220,9 +224,13 @@
                             <span id="traceStatus" class="badge px-3 py-2 rounded-pill shadow-sm">-</span>
                         </div>
                         <div class="row g-2 text-muted" style="font-size: 0.85rem;">
-                            <div class="col-8 text-truncate"><span class="fw-bold text-dark" id="traceItem">-</span></div>
-                            <div class="col-4 text-end fw-bolder text-dark fs-6" id="traceQty">-</div>
+                            <div class="col-7 text-truncate"><span class="fw-bold text-dark" id="traceItem">-</span></div>
+                            <div class="col-5 text-end fw-bolder text-dark fs-6" id="traceQty">-</div>
                             <div class="col-12 text-truncate small" id="traceDesc">-</div>
+                            <div class="col-12 mt-2 pt-2 border-top d-flex align-items-center justify-content-between gap-2">
+                                <span class="small text-muted fw-bold"><i class="fas fa-map-marker-alt text-danger me-1"></i>ตำแหน่งปัจจุบัน</span>
+                                <span id="traceLocationBadge" class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 rounded-pill fw-bold text-wrap text-end" style="font-size: 0.78rem;">-</span>
+                            </div>
                         </div>
                     </div>
 
