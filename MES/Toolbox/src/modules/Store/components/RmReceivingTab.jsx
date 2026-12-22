@@ -319,8 +319,9 @@ export default function RmReceivingTab() {
         'Master Pallet': t.master_pallet_no || '-',
         'Part No': t.item_no || '-',
         'Description': t.part_description || '-',
-        'Qty (PCS)': Number(t.qty_per_pallet || 0),
+        'Qty': Number(t.qty_per_pallet || 0),
         'Current Qty': Number(t.current_qty || 0),
+        'Unit': t.unit || 'PCS',
         'Status': t.status,
         'PO Number': t.po_number || '-',
         'Pallet No': t.pallet_no || '-',
@@ -365,7 +366,7 @@ export default function RmReceivingTab() {
             <div className="text-lg sm:text-2xl font-black text-cyan-600 dark:text-cyan-400 font-mono mt-0.5">
               {Number(kpi.total_qty || 0).toLocaleString()}
             </div>
-            <div className="text-[10px] text-slate-400">PCS (ชิ้น)</div>
+            <div className="text-[10px] text-slate-400">หน่วย (รวมทุกประเภท)</div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
             <Package className="w-5 h-5" />
@@ -619,11 +620,17 @@ export default function RmReceivingTab() {
 
                       <td className="p-3 text-right font-mono font-bold">
                         <div className="text-slate-900 dark:text-slate-100">
-                          {Number(t.qty_per_pallet || 0).toLocaleString()}
+                          {Number(t.qty_per_pallet || 0).toLocaleString()}{' '}
+                          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">{t.unit || 'PCS'}</span>
                         </div>
                         {t.current_qty !== t.qty_per_pallet && (
                           <div className="text-[10px] text-amber-600">
-                            เหลือ: {Number(t.current_qty || 0).toLocaleString()}
+                            เหลือ: {Number(t.current_qty || 0).toLocaleString()} {t.unit || 'PCS'}
+                          </div>
+                        )}
+                        {Number(t.conversion_rate) > 1 && t.pack_unit && (
+                          <div className="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            1 {t.pack_unit} = {Number(t.conversion_rate).toLocaleString()} {t.unit || 'PCS'}
                           </div>
                         )}
                       </td>

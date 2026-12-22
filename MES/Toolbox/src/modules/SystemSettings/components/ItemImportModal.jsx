@@ -84,6 +84,8 @@ export default function ItemImportModal({ isOpen, onClose, onSuccess }) {
           const invType = pickCell(row, ['Invoice Product Type', 'invoice_product_type']);
           const invDesc = pickCell(row, ['Invoice Description', 'invoice_description']);
           const rawUnit = pickCell(row, ['Unit', 'unit', 'UOM', 'uom', 'หน่วย']);
+          const rawPackUnit = pickCell(row, ['Pack Unit', 'pack_unit', 'หน่วยรับเข้า']);
+          const rawConvRate = parseOptionalNum(pickCell(row, ['Conversion Rate', 'conversion_rate', 'ตัวคูณแปลงหน่วย']));
 
           const isValid = !!sapNo;
           if (isValid) validCount++;
@@ -95,6 +97,8 @@ export default function ItemImportModal({ isOpen, onClose, onSuccess }) {
             sku: sku !== undefined ? String(sku).trim() : null,
             barcode: barcode !== undefined ? String(barcode).trim() : null,
             unit: rawUnit !== undefined ? String(rawUnit).trim().toUpperCase() : null,
+            pack_unit: rawPackUnit !== undefined ? String(rawPackUnit).trim().toUpperCase() : null,
+            conversion_rate: rawConvRate,
             part_description: desc !== undefined ? String(desc).trim() : null,
             material_type: rawType !== undefined ? String(rawType).trim().toUpperCase() : null,
             material_sub_type: rawSubType !== undefined ? String(rawSubType).trim().toUpperCase() : null,

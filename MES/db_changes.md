@@ -4,6 +4,23 @@ All schema changes to the production database must be documented here.
 
 ---
 
+## 2026-12-22 — Pack-to-Base UOM Conversion (`pack_unit`, `conversion_rate`) on `ITEMS`
+
+**Agent:** Antigravity  
+**Feature:** เพิ่มฟิลด์หน่วยรับเข้า/บรรจุ (`pack_unit`) และตัวคูณแปลงหน่วยเป็นหน่วยฐาน (`conversion_rate`) ใน `dbo.ITEMS` เพื่อรองรับการแสดงผลและเตรียมแปลงหน่วยรับเข้าคลัง (เช่น `1 BOX = 25 KG`, `1 DRUM = 20000 G`), แก้หน่วยตกหล่น 3 รายการ (`10033352`, `10033355` → `G`, `20004087` → `M`), และอัปเดต `dbo.sp_ImportMasterAndCosting_Batch`
+
+### Schema Alterations
+```sql
+IF COL_LENGTH('dbo.ITEMS', 'pack_unit') IS NULL
+    ALTER TABLE dbo.ITEMS ADD pack_unit NVARCHAR(20) NULL;
+IF COL_LENGTH('dbo.ITEMS', 'conversion_rate') IS NULL
+    ALTER TABLE dbo.ITEMS ADD conversion_rate DECIMAL(18,4) NOT NULL CONSTRAINT DF_ITEMS_conversion_rate DEFAULT (1);
+```
+- Fixed missed UOMs: `10033352` (`FINE CLEANER T5008`) → `G`, `10033355` (`PALBOND LT5103RF-1`) → `G`, `20004087` (`M00012 Tape OPP 45Y`) → `M`.
+- Updated `dbo.sp_ImportMasterAndCosting_Batch` to include `pack_unit` and `conversion_rate` in `OPENJSON`, `UPDATE`, and `INSERT`.
+
+---
+
 ## 2026-12-21 — Add Standard UOM Column (`unit`) on `ITEMS` & Update `sp_ImportMasterAndCosting_Batch`
 
 **Agent:** Antigravity  

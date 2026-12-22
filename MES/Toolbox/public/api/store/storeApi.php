@@ -1490,6 +1490,8 @@ try {
                     i.material_sub_type,
                     ISNULL(i.min_stock, 0) AS safety_stock,
                     ISNULL(NULLIF(LTRIM(RTRIM(i.unit)), ''), 'PCS') AS unit,
+                    i.pack_unit,
+                    ISNULL(i.conversion_rate, 1) AS conversion_rate,
                     ISNULL(Onhand.available_qty, 0) AS available_qty,
                     ISNULL(Onhand.available_qty, 0) AS onhand_qty,
                     ISNULL(Pending.pending_qty, 0) AS pending_qty,
@@ -3389,6 +3391,9 @@ try {
                         ISNULL(i.material_type, '') AS category,
                         t.current_qty AS qty, 
                         t.qty_per_pallet,
+                        ISNULL(NULLIF(LTRIM(RTRIM(i.unit)), ''), 'PCS') AS unit,
+                        i.pack_unit,
+                        ISNULL(i.conversion_rate, 1) AS conversion_rate,
                         t.po_number, 
                         t.received_date,
                         t.warehouse_no,
@@ -4025,7 +4030,10 @@ try {
             }
             
             $tableWhereClause = implode(" AND ", $tableConditions);
-            $sql = "SELECT t.*, ISNULL(i.part_no, i.sap_no) AS item_no, i.part_description 
+            $sql = "SELECT t.*, ISNULL(i.part_no, i.sap_no) AS item_no, i.part_description,
+                           ISNULL(NULLIF(LTRIM(RTRIM(i.unit)), ''), 'PCS') AS unit,
+                           i.pack_unit,
+                           ISNULL(i.conversion_rate, 1) AS conversion_rate
                     FROM dbo.RM_SERIAL_TAGS t WITH (NOLOCK)
                     LEFT JOIN dbo.ITEMS i WITH (NOLOCK) ON t.item_id = i.item_id
                     WHERE $tableWhereClause

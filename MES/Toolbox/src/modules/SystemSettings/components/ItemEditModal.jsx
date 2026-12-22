@@ -52,6 +52,8 @@ export default function ItemEditModal({
         sku: item.sku || '',
         barcode: item.barcode || '',
         unit: item.unit || 'PCS',
+        pack_unit: item.pack_unit || '',
+        conversion_rate: item.conversion_rate || 1,
         part_description: item.part_description || '',
         planned_output: item.planned_output !== undefined ? item.planned_output : '',
         strokes_per_part: item.strokes_per_part || 1,
@@ -92,6 +94,8 @@ export default function ItemEditModal({
         sku: '',
         barcode: '',
         unit: 'PCS',
+        pack_unit: '',
+        conversion_rate: 1,
         part_description: '',
         planned_output: 100,
         strokes_per_part: 1,
@@ -340,6 +344,49 @@ export default function ItemEditModal({
                     <option value="ROLL" />
                     <option value="L" />
                   </datalist>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    Pack Unit (หน่วยรับเข้า/บรรจุ)
+                  </label>
+                  <input
+                    type="text"
+                    list="item-pack-uom-suggestions"
+                    placeholder="เช่น BOX, DRUM, BAG, ROLL"
+                    value={formData.pack_unit || ''}
+                    onChange={(e) => setFormData({ ...formData, pack_unit: e.target.value.toUpperCase() })}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <datalist id="item-pack-uom-suggestions">
+                    <option value="BOX" />
+                    <option value="DRUM" />
+                    <option value="BAG" />
+                    <option value="ROLL" />
+                    <option value="PACK" />
+                    <option value="CTN" />
+                    <option value="CAN" />
+                    <option value="PALLET" />
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    Conversion Rate (ตัวคูณ → หน่วยฐาน)
+                  </label>
+                  <input
+                    type="number"
+                    min="0.0001"
+                    step="any"
+                    value={formData.conversion_rate ?? 1}
+                    onChange={(e) => setFormData({ ...formData, conversion_rate: e.target.value })}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  {formData.pack_unit && Number(formData.conversion_rate) > 1 && (
+                    <p className="mt-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                      1 {formData.pack_unit} = {Number(formData.conversion_rate).toLocaleString()} {formData.unit || 'PCS'}
+                    </p>
+                  )}
                 </div>
 
                 <div className="sm:col-span-2">
