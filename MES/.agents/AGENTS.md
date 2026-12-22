@@ -31,6 +31,9 @@
 # FTP OPERATION PROTOCOL
 - **READ BEFORE UPLOAD:** Always read `.agents/ftp_structure.md` to verify remote paths before uploading via `mes-custom-mcp/ftp_upload_file` or `ftp_upload_directory`.
 - **MAINTAIN RECORD:** Update `.agents/ftp_structure.md` whenever creating, deleting, or renaming remote FTP folders.
+- **ASSETS BEFORE `index.html` (ATOMIC CUTOVER):** When deploying a Vite frontend build (`Toolbox/dist/`), ALWAYS upload `dist/assets/` first and verify 100% completeness BEFORE uploading `index.html`. Never point `index.html` to unuploaded hashed chunks.
+- **POST-DEPLOY ASSET INTEGRITY GATE (`MISSING = 0`):** After uploading `Toolbox/dist/assets/`, ALWAYS run an HTTP `HEAD` verification against `https://oem.sncformer.com/iot-toolbox/sandbox-b9/Toolbox/assets/` for every file in local `Toolbox/dist/assets/` and confirm `MISSING = 0` (`200 OK` on all files) before uploading `index.html` or claiming deployment complete.
+- **FTP `421` PARTIAL-UPLOAD RECOVERY:** If `ftp_upload_directory` fails with `421 Could not create socket`, run the HTTP `HEAD` check to list only the `MISSING` files, upload them via `ftp_upload_file` in small batches (`<= 8` files per turn), and re-verify `MISSING = 0` before uploading `index.html`.
 
 # SYNC BOARD PROTOCOL (MANDATORY)
 - **LOG BEFORE LEAVING:** Log every completed task, blocker, or session in `.agents/sync_board/<YYYY-MM-DD>.md` using the `.agents/sync_board/README.md` template (Thai preferred, focusing on business value, Why/What/Result, and Files Modified).
