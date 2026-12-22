@@ -293,6 +293,19 @@ export default function ItemEditModal({
                   />
                 </div>
 
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    Description (ชื่อ/รายละเอียดสินค้า)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="รายละเอียดสินค้า..."
+                    value={formData.part_description || ''}
+                    onChange={(e) => setFormData({ ...formData, part_description: e.target.value })}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                     Customer SKU
@@ -320,13 +333,13 @@ export default function ItemEditModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                    Unit (หน่วยนับมาตรฐาน)
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 whitespace-nowrap truncate" title="หน่วยนับมาตรฐานสำหรับตัดสต็อก/คำนวณต้นทุน">
+                    Unit (หน่วยฐาน)
                   </label>
                   <input
                     type="text"
                     list="item-uom-suggestions"
-                    placeholder="เช่น PCS, KG, CAN, SHEET, PACK"
+                    placeholder="PCS, KG, G, CAN"
                     value={formData.unit || 'PCS'}
                     onChange={(e) => setFormData({ ...formData, unit: e.target.value.toUpperCase() })}
                     className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -347,13 +360,13 @@ export default function ItemEditModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                    Pack Unit (หน่วยรับเข้า/บรรจุ)
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 whitespace-nowrap truncate" title="หน่วยรับเข้าหรือบรรจุภัณฑ์จากซัพพลายเออร์">
+                    Pack Unit (หน่วยบรรจุ)
                   </label>
                   <input
                     type="text"
                     list="item-pack-uom-suggestions"
-                    placeholder="เช่น BOX, DRUM, BAG, ROLL"
+                    placeholder="BOX, DRUM, BAG"
                     value={formData.pack_unit || ''}
                     onChange={(e) => setFormData({ ...formData, pack_unit: e.target.value.toUpperCase() })}
                     className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -371,8 +384,8 @@ export default function ItemEditModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                    Conversion Rate (ตัวคูณ → หน่วยฐาน)
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 whitespace-nowrap truncate" title="ตัวคูณแปลงจากหน่วยบรรจุเป็นหน่วยฐาน">
+                    Conv. Rate (ตัวคูณ)
                   </label>
                   <input
                     type="number"
@@ -389,21 +402,8 @@ export default function ItemEditModal({
                   )}
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                    Description (ชื่อ/รายละเอียดสินค้า)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="รายละเอียดสินค้า..."
-                    value={formData.part_description || ''}
-                    onChange={(e) => setFormData({ ...formData, part_description: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 whitespace-nowrap truncate">
                     Standard UPH (Default)
                   </label>
                   <input
