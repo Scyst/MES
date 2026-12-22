@@ -456,11 +456,11 @@ export default function GlobalAiAssistant() {
 
       {/* 🌟 Slide-Over Drawer Panel with Supreme Z-Index above all Navbars */}
       <div
-        className={`fixed top-0 right-0 h-full w-full sm:w-[480px] z-[9999] bg-white dark:bg-slate-900 shadow-2xl flex flex-col border-l border-slate-200 dark:border-slate-800 transition-transform duration-300 ease-out ${isOpen ? 'translate-x-0' : 'translate-x-full'
+        className={`fixed top-0 right-0 h-full w-full sm:w-[480px] z-[9999] bg-white dark:bg-slate-900 shadow-2xl flex-col border-l border-slate-200 dark:border-slate-800 transition-transform duration-300 ease-out ${isOpen ? 'flex translate-x-0' : 'hidden translate-x-full pointer-events-none'
           }`}
       >
         {/* Header */}
-        <div className="p-4 bg-gradient-to-r from-[#0f2027] via-[#203a43] to-[#2c5364] text-white flex flex-col gap-2 shrink-0">
+        <div className="p-4 bg-[#0f2027] bg-gradient-to-r from-[#0f2027] via-[#203a43] to-[#2c5364] text-white flex flex-col gap-2 shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-400 to-yellow-500 text-slate-900 flex items-center justify-center shadow-md">
