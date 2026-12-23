@@ -8,6 +8,21 @@ import {
 
 const API_BASE = `${import.meta.env.BASE_URL}api/paintChem`.replace(/\/$/, '');
 
+const THAI_MONTH_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
+function getCurrentMonthRange() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const mm = String(m + 1).padStart(2, '0');
+  const lastDay = String(new Date(y, m + 1, 0).getDate()).padStart(2, '0');
+  return {
+    start: `${y}-${mm}-01`,
+    end: `${y}-${mm}-${lastDay}`,
+    label: `เดือนนี้ (${THAI_MONTH_SHORT[m]} ${y})`,
+  };
+}
+
 function StatusBadge({ status }) {
   const map = {
     DRAFT:     { cls: 'bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300', label: 'ร่าง' },
@@ -19,8 +34,9 @@ function StatusBadge({ status }) {
 }
 
 export default function PaintChemHistoryDrawer({ isOpen, onClose, onSelectRecord }) {
-  const [dateFrom, setDateFrom] = useState('2026-10-01');
-  const [dateTo,   setDateTo]   = useState(new Date().toISOString().slice(0, 10));
+  const currentMonth = getCurrentMonthRange();
+  const [dateFrom, setDateFrom] = useState(currentMonth.start);
+  const [dateTo,   setDateTo]   = useState(() => new Date().toLocaleDateString('en-CA'));
   const [shift,    setShift]    = useState('');
   const [page,     setPage]     = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -58,16 +74,17 @@ export default function PaintChemHistoryDrawer({ isOpen, onClose, onSelectRecord
   };
 
   const handleSetPreset = (preset) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString('en-CA');
     if (preset === 'THIS_MONTH') {
-      setDateFrom('2026-10-01');
-      setDateTo('2026-10-31');
+      const m = getCurrentMonthRange();
+      setDateFrom(m.start);
+      setDateTo(m.end);
     } else if (preset === '7_DAYS') {
-      const d7 = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+      const d7 = new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA');
       setDateFrom(d7);
       setDateTo(today);
     } else if (preset === '30_DAYS') {
-      const d30 = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+      const d30 = new Date(Date.now() - 30 * 86400000).toLocaleDateString('en-CA');
       setDateFrom(d30);
       setDateTo(today);
     }
@@ -142,7 +159,7 @@ export default function PaintChemHistoryDrawer({ isOpen, onClose, onSelectRecord
                     onClick={() => handleSetPreset('THIS_MONTH')}
                     className="text-xs px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 rounded-md transition-colors font-medium"
                   >
-                    เดือนนี้ (ต.ค. 2026)
+                    {currentMonth.label}
                   </button>
                   <button
                     type="button"

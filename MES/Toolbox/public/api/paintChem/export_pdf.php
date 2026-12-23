@@ -33,7 +33,7 @@ $i18nMap = [
         'shift_label' => 'กะทำงาน: ',
         'shift_day'   => 'กลางวัน (DAY)',
         'shift_night' => 'กลางคืน (NIGHT)',
-        'th_no'       => 'ชื่อ<br>เคมี',
+        'th_no'       => 'ที่',
         'th_proc'     => 'กระบวนการ',
         'th_chem'     => 'สารเคมีที่ใช้',
         'th_param'    => 'หัวข้อควบคุม',
@@ -385,7 +385,7 @@ $docTitle = $totalSheets > 1
     font-size: 7.5pt;
     color: #000;
     background: #525659;   /* dark background = paper preview */
-    padding: 16px 0;
+    padding: 58px 0 18px 0;
   }
 
   /* ===== PAPER CARD ===== */
@@ -540,11 +540,11 @@ $docTitle = $totalSheets > 1
   col.c-chem  { width: 16mm; }
   col.c-param { width: 17mm; }
   col.c-std   { width: 13mm; }
-  col.c-min   { width: 6mm;  }
-  col.c-max   { width: 6mm;  }
-  col.c-bf    { width: 10.8mm; }
-  col.c-af    { width: 10.8mm; }
-  col.c-kg    { width: 10.8mm; }
+  col.c-min   { width: 7.2mm;  }
+  col.c-max   { width: 7.2mm;  }
+  col.c-bf    { width: 10.65mm; }
+  col.c-af    { width: 10.65mm; }
+  col.c-kg    { width: 10.65mm; }
 
   /* ===== DYNAMIC FOOTER SECTION ===== */
   .footer-container {

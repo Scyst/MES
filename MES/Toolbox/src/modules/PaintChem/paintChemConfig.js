@@ -121,8 +121,8 @@ export const STATIONS = [
   },
   {
     no: 6,
-    name: 'Zinc Phosphase',
-    chemical: 'NT-4055 / PB-LTS103 RF-1 / AC-131 / AJ-TB',
+    name: 'Zinc Phosphate',
+    chemical: 'NT-4055 / PB-LTS103 RF-1 / AC-131 / AJ-T6',
     params: [
       { key: 'Temperature', label: 'Temperature', hasKg: true },
       { key: 'FA', label: 'F.A (Free Acid)', hasKg: true },
