@@ -13,11 +13,12 @@ Run all 3 read-only checks in parallel (circuit breaker: `timeout <= 5s`, `max_r
 ```sql
 SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
 SELECT TOP 20 error_code, issue_location_id, component_item_id,
-  COUNT(*) AS new_open_24h, CAST(SUM(ISNULL(shortage_qty, 0)) AS DECIMAL(18,2)) AS total_shortage, MAX(created_at) AS last_at
+  COUNT(*) AS new_open_24h, CAST(SUM(ISNULL(required_qty, 0)) AS DECIMAL(18,2)) AS total_required_24h,
+  CAST(MIN(available_qty_at_fail) AS DECIMAL(18,2)) AS min_avail_at_fail, MAX(created_at) AS last_at
 FROM dbo.MES_BACKFLUSH_ERROR_QUEUE
 WHERE created_at >= DATEADD(HOUR, -24, GETDATE()) AND status = 'OPEN'
 GROUP BY error_code, issue_location_id, component_item_id
-ORDER BY new_open_24h DESC, total_shortage DESC;
+ORDER BY new_open_24h DESC, total_required_24h DESC;
 ```
 
 ### Pillar B1: Manpower Sync Heartbeat (`mssql/execute_sql_query`)
@@ -57,7 +58,7 @@ Delegate summarization to `invoke_subagent` (`TypeName: "research"`, `Model: "fl
 - Severity rules:
   - **P1 (Critical):** HTTP `!= 200`, `SYNC_MANPOWER` silent `> 120 min` *(note: verify factory holiday / off-shift context before escalating to avoid false alarms)*, or severe API error spike.
   - **P2 (Warning):** Recurring `API_ERROR` or `MES_BACKFLUSH_ERROR_QUEUE` (`OPEN`) accumulation.
-  - **P3 (Info):** Low-volume expected events (e.g. minor `LOGIN_FAILED`) or known issues in `MEMORY.md`.
+  - **P3 (Info):** Low-volume expected events (e.g. minor `LOGIN_FAILED`, `VALIDATION_ERROR`) or known issues in `MEMORY.md`.
 
 ## 4. Output
 Write the Markdown report returned by `flash` to `reports/triage_YYYY-MM-DD.md` (`.gitignore`-d) and present a short summary for human review.

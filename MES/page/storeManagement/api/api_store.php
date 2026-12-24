@@ -3220,13 +3220,61 @@ try {
         case 'import_excel':
             if (!hasPermission('manage_warehouse')) { throw new Exception("Unauthorized: ไม่มีสิทธิ์การจัดการคลังสินค้า"); }
             $jsonData = $_POST['data'] ?? '';
-            if (empty($jsonData)) throw new Exception("ไม่พบข้อมูลสำหรับการนำเข้า");
+            if (empty($jsonData)) {
+                http_response_code(422);
+                $response = ['success' => false, 'data' => null, 'message' => 'ไม่พบข้อมูลสำหรับการนำเข้า'];
+                break;
+            }
+            $rows = json_decode($jsonData, true);
+            if (!is_array($rows) || count($rows) === 0) {
+                http_response_code(422);
+                if (function_exists('writeLog')) {
+                    writeLog($pdo, 'VALIDATION_ERROR', basename(__FILE__), '422', null, 'รูปแบบข้อมูลนำเข้าไม่ถูกต้องหรือไม่มีรายการ', $_SERVER['REQUEST_URI'] ?? '');
+                }
+                $response = ['success' => false, 'data' => null, 'message' => 'รูปแบบข้อมูลนำเข้าไม่ถูกต้องหรือไม่มีรายการ'];
+                break;
+            }
+            foreach ($rows as $idx => &$r) {
+                if (!is_array($r)) { continue; }
+                $rawQty = isset($r['qty']) ? str_replace(',', '', trim((string)$r['qty'])) : '';
+                if ($rawQty === '' || !is_numeric($rawQty) || (float)$rawQty <= 0) {
+                    http_response_code(422);
+                    $msg = "จำนวน (qty) ไม่ถูกต้องในแถวที่ " . ($idx + 1);
+                    if (function_exists('writeLog')) {
+                        writeLog($pdo, 'VALIDATION_ERROR', basename(__FILE__), '422', null, $msg, $_SERVER['REQUEST_URI'] ?? '');
+                    }
+                    $response = ['success' => false, 'data' => null, 'message' => $msg];
+                    break 2;
+                }
+                $r['qty'] = (float)$rawQty;
+            }
+            unset($r);
+            $cleanJson = json_encode($rows, JSON_UNESCAPED_UNICODE);
 
-            $stmt = $pdo->prepare("EXEC dbo.sp_Store_ImportRMShipping @JsonData = ?, @UserId = ?");
-            $stmt->execute([$jsonData, $currentUser['id']]);
-            $importedData = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-            $response = ['success' => true, 'data' => $importedData];
+            try {
+                $stmt = $pdo->prepare("EXEC dbo.sp_Store_ImportRMShipping @JsonData = ?, @UserId = ?");
+                $stmt->execute([$cleanJson, $currentUser['id']]);
+                $importedData = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                $response = ['success' => true, 'data' => $importedData];
+            } catch (PDOException $pdoEx) {
+                $sqlErrCode = (int)($pdoEx->errorInfo[1] ?? 0);
+                $rawMsg = $pdoEx->getMessage();
+                $isBizValidation = ($sqlErrCode === 50000) && (
+                    strpos($rawMsg, 'ไม่พบ Master Data') !== false ||
+                    strpos($rawMsg, 'พบข้อมูลซ้ำ') !== false
+                );
+                if ($isBizValidation) {
+                    $cleanMsg = preg_replace('/^.*\[SQL Server\]/', '', $rawMsg);
+                    $cleanMsg = trim($cleanMsg) ?: 'ข้อมูลนำเข้าไม่ผ่านเงื่อนไขการตรวจสอบ';
+                    http_response_code(422);
+                    if (function_exists('writeLog')) {
+                        writeLog($pdo, 'VALIDATION_ERROR', basename(__FILE__), '422', null, $cleanMsg, $_SERVER['REQUEST_URI'] ?? '');
+                    }
+                    $response = ['success' => false, 'data' => null, 'message' => $cleanMsg];
+                    break;
+                }
+                throw $pdoEx;
+            }
             break;
 
         case 'receive_scanned_tag':

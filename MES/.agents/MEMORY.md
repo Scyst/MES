@@ -8,6 +8,7 @@
 - **Deadlock Prevention (`SQLSTATE[40001]`):** Never fire parallel `Promise.all` writes against the same sheet/header (`PaintChem`). Batch into one transaction with `WITH (UPDLOCK, HOLDLOCK)` + retry loop (max 3 retries, `80ms`/`160ms` backoff).
 - **Query Performance & Collation:** Avoid `OUTER APPLY` on `MANPOWER_DAILY_LOGS` (no leading `emp_id` index; caused `>16.8s` timeouts). Use 3-query covering-index aggregation + PHP prefix sums (`~1.5s`). Joining `USERS` with `MANPOWER_*` requires `COLLATE Thai_CI_AS`.
 - **Manpower Schema Quirks:** `MANPOWER_SHIFTS` has no OT column — compute via `DATEDIFF`. Actual `TEAM 1` headcount requires `COALESCE(lt.actual_hc_group, TS.hc_group, 'UNASSIGNED') = 'TEAM 1'` and DB `status = 'LATE'` (do not infer lateness from `>08:00`).
+- **COGI `shortage_qty` Metric Trap:** `MES_BACKFLUSH_ERROR_QUEUE.shortage_qty` stores `required_qty - available_qty_at_fail` (cumulative deficit); never `SUM(shortage_qty)` across jobs — aggregate `SUM(required_qty)` + `MIN(available_qty_at_fail)` instead.
 
 ## 2. Domain & Business Logic Rules
 - **Workday & Payroll Cutoffs:** Factory production day is `08:00–07:59` next day (`CAST(DATEADD(HOUR, -8, ts) AS DATE)`), not midnight (`PaintChem`, `get_oven_telemetry.php`). OT payroll cycle is `18th–17th`.

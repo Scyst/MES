@@ -76,11 +76,18 @@ function openManualAddModal() {
     manualAddModalInstance.show();
 }
 
+function parseCleanNumber(value) {
+    if (value === null || value === undefined || value === '') return NaN;
+    const cleaned = String(value).replace(/,/g, '').trim();
+    const num = Number(cleaned);
+    return Number.isFinite(num) ? num : NaN;
+}
+
 async function submitManualAdd(e) {
     e.preventDefault();
     
-    const qty = parseFloat(document.getElementById('man_qty').value);
-    const packQty = parseInt(document.getElementById('man_pack').value);
+    const qty = parseCleanNumber(document.getElementById('man_qty').value);
+    const packQty = Math.trunc(parseCleanNumber(document.getElementById('man_pack').value));
     
     if (isNaN(qty) || qty <= 0 || isNaN(packQty) || packQty <= 0) {
         Swal.fire('ข้อมูลไม่ถูกต้อง', 'Carton/Package และ Package QTY ต้องมากกว่า 0', 'warning');
@@ -531,8 +538,10 @@ function extractData(rawRows) {
         let itemNo = row[colMap['item']];
         if (!itemNo || String(itemNo).toLowerCase().includes('item no')) continue;
 
-        let packageQty = parseInt(row[colMap['pack']]) || 1;
-        let qtyPerPallet = parseFloat(row[colMap['qty']]) || 0;
+        const parsedPack = Math.trunc(parseCleanNumber(row[colMap['pack']]));
+        let packageQty = (Number.isFinite(parsedPack) && parsedPack > 0) ? parsedPack : 1;
+        const parsedQty = parseCleanNumber(row[colMap['qty']]);
+        let qtyPerPallet = (Number.isFinite(parsedQty) && parsedQty > 0) ? parsedQty : 0;
         let formattedDate = formatExcelDate(row[colMap['date']]);
 
         if (qtyPerPallet > 0) {
