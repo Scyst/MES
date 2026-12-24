@@ -2,14 +2,16 @@
 > Cap: <= 100 lines | Overwrite on phase change | Archive expired history to `.agents/archive/`.
 
 ## Current Objective
-- Phase 1 (Memory & Archive Hygiene) and Phase 2 (`always_on` Rules Slimming + Handoff Reset) completed. Next: user applies slimmed `user_global`, disables unused MCP servers, and scopes Phase 3 (Read-Only Automated Triage).
+- Agent Architecture Modernization (Phases 1–3) completed. Next: investigate 2 P2 production findings surfaced by the first `mes-daily-triage` run.
 
 ## Completed & Verified
-- Phase 1 committed (`15faea3c`): archived 94 files via `git mv`, split `db_changes.md` (59 KB -> 12 KB), created `.agents/MEMORY.md` (53 lines)
-- Phase 2 completed & committed: archived `handoff_2026_11_17.md` (18.7 KB), slimmed all 3 `AGENTS.md` files (9.12 KB -> ~4.3 KB), merged `owasp-ai-security.md` (`git rm`, 0 broken refs), added `Model Tiering` + `MES Stack & Security Invariants` (incl. `DB & PHP Contract`)
+- Phase 1 (`15faea3c`): Archived 94 stale/old files via `git mv`, split `db_changes.md` (59 KB -> 12 KB), created `.agents/MEMORY.md` (53 lines)
+- Phase 2 (`79920493`): Slimmed all 3 `AGENTS.md` files (9.12 KB -> 4.34 KB), merged `owasp-ai-security.md`, reset `handoff.md`; user slimmed global `AGENTS.md` (5.5 KB -> 1.38 KB) and disabled unused MCPs (`filesystem`, `memory`, `gemini-api`)
+- Working Tree Cleanup (`0e6f1c18`): Consolidated `.agents/skills_archive/` into `.agents/archive/skills/`, added `reports/` to `.gitignore`, deleted unused `downtime-form.html`
+- Phase 3: Created `.agents/skills/mes-daily-triage/SKILL.md` (Read-Only 3-pillar triage + `flash` LLM01 classifier) and verified live run -> `reports/triage_2026-12-24.md`
 
 ## Locked / Do Not Modify
-- Unrelated dirty working tree items: `.agents/skills/`, `.agents/skills_archive/`, `downtime-form.html`, `reports/` (defer `.agents/skills_archive/` move until `.agents/skills/` is cleaned up)
+- None (Working Tree clean)
 
 ## Active Blockers
 - None
@@ -17,9 +19,9 @@
 ## Key Files
 - `.agents/AGENTS.md` — Consolidated MES project rules (<= 60 lines)
 - `.agents/MEMORY.md` — Durable gotchas & invariants (<= 150 lines)
-- `.agents/sync_board/2026-12-24.md` — Today's sync log
+- `.agents/skills/mes-daily-triage/SKILL.md` — Read-Only 24h MES health triage skill
+- `reports/triage_2026-12-24.md` — Latest triage report (local only, `.gitignore`-d)
 
 ## Immediate Next Steps
-1. User updates `user_global` with cross-project slim version (~1.5 KB)
-2. Disable unused MCP servers (`gemini-api-docs`, `filesystem`, `memory`)
-3. Scope Phase 3: 1 low-risk Read-Only Automated Triage job (e.g. error log / slow query digest)
+1. **[P2] Investigate `MES_BACKFLUSH_ERROR_QUEUE` (`INSUFFICIENT_STOCK`):** Check Loc 3 (`component_item_id` 534, 537, ...) and Loc 1 (`544`, `518`, ...) for missing stock transfers or abnormal `conversion_rate` / BOM Qty
+2. **[P2] Investigate `api_store.php?action=import_excel` (`API_ERROR` x 10 in 24h):** Inspect failed import payloads/templates (column headers, comma numeric casting, or `<= 500` batch chunking)
