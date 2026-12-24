@@ -2,6 +2,10 @@
 - **DRY-RUN & SELECT BEFORE DELETE:** Before deleting any local or FTP files/directories, ALWAYS run a non-destructive listing (`Get-ChildItem`, `ls`, `list_directory`, `ftp_list_files`) using the exact target pattern first.
 - **NEVER DELETE BLINDLY:** Never run recursive or wildcard deletes (`rm -rf`, `rm *.js`) without first printing and verifying the exact list of targets. Ask for user confirmation if the scope is large.
 
+# MEMORY & ARCHIVE DISCIPLINE
+- **ARCHIVE EXCLUSION:** Never scan or read `.agents/archive/` automatically unless explicitly requested; exclude `.agents/archive/` in all Search/Grep tool calls and subagent prompts.
+- **MEMORY INDEX:** Read `.agents/MEMORY.md` before designing or editing core modules; update it only with durable gotchas/invariants not duplicated in `AGENTS.md` (keep `<= 150 lines`).
+
 # UI LAYOUT GUIDELINES
 - **FLUID_LAYOUTS:** Use full-width fluid layouts (`w-full`) for Dashboards and Data Grids. Forms, Auth pages, and Settings panels MUST use centered max-width constraints (`max-w-md` or `max-w-lg mx-auto`).
 - **TRUE_RESPONSIVENESS:** Support mobile (375px+), tablets, and large factory displays using responsive grids (`grid-cols-1 md:grid-cols-2 lg:grid-cols-4`) and touch targets >= 44x44px.
