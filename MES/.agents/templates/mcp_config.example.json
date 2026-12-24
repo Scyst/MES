@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "mssql": {
+      "command": "npx.cmd",
+      "args": [
+        "-y",
+        "mcp-mssql-server"
+      ],
+      "env": {
+        "DB_SERVER": "<YOUR_SQL_SERVER_HOST>",
+        "DB_DATABASE_NAME": "<YOUR_DB_NAME>",
+        "DB_USER": "<YOUR_DB_USER>",
+        "DB_PASSWORD": "<YOUR_DB_PASSWORD>",
+        "DB_ENCRYPT": "false",
+        "DB_TRUST_SERVER_CERTIFICATE": "true"
+      }
+    },
+    "mes-custom-mcp": {
+      "command": "node.exe",
+      "args": [
+        "<YOUR_MES_REPO_PATH>/mcp_server/index.mjs"
+      ]
+    },
+    "puppeteer": {
+      "command": "npx.cmd",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-puppeteer"
+      ]
+    }
+  }
+}
