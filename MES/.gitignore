@@ -69,3 +69,6 @@ mes-learning-hub/
 # Python bytecode caches
 __pycache__/
 *.pyc
+
+# Generated Excel / audit reports (avoid committing production inventory data)
+reports/
