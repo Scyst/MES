@@ -111,7 +111,7 @@ export default function CycleCountAuditModal({ isOpen, onClose, locations = [] }
       end_date: endDate || '',
       location_id: locationId || 'ALL',
       status: statusFilter || 'ALL',
-      search: searchQuery || '',
+      search: search || '',
     });
     window.open(`${legacyBase}/page/storeManagement/print_cycle_count_audit.php?${qs.toString()}`, '_blank');
   };
@@ -319,7 +319,7 @@ export default function CycleCountAuditModal({ isOpen, onClose, locations = [] }
             />
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-slate-400" />
             <input
               type="date"
@@ -334,6 +334,39 @@ export default function CycleCountAuditModal({ isOpen, onClose, locations = [] }
               onChange={(e) => setEndDate(e.target.value)}
               className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
             />
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                setStartDate(new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]);
+                setEndDate(now.toISOString().split('T')[0]);
+              }}
+              className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold cursor-pointer"
+            >
+              เดือนนี้
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                setStartDate(new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().split('T')[0]);
+                setEndDate(new Date(now.getFullYear(), now.getMonth(), 0).toISOString().split('T')[0]);
+              }}
+              className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold cursor-pointer"
+            >
+              เดือนก่อน
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                setStartDate(new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0]);
+                setEndDate(now.toISOString().split('T')[0]);
+              }}
+              className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold cursor-pointer"
+            >
+              30 วัน
+            </button>
           </div>
 
           <select
@@ -380,13 +413,13 @@ export default function CycleCountAuditModal({ isOpen, onClose, locations = [] }
           <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700">
             <div className="text-[10px] font-bold text-emerald-600 uppercase">ความแม่นยำรายชิ้น (Item IRA)</div>
             <div className="text-sm font-black font-mono text-emerald-600 mt-0.5">
-              {Number(healthOverall?.item_ira ?? 100).toFixed(2)}%
+              {Number(healthOverall?.ira_item_pct ?? healthOverall?.item_ira ?? 100).toFixed(2)}%
             </div>
           </div>
           <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700">
             <div className="text-[10px] font-bold text-indigo-600 uppercase">ความแม่นยำมูลค่า (Value IRA)</div>
             <div className="text-sm font-black font-mono text-indigo-600 mt-0.5">
-              {Number(healthOverall?.value_ira ?? 100).toFixed(2)}% (Grade {healthOverall?.grade || 'A'})
+              {Number(healthOverall?.ira_value_pct ?? healthOverall?.value_ira ?? 100).toFixed(2)}% (Grade {healthOverall?.grade || 'A'})
             </div>
           </div>
           <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700">

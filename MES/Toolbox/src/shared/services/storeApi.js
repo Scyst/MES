@@ -107,7 +107,8 @@ export const storeApi = {
     actualQty,
     isWrongLocation = false,
     remark = '',
-    confirmDiff = false
+    confirmDiff = false,
+    autoConfirm = false
   }) => {
     return await apiPost(BASE_URL, {
       action: 'cc_scan_tag',
@@ -116,7 +117,8 @@ export const storeApi = {
       actual_qty: actualQty,
       is_wrong_location: isWrongLocation ? 1 : 0,
       remark,
-      confirm_diff: confirmDiff ? 1 : 0
+      confirm_diff: confirmDiff ? 1 : 0,
+      auto_confirm: autoConfirm ? 1 : 0
     });
   },
 
@@ -451,6 +453,160 @@ export const storeApi = {
       count_id: countId,
       recount_qty: recountQty,
       remark
+    });
+  },
+
+  /**
+   * RM Receiving: Import Excel / Manual receiving rows (creates PENDING tags)
+   */
+  importExcel: async (rows = []) => {
+    return await apiPost(BASE_URL, {
+      action: 'import_excel',
+      data: JSON.stringify(rows)
+    });
+  },
+
+  /**
+   * RM Receiving: Group selected PENDING tags into a Master Pallet (MPL-...)
+   */
+  groupMasterPallet: async (serials = []) => {
+    return await apiPost(BASE_URL, {
+      action: 'group_master_pallet',
+      serials: JSON.stringify(serials)
+    });
+  },
+
+  /**
+   * RM Receiving: Edit tag metadata
+   */
+  editTag: async ({
+    serialNo,
+    poNumber = '',
+    warehouseNo = '',
+    palletNo = '',
+    ctnNumber = '',
+    weekNo = '',
+    remark = ''
+  }) => {
+    return await apiPost(BASE_URL, {
+      action: 'edit_tag',
+      serial_no: serialNo,
+      po_number: poNumber,
+      warehouse_no: warehouseNo,
+      pallet_no: palletNo,
+      ctn_number: ctnNumber,
+      week_no: weekNo,
+      remark
+    });
+  },
+
+  /**
+   * RM Receiving / Scanner: Transfer AVAILABLE tag(s) to another STORE location
+   */
+  transferTag: async ({ serials, toLocationId }) => {
+    return await apiPost(BASE_URL, {
+      action: 'transfer_tag',
+      serials: Array.isArray(serials) ? serials.join(',') : serials,
+      to_location: toLocationId
+    });
+  },
+
+  /**
+   * RM Receiving / Scanner: Direct issue AVAILABLE tag(s) to WIP/production location
+   */
+  issueRm: async ({ serials, toLocationId, forceFifo = false }) => {
+    return await apiPost(BASE_URL, {
+      action: 'issue_rm',
+      serials: Array.isArray(serials) ? serials.join(',') : serials,
+      to_location: toLocationId,
+      force_fifo: forceFifo ? 1 : 0
+    });
+  },
+
+  /**
+   * Inventory Details: Force issue a single AVAILABLE tag
+   */
+  forceIssueTag: async (serialNo) => {
+    return await apiPost(BASE_URL, {
+      action: 'force_issue_tag',
+      serial_no: serialNo
+    });
+  },
+
+  /**
+   * Inventory Details: Preview Store 1008 stock vs AVAILABLE tags
+   */
+  getSyncPreview: async (itemId) => {
+    return await apiGet(BASE_URL, {
+      action: 'get_sync_preview',
+      item_id: itemId
+    });
+  },
+
+  /**
+   * Inventory Details: Sync Store 1008 stock balance to match AVAILABLE tags
+   */
+  syncStoreStockWithTags: async (itemId) => {
+    return await apiPost(BASE_URL, {
+      action: 'sync_store_stock_with_tags',
+      item_id: itemId
+    });
+  },
+
+  /**
+   * Pending Approvals: Fetch pending transfer requests
+   */
+  getPendingTransfers: async ({ type = 'ALL', search = '', page = 1, limit = 100 } = {}) => {
+    return await apiGet(BASE_URL, {
+      action: 'get_pending_transfers',
+      type,
+      search,
+      page,
+      limit
+    });
+  },
+
+  /**
+   * Pending Approvals: Approve or cancel a single transfer request
+   */
+  processTransferRequest: async (transferId, actionStatus) => {
+    return await apiPost(BASE_URL, {
+      action: 'process_transfer_request',
+      transfer_id: transferId,
+      action_status: actionStatus // 'COMPLETED' | 'CANCELLED'
+    });
+  },
+
+  /**
+   * Pending Approvals: Bulk approve or cancel transfer requests
+   */
+  bulkProcessTransferRequest: async (transferIds = [], actionStatus) => {
+    return await apiPost(BASE_URL, {
+      action: 'bulk_process_transfer_request',
+      transfer_ids: JSON.stringify(transferIds),
+      action_status: actionStatus // 'COMPLETED' | 'CANCELLED'
+    });
+  },
+
+  /**
+   * Inventory Dashboard: Create transfer request with optional tag selection
+   */
+  createTransferRequest: async ({
+    itemId,
+    fromLocId,
+    toLocId,
+    quantity,
+    remark = '',
+    transferTags = []
+  }) => {
+    return await apiPost(BASE_URL, {
+      action: 'create_transfer_request',
+      item_id: itemId,
+      from_loc_id: fromLocId,
+      to_loc_id: toLocId,
+      quantity,
+      remark,
+      transfer_tags: Array.isArray(transferTags) ? transferTags.join(',') : transferTags
     });
   },
 

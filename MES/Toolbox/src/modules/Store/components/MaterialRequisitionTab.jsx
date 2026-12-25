@@ -787,7 +787,7 @@ export default function MaterialRequisitionTab() {
         type="button"
         onClick={() => setIsCartOpen(true)}
         aria-label="เปิดตะกร้าเบิกพัสดุ"
-        className="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white shadow-xl shadow-blue-600/30 flex items-center justify-center transition-all cursor-pointer"
+        className="fixed bottom-36 sm:bottom-20 right-5 z-40 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white shadow-xl shadow-blue-600/30 flex items-center justify-center transition-all cursor-pointer"
       >
         <ShoppingCart className="w-6 h-6" />
         {cartList.length > 0 && (

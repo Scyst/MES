@@ -1,12 +1,37 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft, Barcode, Volume2, VolumeX, Zap, CheckCircle2,
   AlertTriangle, RotateCcw, Send, Sparkles, Eye, EyeOff, Search,
-  Camera
+  Camera, Lock, X
 } from 'lucide-react';
 import { storeApi } from '../../../shared/services/storeApi';
 import { storeOfflineEngine } from '../utils/storeOfflineEngine';
+import { useModalDismiss } from '../utils/useModalDismiss';
 import QuickScannerModal from './QuickScannerModal';
+
+function maskSerial(serial) {
+  const s = String(serial || '');
+  if (s.length <= 6) return s;
+  return `${s.slice(0, 4)}****${s.slice(-4)}`;
+}
+
+function normalizeExpectedItems(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === 'object') {
+    const out = [];
+    Object.entries(raw).forEach(([key, val]) => {
+      if (Array.isArray(val)) {
+        val.forEach((it) => out.push(it));
+      } else if (val && typeof val === 'object') {
+        out.push({ tag_serial_no: val.tag_serial_no || val.serial_no || key, ...val });
+      }
+    });
+    return out;
+  }
+  return [];
+}
 
 // Synthesizer Audio Feedback (Web Audio API)
 function playBeep(type = 'success') {
@@ -44,12 +69,20 @@ function playBeep(type = 'success') {
 export default function CountingView({ session, onBack, onSessionFinished }) {
   const [tagInput, setTagInput] = useState('');
   const [qtyInput, setQtyInput] = useState('');
+  const [remarkInput, setRemarkInput] = useState('');
   const [isContinuous, setIsContinuous] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [blindCountMask, setBlindCountMask] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [listTab, setListTab] = useState('counted'); // 'counted' | 'expected'
   const [countedItems, setCountedItems] = useState(session?.counted_items || []);
-  const [expectedItems, setExpectedItems] = useState(session?.expected_items || []);
+  const [expectedItems] = useState(() => normalizeExpectedItems(session?.expected_items));
+  const [recountItems, setRecountItems] = useState(session?.recount_items || []);
+  const [recountTarget, setRecountTarget] = useState(null);
+  const [recountQtyInput, setRecountQtyInput] = useState('');
+  const [recountRemark, setRecountRemark] = useState('');
+  const [submittingRecount, setSubmittingRecount] = useState(false);
+  const onRecountBackdropClick = useModalDismiss(!!recountTarget, () => setRecountTarget(null));
   const [errorBanner, setErrorBanner] = useState('');
   const [successBanner, setSuccessBanner] = useState('');
   const [isSubmittingFinish, setIsSubmittingFinish] = useState(false);
@@ -57,6 +90,16 @@ export default function CountingView({ session, onBack, onSessionFinished }) {
   const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
 
   const inputRef = useRef(null);
+
+  const countedSerialSet = useMemo(
+    () => new Set(countedItems.map((x) => String(x.tag_serial_no || x.serial_no || '').trim())),
+    [countedItems]
+  );
+
+  const uncountedExpected = useMemo(
+    () => expectedItems.filter((it) => !countedSerialSet.has(String(it.tag_serial_no || it.serial_no || '').trim())),
+    [expectedItems, countedSerialSet]
+  );
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -113,7 +156,9 @@ export default function CountingView({ session, onBack, onSessionFinished }) {
     setSuccessBanner('');
     setLoading(true);
 
-    const actualQty = qtyInput ? parseFloat(qtyInput) : null;
+    const hasManualQty = qtyInput !== '' && qtyInput !== null && qtyInput !== undefined;
+    const actualQty = hasManualQty ? parseFloat(qtyInput) : null;
+    const useAutoConfirm = isContinuous && !hasManualQty;
 
     if (!storeOfflineEngine.isOnline()) {
       await enqueueOfflineScan(tag, actualQty);
@@ -126,28 +171,30 @@ export default function CountingView({ session, onBack, onSessionFinished }) {
         sessionId: session.session_id,
         tagSerialNo: tag,
         actualQty,
-        confirmDiff: false
+        remark: remarkInput.trim(),
+        confirmDiff: false,
+        autoConfirm: useAutoConfirm
       });
 
       if (res.success) {
         if (soundEnabled) playBeep('success');
         triggerVibrate(60);
 
-        // Update counted items
         const newItem = {
           tag_serial_no: tag,
           part_no: res.data?.part_no || res.part_no || 'TAG RECORD',
           part_description: res.data?.part_description || res.part_description || '',
-          actual_qty: res.data?.actual_qty || res.actual_qty || actualQty || 1,
+          actual_qty: res.data?.actual_qty ?? res.actual_qty ?? actualQty ?? 0,
           system_qty: res.data?.system_qty,
           is_wrong_location: res.data?.is_wrong_location || false,
           counted_at: new Date().toLocaleTimeString('th-TH')
         };
 
         setCountedItems((prev) => [newItem, ...prev.filter((x) => x.tag_serial_no !== tag)]);
-        setSuccessBanner(`สแกนแท็ก ${tag} สำเร็จ`);
+        setSuccessBanner(`สแกนแท็ก ${tag} สำเร็จ${useAutoConfirm ? ' (นับต่อเนื่องอัตโนมัติ)' : ''}`);
         setTagInput('');
         setQtyInput('');
+        setRemarkInput('');
         inputRef.current?.focus();
       } else {
         if (soundEnabled) playBeep('error');
@@ -186,7 +233,10 @@ export default function CountingView({ session, onBack, onSessionFinished }) {
       }
     }
 
-    if (!window.confirm(`ยืนยันการจบการตรวจนับคลัง "${session.location_name}" (นับแล้ว ${countedItems.length} รายการ)? ระบบจะส่งยอดดิฟเข้าสู่คิวรออนุมัติโดยหัวหน้างาน`)) {
+    const uncountedNote = uncountedExpected.length > 0
+      ? `\n\n⚠️ ยังมีแท็กที่ยังไม่ได้นับอีก ${uncountedExpected.length} รายการ (อาจถูกปรับเป็น 0 หากยืนยันจบ)`
+      : '';
+    if (!window.confirm(`ยืนยันการจบการตรวจนับคลัง "${session.location_name}" (นับแล้ว ${countedItems.length} รายการ)?${uncountedNote}\nระบบจะส่งยอดดิฟเข้าสู่คิวรออนุมัติโดยหัวหน้างาน`)) {
       return;
     }
 
@@ -318,6 +368,34 @@ export default function CountingView({ session, onBack, onSessionFinished }) {
         </div>
       </div>
 
+      {/* Tier 2 Blind Recount Banner */}
+      {recountItems.length > 0 && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 space-y-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-200">
+              <Lock className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <span>พบรายการรอตรวจนับซ้ำรอบ 2 (Tier 2 Blind Recount): {recountItems.length} รายการ</span>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {recountItems.map((rc) => (
+              <button
+                key={rc.count_id}
+                type="button"
+                onClick={() => {
+                  setRecountTarget(rc);
+                  setRecountQtyInput('');
+                  setRecountRemark('');
+                }}
+                className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer"
+              >
+                นับซ้ำ #{rc.count_id} ({rc.serial_no || rc.item_no || 'TAG'})
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Notifications */}
       {errorBanner && (
         <div className="p-3 text-xs font-semibold bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 rounded-xl border border-red-200 dark:border-red-800 flex items-center gap-2">
@@ -387,17 +465,50 @@ export default function CountingView({ session, onBack, onSessionFinished }) {
             </button>
           </div>
         </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={remarkInput}
+            onChange={(e) => setRemarkInput(e.target.value)}
+            placeholder="หมายเหตุ (ถ้าพบยอดต่าง / ผิดตำแหน่ง)..."
+            className="flex-1 min-w-[200px] text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50"
+          />
+          {isContinuous && !qtyInput && (
+            <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+              โหมดนับต่อเนื่อง: เว้นว่างช่องจำนวนเพื่อยืนยันยอดอัตโนมัติ (auto_confirm)
+            </span>
+          )}
+        </div>
       </form>
 
-      {/* Counted Items Display - Dual Mode */}
+      {/* Counted / Expected Items Display */}
       <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl sm:rounded-2xl shadow-sm flex flex-col overflow-hidden min-h-0">
-        <div className="px-4 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30 flex-shrink-0">
-          <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-            <span>รายการที่นับแล้วในเซสชั่นนี้</span>
-            <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[11px] font-mono">
-              {countedItems.length}
-            </span>
-          </h3>
+        <div className="px-4 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-800/30 flex-shrink-0">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setListTab('counted')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                listTab === 'counted'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              นับแล้ว ({countedItems.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setListTab('expected')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                listTab === 'expected'
+                  ? 'bg-amber-600 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              ต้องหา ({uncountedExpected.length})
+            </button>
+          </div>
 
           <button
             type="button"
@@ -411,7 +522,35 @@ export default function CountingView({ session, onBack, onSessionFinished }) {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {countedItems.length === 0 ? (
+          {listTab === 'expected' ? (
+            uncountedExpected.length === 0 ? (
+              <div className="py-16 text-center text-emerald-600 font-bold text-xs">
+                <CheckCircle2 className="w-10 h-10 mx-auto mb-2 opacity-80" />
+                ครบถ้วน! ไม่มีรายการคงค้างที่ต้องหาในรอบนี้
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                {uncountedExpected.map((it, idx) => {
+                  const serial = it.tag_serial_no || it.serial_no || '-';
+                  return (
+                    <div key={idx} className="px-4 py-3 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                          {blindCountMask ? maskSerial(serial) : serial}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {it.item_no || it.part_no || '-'} {it.part_description ? `— ${it.part_description}` : ''}
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 text-[10px] font-bold flex-shrink-0">
+                        ยังไม่นับ
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          ) : countedItems.length === 0 ? (
             <div className="py-20 text-center text-slate-400">
               <Barcode className="w-10 h-10 mx-auto mb-3 opacity-40" />
               <p className="text-sm font-semibold">ยังไม่มีรายการที่ตรวจนับ</p>
@@ -583,6 +722,84 @@ export default function CountingView({ session, onBack, onSessionFinished }) {
           setTagInput(scannedCode);
         }}
       />
+
+      {/* Tier 2 Blind Recount Modal */}
+      {recountTarget && createPortal(
+        <div
+          onClick={onRecountBackdropClick}
+          className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn"
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (recountQtyInput === '' || Number(recountQtyInput) < 0) {
+                alert('กรุณากรอกจำนวนที่นับได้ (>= 0)');
+                return;
+              }
+              setSubmittingRecount(true);
+              try {
+                const res = await storeApi.submitRecount({
+                  countId: recountTarget.count_id,
+                  recountQty: Number(recountQtyInput),
+                  remark: recountRemark.trim()
+                });
+                if (res?.success) {
+                  setRecountItems((prev) => prev.filter((x) => x.count_id !== recountTarget.count_id));
+                  setSuccessBanner(`ส่งผลนับซ้ำรอบ 2 รายการ #${recountTarget.count_id} สำเร็จ`);
+                  setRecountTarget(null);
+                } else {
+                  alert(res?.message || 'ไม่สามารถบันทึกผลนับซ้ำได้');
+                }
+              } catch (err) {
+                alert(err?.message || 'เกิดข้อผิดพลาดในการส่งผลนับซ้ำ');
+              } finally {
+                setSubmittingRecount(false);
+              }
+            }}
+            className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-5 space-y-3 text-xs"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="text-sm font-bold text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                <Lock className="w-4 h-4" />
+                <span>นับซ้ำรอบ 2 (Blind Recount) #{recountTarget.count_id}</span>
+              </h3>
+              <button type="button" onClick={() => setRecountTarget(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+              <div className="font-mono font-bold text-slate-900 dark:text-slate-100">{recountTarget.serial_no || '-'}</div>
+              <div className="text-[11px] text-slate-600 dark:text-slate-300">{recountTarget.item_no || recountTarget.part_no} — {recountTarget.part_description || ''}</div>
+            </div>
+            <div>
+              <label className="block font-bold mb-1">จำนวนที่นับได้จริงรอบ 2 *</label>
+              <input
+                type="number"
+                step="any"
+                min="0"
+                required
+                value={recountQtyInput}
+                onChange={(e) => setRecountQtyInput(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono font-bold text-base"
+              />
+            </div>
+            <div>
+              <label className="block font-bold mb-1">หมายเหตุการนับซ้ำ</label>
+              <textarea
+                rows={2}
+                value={recountRemark}
+                onChange={(e) => setRecountRemark(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setRecountTarget(null)} className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer">ยกเลิก</button>
+              <button type="submit" disabled={submittingRecount} className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer disabled:opacity-50">
+                {submittingRecount ? 'กำลังบันทึก...' : 'ส่งผลนับซ้ำ'}
+              </button>
+            </div>
+          </form>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

@@ -2951,12 +2951,16 @@ try {
                     s.filter_sub_type,
                     (SELECT COUNT(*) 
                      FROM dbo.INVENTORY_CYCLE_COUNTS cc WITH (NOLOCK) 
-                     WHERE cc.location_id = l.location_id AND cc.is_flagged_recount = 1 AND cc.status = 'PENDING') as recount_needed_count
+                     WHERE cc.location_id = l.location_id
+                       AND cc.is_flagged_recount = 1
+                       AND cc.status = 'FLAGGED_FOR_RECOUNT'
+                       AND cc.recount_qty IS NULL) as recount_needed_count
                 FROM dbo.LOCATIONS l WITH (NOLOCK)
                 OUTER APPLY (
                     SELECT TOP 1 cs.session_id, cs.status, cs.filter_material_type, cs.filter_sub_type
                     FROM dbo.CYCLE_COUNT_SESSIONS cs WITH (NOLOCK)
                     WHERE cs.location_id = l.location_id
+                      AND cs.created_at >= DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)
                     ORDER BY cs.session_id DESC
                 ) s
                 WHERE l.location_type = 'STORE' AND l.is_active = 1

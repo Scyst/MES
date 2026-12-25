@@ -3,7 +3,7 @@ import {
   Boxes, Package, Search, Filter, RefreshCw, Printer, Download,
   Trash2, QrCode, CheckCircle2, Clock, AlertTriangle, ArrowRight,
   X, CheckSquare, Square, ChevronLeft, ChevronRight, Eye, Layers,
-  ExternalLink, FileSpreadsheet, MapPin
+  ExternalLink, FileSpreadsheet, MapPin, Upload, PlusCircle, Pencil, Send
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { QRCodeSVG } from 'qrcode.react';
@@ -12,6 +12,7 @@ import { storeOfflineEngine } from '../utils/storeOfflineEngine';
 import { buildRmZpl, printRmTagElementHtml } from '../utils/rmTagPrinter';
 import { isUsbPrinterConnected, sendRawZplToUsb } from '../../Production/utils/thermalPrinter';
 import { useModalDismiss } from '../utils/useModalDismiss';
+import QuickScannerModal from './QuickScannerModal';
 
 export default function RmReceivingTab() {
   // Filters & State (local Bangkok date)
@@ -60,6 +61,35 @@ export default function RmReceivingTab() {
   const [loadingPrint, setLoadingPrint] = useState(false);
   const printTagsRef = useRef(null);
 
+  // Import Excel Modal
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const onImportBackdropClick = useModalDismiss(isImportModalOpen, () => setIsImportModalOpen(false));
+  const [importRows, setImportRows] = useState([]);
+  const [importError, setImportError] = useState('');
+  const [importing, setImporting] = useState(false);
+
+  // Manual Entry Modal
+  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
+  const onManualBackdropClick = useModalDismiss(isManualModalOpen, () => setIsManualModalOpen(false));
+  const [manualForm, setManualForm] = useState({
+    item_no: '', qty: '', tag_count: 1, po_number: '', warehouse_no: '', pallet_no: '', ctn_number: '', week: '', received_date: todayStr, remark: ''
+  });
+  const [savingManual, setSavingManual] = useState(false);
+
+  // Edit Tag Modal
+  const [editTagTarget, setEditTagTarget] = useState(null);
+  const onEditTagBackdropClick = useModalDismiss(!!editTagTarget, () => setEditTagTarget(null));
+  const [editForm, setEditForm] = useState({ po_number: '', warehouse_no: '', pallet_no: '', ctn_number: '', week_no: '', remark: '' });
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  // Interactive Scanner Action State inside Trace Modal
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [allLocations, setAllLocations] = useState([]);
+  const [actionLocationId, setActionLocationId] = useState('');
+  const [runningTagAction, setRunningTagAction] = useState(false);
+  const [actionFeedback, setActionFeedback] = useState(null);
+  const [groupingPallet, setGroupingPallet] = useState(false);
+
   // Load Tags List
   const fetchTags = async (targetPage = page) => {
     setLoading(true);
@@ -88,19 +118,23 @@ export default function RmReceivingTab() {
     }
   };
 
-  // Load warehouse locations once
+  // Load warehouse locations once (STORE + WIP for Transfer/Direct Issue)
   useEffect(() => {
-    storeApi.getLocationZones()
+    storeApi.getMasterData()
       .then(res => {
         if (res && res.success) {
-          const rawLocs = Array.isArray(res.locations) ? res.locations : [];
-          const locs = rawLocs.map(l => ({
-            location_id: l.location_id,
-            location_name: l.location_name,
-            zone_name: l.zone_name || '-'
-          }));
-          setLocations(locs);
-          if (locs.length > 0) setSelectedLocationId(String(locs[0].location_id));
+          const rawAll = Array.isArray(res.data?.locations) ? res.data.locations : [];
+          setAllLocations(rawAll);
+          const storeLocs = rawAll
+            .filter(l => String(l.location_type || '').toUpperCase() === 'STORE')
+            .map(l => ({
+              location_id: l.location_id,
+              location_name: l.location_name,
+              zone_name: l.zone_name || '-'
+            }));
+          const fallbackLocs = storeLocs.length > 0 ? storeLocs : rawAll;
+          setLocations(fallbackLocs);
+          if (fallbackLocs.length > 0) setSelectedLocationId(String(fallbackLocs[0].location_id));
         }
       })
       .catch(err => console.error('Failed to load locations:', err));
@@ -241,13 +275,14 @@ export default function RmReceivingTab() {
     }
   };
 
-  // Print Selected Tags
-  const handleOpenPrintModal = async () => {
-    if (selectedSerials.length === 0) return;
+  // Print Selected or Single Tags
+  const handleOpenPrintModal = async (serialOverride = null) => {
+    const targetSerials = Array.isArray(serialOverride) ? serialOverride : selectedSerials;
+    if (targetSerials.length === 0) return;
     setIsPrintModalOpen(true);
     setLoadingPrint(true);
     try {
-      const res = await storeApi.getPrintTags(selectedSerials);
+      const res = await storeApi.getPrintTags(targetSerials);
       if (res && res.success) {
         setPrintTagsData(res.data || []);
       }
@@ -255,6 +290,258 @@ export default function RmReceivingTab() {
       console.error('Print fetch error:', err);
     } finally {
       setLoadingPrint(false);
+    }
+  };
+
+  // Group Master Pallet (MPL-...)
+  const handleGroupMasterPallet = async () => {
+    if (selectedSerials.length === 0) return;
+    if (!window.confirm(`ยืนยันจัดกลุ่ม Master Pallet (${selectedSerials.length} แท็ก)?`)) return;
+    setGroupingPallet(true);
+    try {
+      const res = await storeApi.groupMasterPallet(selectedSerials);
+      if (res?.success) {
+        alert(res.message || `จัดกลุ่มพาเลทสำเร็จ: ${res.master_pallet_no || ''}`);
+        setSelectedSerials([]);
+        fetchTags(page);
+      } else {
+        alert(res?.message || 'ไม่สามารถจัดกลุ่มพาเลทได้ (เฉพาะแท็ก PENDING)');
+      }
+    } catch (err) {
+      alert(err?.message || 'เกิดข้อผิดพลาดในการจัดกลุ่มพาเลท');
+    } finally {
+      setGroupingPallet(false);
+    }
+  };
+
+  // Import Excel Template Download & Parser
+  const handleDownloadTemplate = () => {
+    const sample = [{
+      item_no: '20004917',
+      qty: 300,
+      received_date: todayStr,
+      warehouse_no: 'INV-001',
+      po_number: 'PO-00001',
+      pallet_no: 'PLT-01',
+      ctn_number: 'CTN-01',
+      week: '',
+      des: '',
+      category: '',
+      remark: ''
+    }];
+    const ws = XLSX.utils.json_to_sheet(sample);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'RM_Import_Template');
+    XLSX.writeFile(wb, 'RM_Receiving_Import_Template.xlsx');
+  };
+
+  const handleImportFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportError('');
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const wb = XLSX.read(evt.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        const mapped = json
+          .map((r) => {
+            const norm = {};
+            Object.keys(r).forEach((k) => {
+              norm[String(k).toLowerCase().replace(/[^a-z0-9]/g, '')] = r[k];
+            });
+            const itemNo = String(norm.itemno ?? norm.sapno ?? norm.partno ?? '').trim();
+            const rawQty = String(norm.qty ?? norm.quantity ?? norm.qtyperpallet ?? '').replace(/,/g, '').trim();
+            return {
+              item_no: itemNo,
+              qty: rawQty,
+              received_date: String(norm.receiveddate ?? norm.date ?? todayStr).trim() || todayStr,
+              warehouse_no: String(norm.warehouseno ?? norm.invoiceno ?? norm.invoice ?? '').trim(),
+              po_number: String(norm.ponumber ?? norm.pono ?? norm.po ?? '').trim(),
+              pallet_no: String(norm.palletno ?? norm.pallet ?? '').trim(),
+              ctn_number: String(norm.ctnnumber ?? norm.ctnno ?? norm.ctn ?? '').trim(),
+              week: String(norm.week ?? norm.weekno ?? '').trim(),
+              des: String(norm.des ?? norm.description ?? '').trim(),
+              category: String(norm.category ?? '').trim(),
+              remark: String(norm.remark ?? norm.notes ?? '').trim()
+            };
+          })
+          .filter((r) => r.item_no !== '');
+        if (mapped.length === 0) {
+          setImportError('ไม่พบแถวข้อมูลที่มี item_no / SAP_NO ในไฟล์');
+        }
+        setImportRows(mapped);
+      } catch (err) {
+        setImportError('อ่านไฟล์ Excel ไม่สำเร็จ: ' + err.message);
+        setImportRows([]);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleConfirmImport = async () => {
+    if (importRows.length === 0) return;
+    setImporting(true);
+    setImportError('');
+    try {
+      const res = await storeApi.importExcel(importRows);
+      if (res?.success) {
+        const created = Array.isArray(res.data) ? res.data : [];
+        setIsImportModalOpen(false);
+        setImportRows([]);
+        fetchTags(1);
+        if (created.length > 0 && window.confirm(`นำเข้าสำเร็จ ${created.length} แท็ก! ต้องการเปิดตัวอย่างพิมพ์แท็กทันทีหรือไม่?`)) {
+          handleOpenPrintModal(created.map((x) => x.serial_no).filter(Boolean));
+        }
+      } else {
+        setImportError(res?.message || 'นำเข้าข้อมูลไม่สำเร็จ');
+      }
+    } catch (err) {
+      setImportError(err?.message || 'เกิดข้อผิดพลาดในการนำเข้าข้อมูล');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  // Manual Entry Submit
+  const handleManualSubmit = async (e) => {
+    e.preventDefault();
+    const cleanQty = String(manualForm.qty || '').replace(/,/g, '').trim();
+    const count = Math.max(1, parseInt(manualForm.tag_count, 10) || 1);
+    if (!manualForm.item_no.trim() || !cleanQty || Number(cleanQty) <= 0) {
+      alert('กรุณาระบุรหัสสินค้าและจำนวน (> 0) ให้ถูกต้อง');
+      return;
+    }
+    const rows = Array.from({ length: count }, (_, idx) => ({
+      item_no: manualForm.item_no.trim(),
+      qty: Number(cleanQty),
+      received_date: manualForm.received_date || todayStr,
+      warehouse_no: manualForm.warehouse_no.trim(),
+      po_number: manualForm.po_number.trim(),
+      pallet_no: count > 1 && manualForm.pallet_no.trim() ? `${manualForm.pallet_no.trim()}-${idx + 1}` : manualForm.pallet_no.trim(),
+      ctn_number: manualForm.ctn_number.trim(),
+      week: manualForm.week.trim(),
+      des: '',
+      category: '',
+      remark: manualForm.remark.trim()
+    }));
+    setSavingManual(true);
+    try {
+      const res = await storeApi.importExcel(rows);
+      if (res?.success) {
+        const created = Array.isArray(res.data) ? res.data : [];
+        setIsManualModalOpen(false);
+        setManualForm({ item_no: '', qty: '', tag_count: 1, po_number: '', warehouse_no: '', pallet_no: '', ctn_number: '', week: '', received_date: todayStr, remark: '' });
+        fetchTags(1);
+        if (created.length > 0 && window.confirm(`สร้างแท็กสำเร็จ ${created.length} ใบ! ต้องการเปิดตัวอย่างพิมพ์ทันทีหรือไม่?`)) {
+          handleOpenPrintModal(created.map((x) => x.serial_no).filter(Boolean));
+        }
+      } else {
+        alert(res?.message || 'ไม่สามารถสร้างแท็กได้');
+      }
+    } catch (err) {
+      alert(err?.message || 'เกิดข้อผิดพลาดในการสร้างแท็ก');
+    } finally {
+      setSavingManual(false);
+    }
+  };
+
+  // Edit Tag Submit
+  const openEditTag = (t) => {
+    setEditTagTarget(t);
+    setEditForm({
+      po_number: t.po_number || '',
+      warehouse_no: t.warehouse_no || '',
+      pallet_no: t.pallet_no || '',
+      ctn_number: t.ctn_number || '',
+      week_no: t.week_no || '',
+      remark: t.remark || ''
+    });
+  };
+
+  const handleSaveEditTag = async (e) => {
+    e.preventDefault();
+    if (!editTagTarget) return;
+    setSavingEdit(true);
+    try {
+      const res = await storeApi.editTag({
+        serialNo: editTagTarget.serial_no,
+        poNumber: editForm.po_number,
+        warehouseNo: editForm.warehouse_no,
+        palletNo: editForm.pallet_no,
+        ctnNumber: editForm.ctn_number,
+        weekNo: editForm.week_no,
+        remark: editForm.remark
+      });
+      if (res?.success) {
+        setEditTagTarget(null);
+        fetchTags(page);
+      } else {
+        alert(res?.message || 'ไม่สามารถบันทึกการแก้ไขได้');
+      }
+    } catch (err) {
+      alert(err?.message || 'เกิดข้อผิดพลาดในการแก้ไขแท็ก');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  // Interactive Scanner Action Handler (Put-Away / Transfer / Direct Issue)
+  const handleTraceTagAction = async () => {
+    const info = traceData?.tag_info;
+    if (!info || !actionLocationId) {
+      alert('กรุณาเลือกคลัง/ไลน์ปลายทางก่อนดำเนินการ');
+      return;
+    }
+    const status = String(info.status || '').toUpperCase();
+    const targetLoc = allLocations.find((l) => String(l.location_id) === String(actionLocationId));
+    const targetType = String(targetLoc?.location_type || '').toUpperCase();
+    setRunningTagAction(true);
+    setActionFeedback(null);
+    try {
+      if (status === 'PENDING') {
+        const res = await storeApi.receiveScannedTag({ barcode: info.serial_no, locationId: Number(actionLocationId) });
+        if (res?.success) {
+          setActionFeedback({ type: 'success', message: res.message || `รับเข้า ${targetLoc?.location_name || ''} สำเร็จ` });
+          await executeTrace(info.serial_no);
+          fetchTags(page);
+        } else {
+          setActionFeedback({ type: 'error', message: res?.message || 'รับเข้าไม่สำเร็จ' });
+        }
+      } else if (status === 'AVAILABLE') {
+        if (targetType === 'STORE') {
+          const res = await storeApi.transferTag({ serials: info.serial_no, toLocationId: Number(actionLocationId) });
+          if (res?.success) {
+            setActionFeedback({ type: 'success', message: res.message || `โอนย้ายไป ${targetLoc?.location_name || ''} สำเร็จ` });
+            await executeTrace(info.serial_no);
+            fetchTags(page);
+          } else {
+            setActionFeedback({ type: 'error', message: res?.message || 'โอนย้ายไม่สำเร็จ' });
+          }
+        } else {
+          let res = await storeApi.issueRm({ serials: info.serial_no, toLocationId: Number(actionLocationId), forceFifo: false });
+          if (res && !res.success && res.require_fifo_confirm) {
+            const ok = window.confirm(`${res.message || 'มีแท็กเก่ากว่าตามหลัก FIFO'}\n\nต้องการยืนยันจ่ายแท็กนี้แทนหรือไม่?`);
+            if (!ok) {
+              setRunningTagAction(false);
+              return;
+            }
+            res = await storeApi.issueRm({ serials: info.serial_no, toLocationId: Number(actionLocationId), forceFifo: true });
+          }
+          if (res?.success) {
+            setActionFeedback({ type: 'success', message: res.message || `เบิกจ่ายไป ${targetLoc?.location_name || ''} สำเร็จ` });
+            await executeTrace(info.serial_no);
+            fetchTags(page);
+          } else {
+            setActionFeedback({ type: 'error', message: res?.message || 'เบิกจ่ายไม่สำเร็จ' });
+          }
+        }
+      }
+    } catch (err) {
+      setActionFeedback({ type: 'error', message: err?.message || 'ดำเนินการไม่สำเร็จ' });
+    } finally {
+      setRunningTagAction(false);
     }
   };
 
@@ -474,18 +761,38 @@ export default function RmReceivingTab() {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
           <button
-            onClick={() => handleOpenTrace('')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 text-white hover:bg-cyan-700 transition-colors shadow-sm"
+            type="button"
+            onClick={() => { setImportError(''); setImportRows([]); setIsImportModalOpen(true); }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer"
           >
-            <QrCode className="w-3.5 h-3.5" />
-            <span>สแกน / ค้นหาแท็ก</span>
+            <Upload className="w-3.5 h-3.5" />
+            <span>นำเข้า Excel</span>
           </button>
 
           <button
+            type="button"
+            onClick={() => setIsManualModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm cursor-pointer"
+          >
+            <PlusCircle className="w-3.5 h-3.5" />
+            <span>รับเข้ามือ</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setActionFeedback(null); handleOpenTrace(''); }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 text-white hover:bg-cyan-700 transition-colors shadow-sm cursor-pointer"
+          >
+            <QrCode className="w-3.5 h-3.5" />
+            <span>สแกนรับ / ย้าย / จ่าย</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleExportExcel}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
             <span>Export Excel</span>
@@ -501,18 +808,30 @@ export default function RmReceivingTab() {
             <span>เลือกแล้ว {selectedSerials.length} รายการ</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={() => setIsReceiveModalOpen(true)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>ยืนยันรับเข้าสต็อก</span>
             </button>
 
             <button
-              onClick={handleOpenPrintModal}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors"
+              type="button"
+              disabled={groupingPallet}
+              onClick={handleGroupMasterPallet}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>จัดกลุ่ม Master Pallet</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleOpenPrintModal()}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>พิมพ์แท็ก ({selectedSerials.length})</span>
@@ -555,7 +874,7 @@ export default function RmReceivingTab() {
                 <th className="p-3 font-bold text-slate-600 dark:text-slate-300">Part No / Description</th>
                 <th className="p-3 font-bold text-slate-600 dark:text-slate-300 text-right">จำนวน (PCS)</th>
                 <th className="p-3 font-bold text-slate-600 dark:text-slate-300">PO / Pallet</th>
-                <th className="p-3 font-bold text-slate-600 dark:text-slate-300">Location</th>
+                <th className="p-3 font-bold text-slate-600 dark:text-slate-300">Invoice No.</th>
                 <th className="p-3 font-bold text-slate-600 dark:text-slate-300 text-center">สถานะ</th>
                 <th className="p-3 font-bold text-slate-600 dark:text-slate-300 text-center">พิมพ์</th>
                 <th className="p-3 font-bold text-slate-600 dark:text-slate-300 text-center">จัดการ</th>
@@ -675,20 +994,40 @@ export default function RmReceivingTab() {
                       <td className="p-3 text-center">
                         <div className="flex items-center justify-center gap-1">
                           <button
-                            onClick={() => handleOpenTrace(t.serial_no)}
-                            className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-slate-100 transition-colors"
-                            title="ส่องประวัติแท็ก"
+                            type="button"
+                            onClick={() => { setActionFeedback(null); handleOpenTrace(t.serial_no); }}
+                            className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                            title="ส่องประวัติ / รับเข้า / ย้าย / จ่าย"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
 
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPrintModal([t.serial_no])}
+                            className="p-1 rounded text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                            title="พิมพ์แท็กซ้ำ (Re-print)"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => openEditTag(t)}
+                            className="p-1 rounded text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
+                            title="แก้ไขข้อมูลแท็ก"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+
                           {t.status === 'PENDING' && (
                             <button
+                              type="button"
                               onClick={() => {
                                 setSelectedSerials([t.serial_no]);
                                 setIsReceiveModalOpen(true);
                               }}
-                              className="p-1 rounded text-emerald-600 hover:bg-emerald-50 transition-colors"
+                              className="p-1 rounded text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer"
                               title="รับเข้าสต็อก"
                             >
                               <Download className="w-3.5 h-3.5" />
@@ -697,8 +1036,9 @@ export default function RmReceivingTab() {
 
                           {['PENDING', 'AVAILABLE'].includes(t.status) && (
                             <button
+                              type="button"
                               onClick={() => handleDeleteSingle(t.serial_no)}
-                              className="p-1 rounded text-red-500 hover:bg-red-50 transition-colors"
+                              className="p-1 rounded text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                               title="ลบแท็ก"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -828,9 +1168,19 @@ export default function RmReceivingTab() {
                 />
               </div>
               <button
+                type="button"
+                onClick={() => setIsCameraOpen(true)}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 text-white hover:bg-cyan-700 inline-flex items-center gap-1 cursor-pointer"
+                title="สแกนด้วยกล้อง"
+              >
+                <QrCode className="w-3.5 h-3.5" />
+                <span>กล้อง</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => executeTrace(traceSearchCode)}
                 disabled={loadingTrace || !traceSearchCode}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
               >
                 {loadingTrace ? 'ค้นหา...' : 'ตรวจสอบ'}
               </button>
@@ -914,6 +1264,63 @@ export default function RmReceivingTab() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Interactive Action Panel (Put-Away / Transfer / Direct Issue) */}
+                  {['PENDING', 'AVAILABLE'].includes(String(traceData.tag_info?.status || '').toUpperCase()) && (
+                    <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-2.5 text-xs">
+                      <div className="font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                        <Send className="w-3.5 h-3.5" />
+                        <span>
+                          {String(traceData.tag_info?.status).toUpperCase() === 'PENDING'
+                            ? 'รับเข้าคลังจัดเก็บ (Put-Away)'
+                            : 'โอนย้ายคลัง (STORE) / เบิกจ่ายตรง (WIP)'}
+                        </span>
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <select
+                          value={actionLocationId}
+                          onChange={(e) => setActionLocationId(e.target.value)}
+                          className="flex-1 px-2.5 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 text-xs"
+                        >
+                          <option value="">-- เลือก Location ปลายทาง --</option>
+                          {String(traceData.tag_info?.status).toUpperCase() === 'PENDING'
+                            ? locations.map((l) => (
+                                <option key={l.location_id} value={String(l.location_id)}>
+                                  {l.location_name} (STORE)
+                                </option>
+                              ))
+                            : allLocations.map((l) => (
+                                <option key={l.location_id} value={String(l.location_id)}>
+                                  {l.location_name} ({l.location_type === 'STORE' ? 'โอนย้าย STORE' : `เบิกจ่าย ${l.location_type}`})
+                                </option>
+                              ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={runningTagAction || !actionLocationId}
+                          onClick={handleTraceTagAction}
+                          className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                        >
+                          {runningTagAction
+                            ? 'กำลังบันทึก...'
+                            : String(traceData.tag_info?.status).toUpperCase() === 'PENDING'
+                              ? 'ยืนยันรับเข้า'
+                              : 'ยืนยันดำเนินการ'}
+                        </button>
+                      </div>
+                      {actionFeedback && (
+                        <div
+                          className={`px-2.5 py-1.5 rounded-lg font-semibold ${
+                            actionFeedback.type === 'success'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                          }`}
+                        >
+                          {actionFeedback.message}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Transaction Timeline */}
                   <div>
@@ -1118,6 +1525,126 @@ export default function RmReceivingTab() {
           </div>
         </div>
       )}
+
+      {/* MODAL: Import Excel */}
+      {isImportModalOpen && (
+        <div onClick={onImportBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[88vh] flex flex-col text-xs">
+            <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Upload className="w-4 h-4 text-indigo-600" />
+                <span>นำเข้าข้อมูลรับเข้าจาก Excel (สร้างแท็ก PENDING)</span>
+              </h3>
+              <button type="button" onClick={() => setIsImportModalOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="space-y-3 overflow-y-auto flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImportFileChange} className="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
+                <button type="button" onClick={handleDownloadTemplate} className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer">
+                  <Download className="w-3.5 h-3.5" /> ดาวน์โหลด Template
+                </button>
+              </div>
+              {importError && (
+                <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-semibold">{importError}</div>
+              )}
+              {importRows.length > 0 && (
+                <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-auto max-h-60">
+                  <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 font-bold text-slate-600 dark:text-slate-300">ตัวอย่างข้อมูล ({importRows.length} แถว — แสดง 20 แถวแรก)</div>
+                  <table className="w-full text-left text-[11px]">
+                    <thead><tr className="border-b border-slate-200 dark:border-slate-700"><th className="p-2">item_no</th><th className="p-2 text-right">qty</th><th className="p-2">PO</th><th className="p-2">Invoice</th><th className="p-2">Pallet</th><th className="p-2">Date</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {importRows.slice(0, 20).map((r, i) => (
+                        <tr key={i}><td className="p-2 font-mono font-bold">{r.item_no}</td><td className="p-2 text-right font-mono">{r.qty}</td><td className="p-2 font-mono">{r.po_number || '-'}</td><td className="p-2 font-mono">{r.warehouse_no || '-'}</td><td className="p-2 font-mono">{r.pallet_no || '-'}</td><td className="p-2 font-mono">{r.received_date}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 pt-3 mt-3 border-t border-slate-200 dark:border-slate-800">
+              <button type="button" onClick={() => setIsImportModalOpen(false)} className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer">ยกเลิก</button>
+              <button type="button" disabled={importing || importRows.length === 0} onClick={handleConfirmImport} className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold disabled:opacity-50 cursor-pointer">
+                {importing ? 'กำลังนำเข้า...' : `ยืนยันนำเข้า (${importRows.length} แท็ก)`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: Manual Entry */}
+      {isManualModalOpen && (
+        <div onClick={onManualBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+          <form onSubmit={handleManualSubmit} className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 text-xs space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <PlusCircle className="w-4 h-4 text-blue-600" />
+                <span>เพิ่มข้อมูลรับเข้า (Manual Entry)</span>
+              </h3>
+              <button type="button" onClick={() => setIsManualModalOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2 sm:col-span-1"><label className="block font-bold mb-1">รหัสสินค้า (SAP / Part No) *</label><input required value={manualForm.item_no} onChange={(e) => setManualForm({ ...manualForm, item_no: e.target.value })} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div><label className="block font-bold mb-1">จำนวนต่อแท็ก *</label><input required type="number" min="0.001" step="any" value={manualForm.qty} onChange={(e) => setManualForm({ ...manualForm, qty: e.target.value })} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div><label className="block font-bold mb-1">จำนวนแท็กที่สร้าง</label><input type="number" min="1" max="100" value={manualForm.tag_count} onChange={(e) => setManualForm({ ...manualForm, tag_count: e.target.value })} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div><label className="block font-bold mb-1">วันที่รับเข้า</label><input type="date" value={manualForm.received_date} onChange={(e) => setManualForm({ ...manualForm, received_date: e.target.value })} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+              <div><label className="block font-bold mb-1">PO Number</label><input value={manualForm.po_number} onChange={(e) => setManualForm({ ...manualForm, po_number: e.target.value })} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div><label className="block font-bold mb-1">Invoice No.</label><input value={manualForm.warehouse_no} onChange={(e) => setManualForm({ ...manualForm, warehouse_no: e.target.value })} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div><label className="block font-bold mb-1">Pallet No.</label><input value={manualForm.pallet_no} onChange={(e) => setManualForm({ ...manualForm, pallet_no: e.target.value })} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div><label className="block font-bold mb-1">CTN No.</label><input value={manualForm.ctn_number} onChange={(e) => setManualForm({ ...manualForm, ctn_number: e.target.value })} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div className="col-span-2"><label className="block font-bold mb-1">หมายเหตุ</label><input value={manualForm.remark} onChange={(e) => setManualForm({ ...manualForm, remark: e.target.value })} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button type="button" onClick={() => setIsManualModalOpen(false)} className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer">ยกเลิก</button>
+              <button type="submit" disabled={savingManual} className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer disabled:opacity-50">{savingManual ? 'กำลังบันทึก...' : 'สร้างแท็ก'}</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL: Edit Tag */}
+      {editTagTarget && (
+        <div onClick={onEditTagBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+          <form onSubmit={handleSaveEditTag} className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 text-xs space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">แก้ไขแท็ก: <span className="font-mono text-blue-600">{editTagTarget.serial_no}</span></h3>
+              <button type="button" onClick={() => setEditTagTarget(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div><label className="block font-bold mb-1">PO Number</label><input value={editForm.po_number} onChange={(e) => setEditForm({ ...editForm, po_number: e.target.value })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div><label className="block font-bold mb-1">Invoice No.</label><input value={editForm.warehouse_no} onChange={(e) => setEditForm({ ...editForm, warehouse_no: e.target.value })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div><label className="block font-bold mb-1">Pallet No.</label><input value={editForm.pallet_no} onChange={(e) => setEditForm({ ...editForm, pallet_no: e.target.value })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div><label className="block font-bold mb-1">CTN No.</label><input value={editForm.ctn_number} onChange={(e) => setEditForm({ ...editForm, ctn_number: e.target.value })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div><label className="block font-bold mb-1">Week No.</label><input value={editForm.week_no} onChange={(e) => setEditForm({ ...editForm, week_no: e.target.value })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" /></div>
+              <div className="col-span-2"><label className="block font-bold mb-1">หมายเหตุ</label><input value={editForm.remark} onChange={(e) => setEditForm({ ...editForm, remark: e.target.value })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" /></div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button type="button" onClick={() => setEditTagTarget(null)} className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer">ยกเลิก</button>
+              <button type="submit" disabled={savingEdit} className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer disabled:opacity-50">{savingEdit ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Floating Scan FAB */}
+      <button
+        type="button"
+        onClick={() => { setActionFeedback(null); handleOpenTrace(''); }}
+        aria-label="สแกนรับ ย้าย หรือจ่ายแท็ก"
+        className="fixed bottom-36 sm:bottom-20 right-5 z-40 w-14 h-14 rounded-full bg-cyan-600 hover:bg-cyan-700 text-white shadow-xl shadow-cyan-600/30 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+      >
+        <QrCode className="w-6 h-6" />
+      </button>
+
+      {/* Camera Scanner Modal */}
+      <QuickScannerModal
+        isOpen={isCameraOpen}
+        onClose={() => setIsCameraOpen(false)}
+        onSearch={(code) => {
+          setIsCameraOpen(false);
+          setTraceSearchCode(code);
+          executeTrace(code);
+        }}
+      />
     </div>
   );
 }

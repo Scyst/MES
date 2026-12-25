@@ -97,7 +97,8 @@ export default function CycleCountTab({ onNavigateTab }) {
           filter_material_type: res.filter_material_type || null,
           filter_sub_type: res.filter_sub_type || null,
           counted_items: res.counted_items || countedFromDetails,
-          expected_items: res.expected_items || []
+          expected_items: res.expected_items || [],
+          recount_items: Array.isArray(res.recount_items) ? res.recount_items : []
         });
       } else {
         alert(res.message || 'ไม่สามารถเริ่มเซสชั่นตรวจนับได้');

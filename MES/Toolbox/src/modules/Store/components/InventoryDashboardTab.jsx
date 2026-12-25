@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Boxes, DollarSign, AlertCircle, RefreshCw, Search, Filter,
   TrendingDown, ShieldCheck, ChevronLeft, ChevronRight, Eye,
-  QrCode, FileText, ArrowLeftRight, Download, ChevronDown
+  QrCode, FileText, ArrowLeftRight, Download, ChevronDown, X, Send
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { storeApi } from '../../../shared/services/storeApi';
 import { buildAndDownloadLocationPalletExcel } from '../utils/exportLocationPalletExcel';
+import { useModalDismiss } from '../utils/useModalDismiss';
 import SecurityWatermark from '../../../shared/components/SecurityWatermark';
 import ItemDetailsModal from './ItemDetailsModal';
 import QuickScannerModal from './QuickScannerModal';
@@ -25,14 +27,17 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState({});
   const [categories, setCategories] = useState([]);
+  const [subTypesByCat, setSubTypesByCat] = useState({});
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Filters (default locationType = 'STORE' & sort = 'ZERO_LAST' to match Legacy Store Inventory Dashboard)
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [locationType, setLocationType] = useState('STORE');
   const [locationId, setLocationId] = useState('ALL');
   const [materialType, setMaterialType] = useState('ALL');
+  const [subType, setSubType] = useState('ALL');
   const [sort, setSort] = useState('ZERO_LAST');
   const [hideZero, setHideZero] = useState(false);
   const [page, setPage] = useState(1);
@@ -43,16 +48,29 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isSapReconcileOpen, setIsSapReconcileOpen] = useState(false);
 
-  const fetchData = async () => {
+  // Create Transfer Request Modal State
+  const [transferItem, setTransferItem] = useState(null);
+  const [transferFromLoc, setTransferFromLoc] = useState('');
+  const [transferToLoc, setTransferToLoc] = useState('');
+  const [transferQty, setTransferQty] = useState('');
+  const [transferRemark, setTransferRemark] = useState('');
+  const [transferAvailTags, setTransferAvailTags] = useState([]);
+  const [transferSelectedTags, setTransferSelectedTags] = useState([]);
+  const [submittingTransfer, setSubmittingTransfer] = useState(false);
+  const onTransferBackdropClick = useModalDismiss(!!transferItem, () => setTransferItem(null));
+
+  const fetchData = useCallback(async (overrideSearch) => {
     setLoading(true);
     try {
+      const q = overrideSearch !== undefined ? overrideSearch : debouncedSearch;
       const res = await storeApi.getInventoryDashboard({
         page,
         limit,
-        search,
+        search: q,
         locationType,
         locationId,
         materialType,
+        category: subType,
         hideZero,
         sort
       });
@@ -68,14 +86,14 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, limit, debouncedSearch, locationType, locationId, materialType, subType, hideZero, sort]);
 
   const fetchCategories = async () => {
     try {
       const res = await storeApi.getMaterialCategories();
       if (res && res.success) {
-        const cats = res.data?.categories || res.categories || [];
-        setCategories(cats);
+        setCategories(res.data?.categories || res.categories || []);
+        setSubTypesByCat(res.data?.sub_types || res.sub_types || {});
       }
     } catch (err) {
       console.error('Failed to load categories:', err);
@@ -98,9 +116,18 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
     fetchLocations();
   }, []);
 
+  // Debounce typed search (400ms)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   useEffect(() => {
     fetchData();
-  }, [page, locationType, locationId, materialType, hideZero, sort]);
+  }, [fetchData]);
 
   const filteredLocations = locations.filter((l) => {
     if (locationType === 'ALL') return true;
@@ -118,7 +145,7 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
         locationType,
         locationId,
         materialType,
-        subType: 'ALL',
+        subType,
         search: search.trim(),
         hideZero
       });
@@ -140,15 +167,28 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
     }
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    setShowExportMenu(false);
     try {
-      if (!items || items.length === 0) {
+      setIsExporting(true);
+      const fullRes = await storeApi.getInventoryDashboard({
+        page: 1,
+        limit: 999999,
+        search: debouncedSearch,
+        locationType,
+        locationId,
+        materialType,
+        category: subType,
+        hideZero,
+        sort
+      });
+      const exportSource = fullRes?.success ? (fullRes.data || fullRes.onhand || fullRes.items || []) : items;
+      if (!exportSource || exportSource.length === 0) {
         alert('ไม่พบข้อมูลสำหรับส่งออก');
         return;
       }
-      setIsExporting(true);
 
-      const exportRows = items.map((item, idx) => {
+      const exportRows = exportSource.map((item, idx) => {
         const partCode = item.part_no || item.item_code || item.item_no || `ITEM-${idx + 1}`;
         const onhand = parseFloat(item.available_qty ?? item.onhand_qty ?? item.quantity ?? 0);
         const safety = parseFloat(item.safety_stock ?? item.min_stock ?? item.min_qty ?? 0);
@@ -190,9 +230,65 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    const q = search.trim();
+    setDebouncedSearch(q);
     setPage(1);
-    fetchData();
+    fetchData(q);
   };
+
+  const openTransferModal = async (item) => {
+    setTransferItem(item);
+    setTransferFromLoc(item.location_id ? String(item.location_id) : (locationId !== 'ALL' ? String(locationId) : ''));
+    setTransferToLoc('');
+    setTransferQty(String(parseFloat(item.available_qty ?? item.onhand_qty ?? item.quantity ?? 0) || ''));
+    setTransferRemark('');
+    setTransferSelectedTags([]);
+    setTransferAvailTags([]);
+    try {
+      const res = await storeApi.getAvailableTagsForItem({
+        itemId: item.item_id || item.parameter_id || undefined,
+        itemCode: item.sap_no || item.part_no || '',
+        locationId: item.location_id || 'ALL'
+      });
+      if (res?.success && Array.isArray(res.data)) {
+        setTransferAvailTags(res.data);
+      }
+    } catch {
+      setTransferAvailTags([]);
+    }
+  };
+
+  const handleSubmitTransferRequest = async (e) => {
+    e.preventDefault();
+    if (!transferItem || !transferFromLoc || !transferToLoc || Number(transferQty) <= 0) {
+      alert('กรุณากรอกคลังต้นทาง ปลายทาง และจำนวนที่ถูกต้อง');
+      return;
+    }
+    setSubmittingTransfer(true);
+    try {
+      const res = await storeApi.createTransferRequest({
+        itemId: transferItem.item_id || transferItem.parameter_id,
+        fromLocId: Number(transferFromLoc),
+        toLocId: Number(transferToLoc),
+        quantity: Number(transferQty),
+        remark: transferRemark.trim(),
+        transferTags: transferSelectedTags
+      });
+      if (res?.success) {
+        alert('สร้างคำขอโอนย้ายเรียบร้อยแล้ว');
+        setTransferItem(null);
+        fetchData();
+      } else {
+        alert(res?.message || 'ไม่สามารถสร้างคำขอโอนย้ายได้');
+      }
+    } catch (err) {
+      alert(err?.message || 'เกิดข้อผิดพลาดในการสร้างคำขอโอนย้าย');
+    } finally {
+      setSubmittingTransfer(false);
+    }
+  };
+
+  const availableSubTypes = materialType !== 'ALL' ? (subTypesByCat[materialType] || []) : [];
 
   const totalSkus = summary.total_skus ?? summary.total_items ?? items.length;
   const totalVal = summary.total_value ?? summary.total_val ?? 0;
@@ -358,6 +454,7 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
             value={materialType}
             onChange={(e) => {
               setMaterialType(e.target.value);
+              setSubType('ALL');
               setPage(1);
             }}
             className="text-xs h-8 px-2.5 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200 flex-shrink-0"
@@ -373,6 +470,25 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
               );
             })}
           </select>
+
+          {/* Sub-Type Selector */}
+          {availableSubTypes.length > 0 && (
+            <select
+              value={subType}
+              onChange={(e) => {
+                setSubType(e.target.value);
+                setPage(1);
+              }}
+              className="text-xs h-8 px-2.5 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200 max-w-[160px] flex-shrink-0"
+            >
+              <option value="ALL">ทุกหมวดย่อย</option>
+              {availableSubTypes.map((s) => (
+                <option key={s.id || s.val} value={String(s.val || s.id)}>
+                  {String(s.text || s.name || s.val)}
+                </option>
+              ))}
+            </select>
+          )}
 
           {/* Sort Selector (Matches legacy sortFilter parity) */}
           <select
@@ -573,14 +689,26 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
                             {Math.abs(totalItemVal) > 0.001 ? `฿${totalItemVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
                           </td>
                           <td className="py-2.5 px-3 text-center">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedModalItem(item)}
-                              title="ดูพิกัดคลังสินค้า"
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                            >
-                              <Search className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedModalItem(item)}
+                                title="ดูรายละเอียด / แท็ก / ประวัติ"
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                              >
+                                <Search className="w-3.5 h-3.5" />
+                              </button>
+                              {canManageStore && (
+                                <button
+                                  type="button"
+                                  onClick={() => openTransferModal(item)}
+                                  title="สร้างคำขอโอนย้าย"
+                                  className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 cursor-pointer"
+                                >
+                                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -765,17 +893,172 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
         isOpen={!!selectedModalItem}
         onClose={() => setSelectedModalItem(null)}
         item={selectedModalItem}
+        canManageStore={canManageStore}
+        onChanged={() => fetchData()}
       />
 
-      {/* Quick Scanner Modal */}
+      {/* Quick Scanner Modal (Fixes Page 1 scan not fetching!) */}
       <QuickScannerModal
         isOpen={isScannerOpen}
         onClose={() => setIsScannerOpen(false)}
         onSearch={(code) => {
-          setSearch(code);
+          const clean = String(code || '').trim();
+          setSearch(clean);
+          setDebouncedSearch(clean);
           setPage(1);
+          fetchData(clean);
         }}
       />
+
+      {/* Create Transfer Request Modal */}
+      {transferItem && createPortal(
+        <div
+          onClick={onTransferBackdropClick}
+          className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+        >
+          <form
+            onSubmit={handleSubmitTransferRequest}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden text-xs"
+          >
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                  สร้างคำขอโอนย้าย: {transferItem.part_no || transferItem.sap_no}
+                </h3>
+                <p className="text-[11px] text-slate-500 truncate">{transferItem.part_description || '-'}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTransferItem(null)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3 overflow-y-auto flex-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">จากคลัง (From) *</label>
+                  <select
+                    required
+                    value={transferFromLoc}
+                    onChange={(e) => setTransferFromLoc(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  >
+                    <option value="">-- เลือกคลังต้นทาง --</option>
+                    {locations.map((l) => (
+                      <option key={l.location_id} value={String(l.location_id)}>
+                        {l.location_name} ({l.location_type})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">ไปคลัง (To) *</label>
+                  <select
+                    required
+                    value={transferToLoc}
+                    onChange={(e) => setTransferToLoc(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  >
+                    <option value="">-- เลือกคลังปลายทาง --</option>
+                    {locations.map((l) => (
+                      <option key={l.location_id} value={String(l.location_id)}>
+                        {l.location_name} ({l.location_type})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {transferAvailTags.length > 0 && (
+                <div>
+                  <div className="font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    เลือกแท็กที่ต้องการย้าย (ไม่บังคับ — {transferSelectedTags.length} แท็ก)
+                  </div>
+                  <div className="max-h-36 overflow-y-auto space-y-1 border border-slate-200 dark:border-slate-700 rounded-lg p-2">
+                    {transferAvailTags.map((t) => {
+                      const checked = transferSelectedTags.includes(t.serial_no);
+                      return (
+                        <label
+                          key={t.serial_no}
+                          className="flex items-center justify-between gap-2 px-2 py-1 rounded hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2 font-mono">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => {
+                                const next = checked
+                                  ? transferSelectedTags.filter((s) => s !== t.serial_no)
+                                  : [...transferSelectedTags, t.serial_no];
+                                setTransferSelectedTags(next);
+                                if (next.length > 0) {
+                                  const sum = transferAvailTags
+                                    .filter((x) => next.includes(x.serial_no))
+                                    .reduce((acc, x) => acc + (Number(x.current_qty) || 0), 0);
+                                  setTransferQty(String(sum));
+                                }
+                              }}
+                              className="accent-indigo-600"
+                            />
+                            <span>{t.serial_no} ({t.location_name || '-'})</span>
+                          </span>
+                          <span className="font-mono font-bold text-emerald-600">{Number(t.current_qty || 0).toLocaleString()}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">จำนวนที่โอนย้าย *</label>
+                <input
+                  type="number"
+                  min="0.001"
+                  step="any"
+                  required
+                  value={transferQty}
+                  onChange={(e) => setTransferQty(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">หมายเหตุ</label>
+                <input
+                  type="text"
+                  value={transferRemark}
+                  onChange={(e) => setTransferRemark(e.target.value)}
+                  placeholder="ระบุเหตุผลการโอนย้าย..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                />
+              </div>
+            </div>
+
+            <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2 bg-slate-50 dark:bg-slate-950">
+              <button
+                type="button"
+                onClick={() => setTransferItem(null)}
+                className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                disabled={submittingTransfer}
+                className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{submittingTransfer ? 'กำลังส่ง...' : 'ส่งคำขอโอนย้าย'}</span>
+              </button>
+            </div>
+          </form>
+        </div>,
+        document.body
+      )}
 
       {/* MES vs SAP Reconciliation Modal */}
       {canManageStore && (

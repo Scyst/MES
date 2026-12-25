@@ -122,6 +122,26 @@ body {
   animation: fade-in 0.2s ease-out;
 }
 
+/* Smooth modal / drawer enter animation for Store & camelCase callers */
+@keyframes modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-panel-in {
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.975); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.animate-fadeIn {
+  animation: modal-backdrop-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fadeIn > div,
+.animate-fadeIn > form {
+  animation: modal-panel-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 /* Force 24-hour time format on all time inputs (no AM/PM) */
 input[type="time"]::-webkit-datetime-edit-ampm-field {
   display: none;
