@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { storeApi } from '../../../shared/services/storeApi';
 import { storeOfflineEngine, playOfflineCue } from '../utils/storeOfflineEngine';
+import { useModalDismiss } from '../utils/useModalDismiss';
 
 const MODULE_LABELS = {
   cycle_count: 'ตรวจนับ Cycle Count',
@@ -33,6 +34,7 @@ export default function StoreOfflineBanner() {
   const [syncing, setSyncing] = useState(false);
   const [toast, setToast] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const onDrawerBackdropClick = useModalDismiss(isDrawerOpen, () => setIsDrawerOpen(false));
   const syncingRef = useRef(false);
 
   const refreshQueue = useCallback(async () => {
@@ -223,7 +225,7 @@ export default function StoreOfflineBanner() {
 
       {/* Queue Inspection Modal */}
       {isDrawerOpen && (
-        <div className="fixed inset-0 z-[1000] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div onClick={onDrawerBackdropClick} className="fixed inset-0 z-[1000] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div>

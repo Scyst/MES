@@ -11,6 +11,7 @@ import { storeApi } from '../../../shared/services/storeApi';
 import { storeOfflineEngine } from '../utils/storeOfflineEngine';
 import { buildRmZpl, printRmTagElementHtml } from '../utils/rmTagPrinter';
 import { isUsbPrinterConnected, sendRawZplToUsb } from '../../Production/utils/thermalPrinter';
+import { useModalDismiss } from '../utils/useModalDismiss';
 
 export default function RmReceivingTab() {
   // Filters & State (local Bangkok date)
@@ -40,11 +41,13 @@ export default function RmReceivingTab() {
 
   // Modals
   const [isReceiveModalOpen, setIsReceiveModalOpen] = useState(false);
+  const onReceiveBackdropClick = useModalDismiss(isReceiveModalOpen, () => setIsReceiveModalOpen(false));
   const [selectedLocationId, setSelectedLocationId] = useState('');
   const [isReceiving, setIsReceiving] = useState(false);
 
   // Trace Modal
   const [isTraceModalOpen, setIsTraceModalOpen] = useState(false);
+  const onTraceBackdropClick = useModalDismiss(isTraceModalOpen, () => setIsTraceModalOpen(false));
   const [traceSearchCode, setTraceSearchCode] = useState('');
   const [traceData, setTraceData] = useState(null);
   const [loadingTrace, setLoadingTrace] = useState(false);
@@ -52,6 +55,7 @@ export default function RmReceivingTab() {
 
   // Print Modal
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const onPrintBackdropClick = useModalDismiss(isPrintModalOpen, () => setIsPrintModalOpen(false));
   const [printTagsData, setPrintTagsData] = useState([]);
   const [loadingPrint, setLoadingPrint] = useState(false);
   const printTagsRef = useRef(null);
@@ -738,7 +742,7 @@ export default function RmReceivingTab() {
 
       {/* MODAL: Receive to Location */}
       {isReceiveModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 animate-fadeIn">
+        <div onClick={onReceiveBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between mb-3 border-b border-slate-100 dark:border-slate-800 pb-2">
               <div className="flex items-center gap-2">
@@ -796,7 +800,7 @@ export default function RmReceivingTab() {
 
       {/* MODAL: Trace Tag Lifecycle */}
       {isTraceModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 animate-fadeIn">
+        <div onClick={onTraceBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between mb-3 border-b border-slate-100 dark:border-slate-800 pb-2 flex-shrink-0">
               <div className="flex items-center gap-2">
@@ -956,7 +960,7 @@ export default function RmReceivingTab() {
 
       {/* MODAL: Printable Tags Preview */}
       {isPrintModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 animate-fadeIn">
+        <div onClick={onPrintBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between mb-3 border-b border-slate-100 dark:border-slate-800 pb-2 flex-shrink-0">
               <div className="flex items-center gap-2">

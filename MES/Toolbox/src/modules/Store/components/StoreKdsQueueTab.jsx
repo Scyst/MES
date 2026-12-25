@@ -6,6 +6,32 @@ import {
   User, Clock, AlertCircle, ArrowRight, Check, X, Layers
 } from 'lucide-react';
 import { storeApi } from '../../../shared/services/storeApi';
+import { useModalDismiss } from '../utils/useModalDismiss';
+import QuickScannerModal from './QuickScannerModal';
+
+const PRD_RETURN_REASONS = [
+  'งานเหลือจากไลน์ผลิต',
+  'เปลี่ยนแผนการผลิต (Job Change)',
+  'เบิกเกินจำนวน',
+  'งานคืนจาก QA/QC'
+];
+
+/** Parses requested_tags stored as JSON array or legacy comma-separated string. */
+function parseRequestedTags(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map((s) => String(s).trim()).filter(Boolean);
+  const str = String(raw).trim();
+  if (!str) return [];
+  if (str.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(str);
+      if (Array.isArray(parsed)) return parsed.map((s) => String(s).trim()).filter(Boolean);
+    } catch {
+      // fall through to CSV split
+    }
+  }
+  return str.split(',').map((s) => s.trim()).filter(Boolean);
+}
 
 export default function StoreKdsQueueTab() {
   const todayStr = new Date().toISOString().split('T')[0];
@@ -33,6 +59,12 @@ export default function StoreKdsQueueTab() {
   const [tagModalItem, setTagModalItem] = useState(null);
   const [availableTags, setAvailableTags] = useState([]);
   const [loadingTags, setLoadingTags] = useState(false);
+  const onTagModalBackdropClick = useModalDismiss(!!tagModalItem, () => setTagModalItem(null));
+
+  // Barcode / Camera Scanner State for Picklist & PRD Return
+  const [pickScanInput, setPickScanInput] = useState('');
+  const [pickScanFeedback, setPickScanFeedback] = useState(null);
+  const [cameraTarget, setCameraTarget] = useState(null); // 'PICKLIST' | 'PRD_RETURN' | null
 
   // K2 Queue State
   const [k2Status, setK2Status] = useState('WAITING');
@@ -93,14 +125,18 @@ export default function StoreKdsQueueTab() {
         setOrderDetail({ header: res.header, items: res.items || [] });
         const initMap = {};
         (res.items || []).forEach((it) => {
-          const preTags = it.requested_tags
-            ? String(it.requested_tags).split(',').map((s) => s.trim()).filter(Boolean)
-            : [];
+          const preTags = parseRequestedTags(it.requested_tags);
+          const reqQty = Number(it.qty_requested || 0);
+          const previouslyIssued = Number(it.qty_issued || 0);
+          const remainingQty = Math.max(0, reqQty - previouslyIssued);
+          const onhand = Number(it.onhand_qty || 0);
+          const defaultIssueQty = onhand > 0 && onhand < remainingQty ? onhand : remainingQty;
           initMap[it.row_id] = {
+            selected: remainingQty > 0,
             item_code: it.item_code,
-            qty_issued: it.qty_issued !== null && it.qty_issued !== undefined
-              ? Number(it.qty_issued)
-              : Number(it.qty_requested || 0),
+            previously_issued: previouslyIssued,
+            remaining_qty: remainingQty,
+            qty_issued: defaultIssueQty,
             scanned_tags: preTags
           };
         });
@@ -170,6 +206,74 @@ export default function StoreKdsQueueTab() {
       fetchOrderDetail(selectedOrderId);
     }
   }, [mode, selectedOrderId, fetchOrderDetail]);
+
+  // Auto-refresh Active KDS queue every 60 seconds when tab is visible
+  useEffect(() => {
+    if (mode !== 'STOCK' || orderStatus !== 'ACTIVE') return;
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchOrders();
+      }
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [mode, orderStatus, fetchOrders]);
+
+  // Barcode scan handler on KDS Picklist
+  const handlePicklistBarcodeScan = async (rawCode) => {
+    const code = String(rawCode || '').trim();
+    if (!code || !orderDetail?.items?.length) return;
+    setPickScanFeedback(null);
+    try {
+      const res = await storeApi.traceTag(code);
+      const tag = res?.data?.tag || res?.tag || res?.data;
+      if (!res?.success || !tag) {
+        setPickScanFeedback({ type: 'error', message: `ไม่พบข้อมูลแท็ก ${code} ในระบบ` });
+        return;
+      }
+      const matchItem = orderDetail.items.find(
+        (it) =>
+          (tag.sap_no && String(it.item_code) === String(tag.sap_no)) ||
+          (tag.item_id && String(it.item_id) === String(tag.item_id))
+      );
+      if (!matchItem) {
+        setPickScanFeedback({ type: 'error', message: `แท็ก ${tag.serial_no || code} (${tag.sap_no || '-'}) ไม่ตรงกับรายการในใบเบิกนี้` });
+        return;
+      }
+      const tagSerial = tag.serial_no || code;
+      const tagQty = parseFloat(tag.current_qty || 0);
+      setIssueMap((prev) => {
+        const curr = prev[matchItem.row_id] || {
+          selected: true,
+          item_code: matchItem.item_code,
+          qty_issued: Number(matchItem.qty_requested || 0),
+          scanned_tags: []
+        };
+        const already = curr.scanned_tags.includes(tagSerial);
+        const nextTags = already ? curr.scanned_tags : [...curr.scanned_tags, tagSerial];
+        const nextQty = already
+          ? curr.qty_issued
+          : curr.scanned_tags.length === 0
+            ? (tagQty > 0 ? tagQty : curr.qty_issued)
+            : Number(curr.qty_issued || 0) + tagQty;
+        return {
+          ...prev,
+          [matchItem.row_id]: {
+            ...curr,
+            selected: true,
+            scanned_tags: nextTags,
+            qty_issued: nextQty
+          }
+        };
+      });
+      setPickScanFeedback({
+        type: 'success',
+        message: `สแกนแท็ก ${tagSerial} (${matchItem.item_code}, ${tagQty.toLocaleString()} ชิ้น) เข้าใบเบิกแล้ว`
+      });
+      setPickScanInput('');
+    } catch (err) {
+      setPickScanFeedback({ type: 'error', message: err?.message || `สแกนแท็ก ${code} ไม่สำเร็จ` });
+    }
+  };
 
   // Accept Order (NEW ORDER -> PREPARING)
   const handleAcceptOrder = async () => {
@@ -258,21 +362,28 @@ export default function StoreKdsQueueTab() {
     });
   };
 
-  // Confirm Issue (Cut stock & transfer tags to WIP)
+  // Confirm Issue (Supports partial-line selective issue)
   const handleConfirmIssue = async () => {
     if (!orderDetail?.header) return;
-    const payloadItems = (orderDetail.items || []).map((it) => {
-      const entry = issueMap[it.row_id] || {};
-      return {
-        row_id: it.row_id,
-        item_code: it.item_code,
-        qty_issued: parseFloat(entry.qty_issued || 0),
-        scanned_tags: entry.scanned_tags || []
-      };
-    });
+    const payloadItems = (orderDetail.items || [])
+      .filter((it) => issueMap[it.row_id]?.selected !== false)
+      .map((it) => {
+        const entry = issueMap[it.row_id] || {};
+        return {
+          row_id: it.row_id,
+          item_code: it.item_code,
+          qty_issued: parseFloat(entry.qty_issued || 0),
+          scanned_tags: entry.scanned_tags || []
+        };
+      });
+
+    if (payloadItems.length === 0) {
+      alert('กรุณาเลือกรายการที่ต้องการจ่ายอย่างน้อย 1 รายการ');
+      return;
+    }
 
     if (payloadItems.some((i) => i.qty_issued <= 0)) {
-      alert('จำนวนที่จ่ายจริง (Qty Issued) ต้องมากกว่า 0 ทุกรายการ');
+      alert('จำนวนที่จ่ายจริง (Qty Issued) ของรายการที่เลือกต้องมากกว่า 0');
       return;
     }
 
@@ -645,11 +756,63 @@ export default function StoreKdsQueueTab() {
                   </div>
                 </div>
 
+                {/* Pick List Quick Barcode / Camera Scan Bar */}
+                {(orderDetail.header.status === 'PREPARING' || orderDetail.header.status === 'PARTIAL') && (
+                  <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-indigo-50/40 dark:bg-indigo-950/20 flex flex-col gap-1.5">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handlePicklistBarcodeScan(pickScanInput);
+                      }}
+                      className="flex items-center gap-2"
+                    >
+                      <div className="relative flex-1">
+                        <QrCode className="w-3.5 h-3.5 text-indigo-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={pickScanInput}
+                          onChange={(e) => setPickScanInput(e.target.value)}
+                          placeholder="ยิงบาร์โค้ดแท็ก RM-... เพื่อจับคู่รายการในใบเบิก..."
+                          className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-xs font-mono"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer"
+                      >
+                        จับคู่
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCameraTarget('PICKLIST')}
+                        title="สแกนด้วยกล้อง"
+                        className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <QrCode className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">กล้อง</span>
+                      </button>
+                    </form>
+                    {pickScanFeedback && (
+                      <div
+                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg flex items-center justify-between ${
+                          pickScanFeedback.type === 'success'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300'
+                            : 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300'
+                        }`}
+                      >
+                        <span>{pickScanFeedback.message}</span>
+                        <button type="button" onClick={() => setPickScanFeedback(null)} className="ml-2">✕</button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Pick List Items Table */}
                 <div className="flex-1 overflow-y-auto p-4">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
+                        <th className="py-2 px-2 w-8 text-center">เลือก</th>
                         <th className="py-2 px-2">รหัสสินค้า / รายละเอียด</th>
                         <th className="py-2 px-2 text-right">สต็อกคงเหลือ</th>
                         <th className="py-2 px-2 text-right">ยอดขอเบิก</th>
@@ -659,14 +822,49 @@ export default function StoreKdsQueueTab() {
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {(orderDetail.items || []).map((it) => {
-                        const state = issueMap[it.row_id] || { qty_issued: it.qty_requested, scanned_tags: [] };
+                        const state = issueMap[it.row_id] || {
+                          selected: true,
+                          previously_issued: 0,
+                          qty_issued: it.qty_requested,
+                          scanned_tags: []
+                        };
                         const isEditable = orderDetail.header.status === 'PREPARING' || orderDetail.header.status === 'PARTIAL';
 
                         return (
-                          <tr key={it.row_id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                          <tr
+                            key={it.row_id}
+                            className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/30 ${
+                              isEditable && state.selected === false ? 'opacity-50' : ''
+                            }`}
+                          >
+                            <td className="py-3 px-2 text-center">
+                              {isEditable ? (
+                                <input
+                                  type="checkbox"
+                                  checked={state.selected !== false}
+                                  onChange={(e) =>
+                                    setIssueMap((prev) => ({
+                                      ...prev,
+                                      [it.row_id]: {
+                                        ...state,
+                                        selected: e.target.checked
+                                      }
+                                    }))
+                                  }
+                                  className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                                />
+                              ) : (
+                                <span className="text-emerald-600">✓</span>
+                              )}
+                            </td>
                             <td className="py-3 px-2">
                               <div className="font-mono font-bold text-slate-800 dark:text-slate-100">{it.item_code}</div>
                               <div className="text-[11px] text-slate-500">{it.description}</div>
+                              {Number(state.previously_issued || 0) > 0 && (
+                                <div className="text-[10px] font-bold text-blue-600 dark:text-blue-400 mt-0.5">
+                                  จ่ายไปแล้ว: {Number(state.previously_issued).toLocaleString()} (คงค้าง {Number(state.remaining_qty || 0).toLocaleString()})
+                                </div>
+                              )}
                             </td>
                             <td className="py-3 px-2 text-right font-mono font-semibold text-slate-600 dark:text-slate-300">
                               {Number(it.onhand_qty || 0).toLocaleString()}
@@ -880,6 +1078,15 @@ export default function StoreKdsQueueTab() {
               />
             </div>
             <button
+              type="button"
+              onClick={() => setCameraTarget('PRD_RETURN')}
+              title="เปิดกล้องสแกน QR"
+              className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <QrCode className="w-4 h-4" />
+              <span className="hidden sm:inline">กล้อง</span>
+            </button>
+            <button
               type="submit"
               disabled={checkingTag}
               className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer"
@@ -930,9 +1137,18 @@ export default function StoreKdsQueueTab() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    จำนวนที่รับคืนจริง (Return Qty) <span className="text-rose-500">*</span>
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-700 dark:text-slate-300">
+                      จำนวนที่รับคืนจริง (Return Qty) <span className="text-rose-500">*</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setReturnQty(String(parseFloat(checkedTag.current_qty || checkedTag.qty_per_pallet || 0)))}
+                      className="text-[10px] font-bold text-emerald-600 hover:underline cursor-pointer"
+                    >
+                      คืนเต็มยอดเดิม ({Number(checkedTag.current_qty || checkedTag.qty_per_pallet || 0).toLocaleString()})
+                    </button>
+                  </div>
                   <input
                     type="number"
                     min="0.001"
@@ -949,6 +1165,22 @@ export default function StoreKdsQueueTab() {
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
                   หมายเหตุการรับคืน (Reason / Notes)
                 </label>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {PRD_RETURN_REASONS.map((chip) => (
+                    <button
+                      type="button"
+                      key={chip}
+                      onClick={() => setReturnReason(chip)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
+                        returnReason === chip
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
                 <input
                   type="text"
                   value={returnReason}
@@ -980,7 +1212,10 @@ export default function StoreKdsQueueTab() {
 
       {/* Tag Picker Modal for STOCK KDS */}
       {tagModalItem && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          onClick={onTagModalBackdropClick}
+          className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-xl max-h-[80vh] flex flex-col overflow-hidden text-xs">
             <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800">
               <div>
@@ -1050,6 +1285,39 @@ export default function StoreKdsQueueTab() {
         </div>,
         document.body
       )}
+
+      {/* Camera Scanner Modal for Picklist & PRD Return */}
+      <QuickScannerModal
+        isOpen={!!cameraTarget}
+        onClose={() => setCameraTarget(null)}
+        onSearch={(code) => {
+          const target = cameraTarget;
+          setCameraTarget(null);
+          if (target === 'PICKLIST') {
+            handlePicklistBarcodeScan(code);
+          } else if (target === 'PRD_RETURN') {
+            setReturnSerialInput(code);
+            // Trigger tag check immediately
+            setTimeout(() => {
+              storeApi.checkPrdReturnTag(String(code).trim())
+                .then((res) => {
+                  if (res?.success && res.data) {
+                    setCheckedTag(res.data);
+                    const locs = res.locations || [];
+                    setStoreLocations(locs);
+                    setReturnQty(String(parseFloat(res.data.current_qty || res.data.qty_per_pallet || 1)));
+                    if (locs.length > 0 && !returnLocationId) {
+                      setReturnLocationId(String(locs[0].location_id));
+                    }
+                  } else {
+                    alert(res?.message || 'ไม่พบข้อมูลแท็กนี้');
+                  }
+                })
+                .catch((err) => alert(err?.message || 'ไม่พบหมายเลขแท็กในระบบ'));
+            }, 0);
+          }
+        }}
+      />
     </div>
   );
 }

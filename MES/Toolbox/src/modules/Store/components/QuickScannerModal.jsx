@@ -5,6 +5,7 @@ import {
   FlipHorizontal, AlertTriangle, Zap, ZapOff
 } from 'lucide-react';
 import { Html5Qrcode } from 'html5-qrcode';
+import { useModalDismiss } from '../utils/useModalDismiss';
 
 const SCANNER_CONTAINER_ID = 'interactive-camera-scanner-view';
 
@@ -202,12 +203,17 @@ export default function QuickScannerModal({ isOpen, onClose, onSearch }) {
     };
   }, []);
 
-  if (!isOpen) return null;
-
   const handleModalClose = async () => {
     await stopCamera();
     onClose();
   };
+
+  const onBackdropClick = useModalDismiss(isOpen, () => {
+    stopCamera();
+    onClose();
+  });
+
+  if (!isOpen) return null;
 
   const handleManualSubmit = (e) => {
     e.preventDefault();
@@ -219,7 +225,7 @@ export default function QuickScannerModal({ isOpen, onClose, onSearch }) {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-xs animate-fadeIn overflow-y-auto">
+    <div onClick={onBackdropClick} className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-xs animate-fadeIn overflow-y-auto">
       <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto flex flex-col">
         {/* Header */}
         <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-blue-600 text-white flex-shrink-0">

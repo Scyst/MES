@@ -10,6 +10,7 @@ import {
 import { storeApi } from '../../../shared/services/storeApi';
 import { storeOfflineEngine } from '../utils/storeOfflineEngine';
 import { useAuth } from '../../../shared/contexts/AuthContext';
+import { useModalDismiss } from '../utils/useModalDismiss';
 
 export default function ScrapReplacementTab() {
   const { user } = useAuth();
@@ -46,6 +47,7 @@ export default function ScrapReplacementTab() {
 
   // New Scrap Request Modal state
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const onNewBackdropClick = useModalDismiss(isNewModalOpen, () => setIsNewModalOpen(false));
   const [wipLocationId, setWipLocationId] = useState('');
   const [storeLocationId, setStoreLocationId] = useState('');
   const [defectSource, setDefectSource] = useState('SNC');
@@ -57,10 +59,12 @@ export default function ScrapReplacementTab() {
 
   // Reject Reason Modal state
   const [rejectTarget, setRejectTarget] = useState(null); // { mode: 'SINGLE' | 'BULK', id?: number }
+  const onRejectBackdropClick = useModalDismiss(!!rejectTarget, () => setRejectTarget(null));
   const [rejectReason, setRejectReason] = useState('');
 
   // Analytics Dashboard Modal state
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
+  const onAnalyticsBackdropClick = useModalDismiss(isAnalyticsOpen, () => setIsAnalyticsOpen(false));
   const [analyticsData, setAnalyticsData] = useState(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
 
@@ -761,7 +765,7 @@ export default function ScrapReplacementTab() {
 
       {/* Modal 1: New Scrap Request Modal */}
       {isNewModalOpen && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div onClick={onNewBackdropClick} className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-fadeIn">
             <div className="px-5 py-3.5 bg-rose-600 text-white flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold text-sm">
@@ -945,7 +949,7 @@ export default function ScrapReplacementTab() {
 
       {/* Modal 2: Reject Confirmation Modal */}
       {rejectTarget && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div onClick={onRejectBackdropClick} className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4 text-xs animate-fadeIn">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm text-rose-600 flex items-center gap-2">
@@ -992,7 +996,7 @@ export default function ScrapReplacementTab() {
 
       {/* Modal 3: Scrap Analytics Executive Dashboard */}
       {isAnalyticsOpen && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div onClick={onAnalyticsBackdropClick} className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-fadeIn">
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
               <div className="flex items-center gap-2">

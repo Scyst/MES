@@ -7,11 +7,13 @@ import {
 import { storeApi } from '../../../shared/services/storeApi';
 import SecurityWatermark from '../../../shared/components/SecurityWatermark';
 import CycleCountAuditModal from './CycleCountAuditModal';
+import { useModalDismiss } from '../utils/useModalDismiss';
 
 export default function PendingApprovalsTab() {
   const [pendingCounts, setPendingCounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedRecord, setSelectedRecord] = useState(null);
+  const onDecisionBackdropClick = useModalDismiss(!!selectedRecord, () => setSelectedRecord(null));
   const [actionType, setActionType] = useState('APPROVE'); // 'APPROVE' | 'REJECT'
   const [decisionReason, setDecisionReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -345,7 +347,7 @@ export default function PendingApprovalsTab() {
 
       {/* Decision Confirmation Modal */}
       {selectedRecord && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn overflow-y-auto">
+        <div onClick={onDecisionBackdropClick} className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn overflow-y-auto">
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-5 sm:p-6 space-y-4 my-auto">
             <div className="flex items-center gap-3">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${

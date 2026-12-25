@@ -259,11 +259,15 @@ export const storeApi = {
   /**
    * Material Requisition: Active jobs for line fulfillment
    */
-  getActiveJobs: async (line = '') => {
-    return await apiGet(BASE_URL, {
+  getActiveJobs: async (line = '', locationId = '') => {
+    const params = {
       action: 'get_active_jobs_for_fulfillment',
       line
-    });
+    };
+    if (locationId) {
+      params.location_id = locationId;
+    }
+    return await apiGet(BASE_URL, params);
   },
 
   /**

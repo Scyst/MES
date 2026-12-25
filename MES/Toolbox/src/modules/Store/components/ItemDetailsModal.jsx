@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, MapPin, Boxes, DollarSign, Layers } from 'lucide-react';
 import { storeApi } from '../../../shared/services/storeApi';
+import { useModalDismiss } from '../utils/useModalDismiss';
 
 export default function ItemDetailsModal({ isOpen, onClose, item }) {
   const [loading, setLoading] = useState(false);
   const [details, setDetails] = useState(null);
+  const onBackdropClick = useModalDismiss(isOpen && !!item, onClose);
 
   useEffect(() => {
     if (isOpen && item) {
@@ -33,7 +35,7 @@ export default function ItemDetailsModal({ isOpen, onClose, item }) {
   const pendingLocs = details?.pending_details || details?.data?.pending_details || [];
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-fadeIn overflow-y-auto">
+    <div onClick={onBackdropClick} className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-fadeIn overflow-y-auto">
       <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[85vh] sm:max-h-[90vh] my-auto">
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/40">
