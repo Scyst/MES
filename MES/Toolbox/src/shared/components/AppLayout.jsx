@@ -47,19 +47,14 @@ const LiveHeaderClock = React.memo(function LiveHeaderClock() {
   });
 
   return (
-    <div className="flex items-center gap-1 border-r border-gray-200 dark:border-gray-700 pr-2 md:pr-3 mr-1">
-      <div
-        className="flex items-center gap-2 px-2.5 md:px-3.5 py-1 md:py-1.5 bg-gray-50 dark:bg-gray-700/80 rounded-full text-xs md:text-sm font-medium text-gray-700 dark:text-gray-200 border border-gray-200/70 dark:border-gray-600"
-        title="เวลาและวันที่ปัจจุบันของระบบ"
-      >
-        <Clock className="text-blue-600 dark:text-blue-400 w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
-        <span className="font-bold tabular-nums tracking-tight">{formattedTime}</span>
-        <span className="hidden sm:inline text-gray-300 dark:text-gray-500">|</span>
-        <span className="hidden sm:inline-flex items-center gap-1 text-gray-500 dark:text-gray-300 whitespace-nowrap">
-          <CalendarIcon className="w-3.5 h-3.5 opacity-75" />
-          {formattedThaiDate}
-        </span>
-      </div>
+    <div
+      className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 pr-2.5 mr-0.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap"
+      title="เวลาและวันที่ปัจจุบันของระบบ"
+    >
+      <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+      <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{formattedTime}</span>
+      <span className="hidden xl:inline text-slate-300 dark:text-slate-600">·</span>
+      <span className="hidden xl:inline">{formattedThaiDate}</span>
     </div>
   );
 });
@@ -267,18 +262,8 @@ export default function AppLayout() {
           </div>
         </div>
 
-        {/* Right: Legacy Fallback, Live Clock/Date & Profile */}
+        {/* Right: Live Clock, AI Copilot Slot & Profile */}
         <div className="flex items-center gap-2">
-          {legacyFallbackUrl && (
-            <a
-              href={legacyFallbackUrl}
-              title="กลับไปเปิดหน้านี้บนระบบเดิม (Legacy)"
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors whitespace-nowrap"
-            >
-              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-              <span>กลับหน้าเดิม</span>
-            </a>
-          )}
           <LiveHeaderClock />
           <div id="ai-copilot-header-slot" className="flex items-center" />
 
@@ -332,7 +317,7 @@ export default function AppLayout() {
                   className="fixed inset-0 z-40"
                   onClick={() => setIsProfileDropdownOpen(false)}
                 ></div>
-                <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl shadow-lg z-50 overflow-hidden animate-in fade-in slide-in-from-top-2">
+                <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl shadow-lg z-50 overflow-hidden animate-scale-up origin-top-right">
                   {/* User Info Header */}
                   <div className="p-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 flex flex-col items-center text-center">
                     {avatarUrl ? (

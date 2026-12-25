@@ -128,6 +128,16 @@ export default function GlobalAiAssistant() {
     };
   }, [location.pathname, hasAccess, user?.id]);
 
+  // Close drawer on Escape key
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
+
   const [redFlags, setRedFlags] = useState({ total_red_flags: 0, flags: [] });
   const [isRedFlagsOpen, setIsRedFlagsOpen] = useState(false);
   const [loadingRedFlags, setLoadingRedFlags] = useState(false);
@@ -398,27 +408,29 @@ export default function GlobalAiAssistant() {
   return (
     <>
       {/* 🌟 Trigger: Top Header Bar Portal (inside AppLayout) or Floating Fallback (standalone routes) */}
-      {!isOpen && headerSlot && createPortal(
+      {headerSlot && createPortal(
         <button
           type="button"
-          onClick={() => setIsOpen(true)}
+          onClick={() => setIsOpen((v) => !v)}
           title="เปิด MES AI Copilot (ผู้ช่วยอัจฉริยะประจำโรงงาน)"
           aria-label="เปิด MES AI Copilot"
-          className="inline-flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:px-3 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+          aria-expanded={isOpen}
+          className={`h-9 px-2.5 sm:px-3 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-200 border border-indigo-200/80 dark:border-indigo-800/70 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            isOpen ? 'ring-2 ring-indigo-300 dark:ring-indigo-700' : ''
+          }`}
         >
           <span className="relative flex items-center justify-center shrink-0">
-            <Bot size={17} />
+            <Bot size={16} />
             {redFlags.total_red_flags > 0 ? (
-              <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white animate-ping" />
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-1 ring-indigo-50 dark:ring-indigo-950" />
             ) : (
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-1 ring-indigo-700" />
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-indigo-50 dark:ring-indigo-950" />
             )}
           </span>
-          <span className="hidden md:inline tracking-wide">AI Copilot</span>
+          <span className="hidden md:inline">AI Copilot</span>
           {redFlags.total_red_flags > 0 && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white leading-none tabular-nums">
-              <span className="sm:hidden">{redFlags.total_red_flags}</span>
-              <span className="hidden sm:inline">{redFlags.total_red_flags} Risks</span>
+            <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums leading-none">
+              {redFlags.total_red_flags}
             </span>
           )}
         </button>,
@@ -490,18 +502,23 @@ export default function GlobalAiAssistant() {
         )
       )}
 
-      {/* 🌟 Backdrop with Supreme Z-Index */}
-      {isOpen && (
-        <div
-          onClick={() => setIsOpen(false)}
-          className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-xs transition-opacity duration-300"
-        />
-      )}
+      {/* 🌟 Backdrop with Supreme Z-Index (always mounted for smooth fade in/out) */}
+      <div
+        onClick={() => setIsOpen(false)}
+        aria-hidden={!isOpen}
+        className={`fixed inset-0 z-[9998] bg-slate-950/45 backdrop-blur-xs transition-opacity duration-300 ease-out ${
+          isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      />
 
       {/* 🌟 Slide-Over Drawer Panel with Supreme Z-Index above all Navbars */}
       <div
-        className={`fixed top-0 right-0 h-full w-full sm:w-[480px] z-[9999] bg-white dark:bg-slate-900 shadow-2xl flex-col border-l border-slate-200 dark:border-slate-800 transition-transform duration-300 ease-out ${isOpen ? 'flex translate-x-0' : 'hidden translate-x-full pointer-events-none'
-          }`}
+        aria-hidden={!isOpen}
+        className={`fixed top-0 right-0 h-full w-full sm:w-[480px] z-[9999] bg-white dark:bg-slate-900 shadow-2xl flex flex-col border-l border-slate-200 dark:border-slate-800 transition-[transform,opacity,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+          isOpen
+            ? 'translate-x-0 opacity-100 visible pointer-events-auto'
+            : 'translate-x-full opacity-95 invisible pointer-events-none'
+        }`}
       >
         {/* Header */}
         <div className="p-4 bg-[#0f2027] bg-gradient-to-r from-[#0f2027] via-[#203a43] to-[#2c5364] text-white flex flex-col gap-2 shrink-0">
