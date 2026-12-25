@@ -233,8 +233,11 @@ window.loadCatalog = async function(isLoadMore = false) {
             catalogGrid.innerHTML = html;
         } else {
             res.data.forEach(item => {
-                const onHand = parseInt(item.onhand_qty, 10) || 0;
-                const isOutOfStock = onHand <= 0;
+                const onHand = parseFloat(item.onhand_qty) || 0;
+                const tagQty = parseFloat(item.tag_qty) || 0;
+                const tagCount = parseInt(item.tag_count, 10) || 0;
+                const displayQty = tagCount > 0 ? tagQty : onHand;
+                const isOutOfStock = displayQty <= 0;
                 const displayDesc = escapeHTML(item.description || '-');
                 const displayCode = escapeHTML(item.item_code);
                 const safeCategory = escapeHTML(item.material_sub_type || 'OTHER');
@@ -244,9 +247,15 @@ window.loadCatalog = async function(isLoadMore = false) {
                         ? `<img src="../../uploads/items/${item.image_path}?v=${new Date().getTime()}" id="img_element_${displayCode}" class="product-img" loading="lazy" onerror="handleImageError(this, '${safeCategory}', '${displayCode}')">` 
                         : getPlaceholderHTML(safeCategory, displayCode, `img_element_${displayCode}`);
 
+                const stockLabel = tagCount > 0
+                    ? `แท็ก: ${tagQty.toLocaleString()}`
+                    : `สต๊อก: ${onHand.toLocaleString()}`;
+                const badgeTitle = tagCount > 0
+                    ? `คลิกเพื่อดูแท็กสินค้าที่อยู่ในคลัง (${tagCount} แท็ก)`
+                    : 'คลิกเพื่อดูรายละเอียดสต๊อก';
                 const badgeHtml = isOutOfStock 
                     ? `<span class="badge bg-danger stock-badge px-2 py-1"><i class="fas fa-times-circle me-1"></i> สินค้าหมด</span>`
-                    : `<span class="badge bg-success stock-badge px-2 py-1 cursor-pointer" onclick="viewStockTags('${displayCode}', '${safeDescForJS}')" title="คลิกเพื่อดูแท็กสินค้าที่อยู่ในคลัง" style="cursor: pointer;"><i class="fas fa-search me-1"></i> สต๊อก: ${onHand.toLocaleString()}</span>`;
+                    : `<span class="badge bg-success stock-badge px-2 py-1 cursor-pointer" onclick="viewStockTags('${displayCode}', '${safeDescForJS}')" title="${badgeTitle}" style="cursor: pointer;"><i class="fas fa-search me-1"></i> ${stockLabel}</span>`;
 
                 const editBtnHtml = typeof CAN_MANAGE_IMAGE !== 'undefined' && CAN_MANAGE_IMAGE 
                     ? `<div class="position-absolute top-0 end-0 p-2 z-3 d-flex gap-1">
@@ -272,7 +281,7 @@ window.loadCatalog = async function(isLoadMore = false) {
                                     <button class="btn btn-light border px-2 text-secondary fw-bold" type="button" onclick="updateInputQty('${displayCode}', -1)"><i class="fas fa-minus"></i></button>
                                     <input type="number" id="input_qty_${displayCode}" class="form-control text-center fw-bold text-primary px-1" value="${currentCartQty}" min="1" max="99999">
                                     <button class="btn btn-light border px-2 text-secondary fw-bold" type="button" onclick="updateInputQty('${displayCode}', 1)"><i class="fas fa-plus"></i></button>
-                                    <button class="btn btn-primary px-2 fw-bold" type="button" onclick="addToCart('${displayCode}', '${safeDescForJS}', ${onHand})"><i class="fas fa-cart-plus"></i></button>
+                                    <button class="btn btn-primary px-2 fw-bold" type="button" onclick="addToCart('${displayCode}', '${safeDescForJS}', ${displayQty})"><i class="fas fa-cart-plus"></i></button>
                                 </div>
                             </div>
                         </div>
@@ -905,8 +914,8 @@ window.viewStockTags = async function(itemCode, itemDesc) {
                 </div>`;
             } else {
                 diffBannerHtml = `<div class="alert alert-warning py-1 px-2 mb-0 mt-2 small d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-exclamation-triangle me-1"></i>ยอดแท็กค้างสูงกว่ายอดบัญชี (รอตรวจสอบ/ตัดแท็ก)</span>
-                    <strong class="ms-2">${untaggedQty.toLocaleString()} ชิ้น</strong>
+                    <span><i class="fas fa-exclamation-triangle me-1"></i>ยอดแท็กสูงกว่ายอดบัญชี (รอตรวจสอบ/ซิงค์ยอด)</span>
+                    <strong class="ms-2">+${Math.abs(untaggedQty).toLocaleString()} ชิ้น</strong>
                 </div>`;
             }
         }
@@ -915,7 +924,7 @@ window.viewStockTags = async function(itemCode, itemDesc) {
         <div class="bg-light border rounded p-2 mb-3 text-start">
             <div class="row g-2 text-center">
                 <div class="col-6 border-end">
-                    <div class="text-muted" style="font-size: 0.75rem;">ยอดบัญชีรวม (หน้าการ์ด)</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">ยอดบัญชีรวม (On-Hand)</div>
                     <div class="fw-bold text-success fs-6">${onhandTotal.toLocaleString()} ชิ้น</div>
                 </div>
                 <div class="col-6">

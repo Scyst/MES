@@ -1069,7 +1069,41 @@ try {
             $offset = ($page - 1) * $limit;
             $stmt = $pdo->prepare("EXEC sp_Store_GetCatalog @Category=?, @SubType=?, @Search=?, @Sort=?, @Offset=?, @Limit=?");
             $stmt->execute([$category, $subCategory, $search, $sort, $offset, $limit]); 
-            $response = ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
+            $catalogRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            if (!empty($catalogRows)) {
+                $codes = array_values(array_unique(array_filter(array_column($catalogRows, 'item_code'))));
+                $tagMap = [];
+                if (!empty($codes)) {
+                    $ph = implode(',', array_fill(0, count($codes), '?'));
+                    $stmtTag = $pdo->prepare("
+                        SELECT i.sap_no, SUM(t.current_qty) AS tag_qty, COUNT(*) AS tag_count
+                        FROM dbo.RM_SERIAL_TAGS t WITH (NOLOCK)
+                        JOIN dbo.ITEMS i WITH (NOLOCK) ON t.item_id = i.item_id
+                        JOIN dbo.LOCATIONS l WITH (NOLOCK) ON t.location_id = l.location_id
+                        WHERE l.location_type = 'STORE'
+                          AND t.status = 'AVAILABLE'
+                          AND t.current_qty > 0
+                          AND i.sap_no IN ($ph)
+                        GROUP BY i.sap_no
+                    ");
+                    $stmtTag->execute($codes);
+                    foreach ($stmtTag->fetchAll(PDO::FETCH_ASSOC) as $tr) {
+                        $tagMap[$tr['sap_no']] = [
+                            'tag_qty' => (float)$tr['tag_qty'],
+                            'tag_count' => (int)$tr['tag_count']
+                        ];
+                    }
+                }
+                foreach ($catalogRows as &$cr) {
+                    $c = $cr['item_code'] ?? '';
+                    $cr['tag_qty'] = $tagMap[$c]['tag_qty'] ?? 0;
+                    $cr['tag_count'] = $tagMap[$c]['tag_count'] ?? 0;
+                }
+                unset($cr);
+            }
+
+            $response = ['success' => true, 'data' => $catalogRows];
             break;
 
         case 'get_item_info':
