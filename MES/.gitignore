@@ -22,6 +22,7 @@ mes-team-planner/.agents/
 .env
 .env.*
 *.env
+mcp_config.json
 
 # Build outputs
 dist/

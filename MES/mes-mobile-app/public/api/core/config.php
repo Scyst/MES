@@ -6,11 +6,11 @@
 define('IS_DEVELOPMENT', false); // เปลี่ยนเป็น true เมื่อพัฒนาในเครื่อง local หรือ staging server
 
 // --- DATABASE CREDENTIALS ---
-define('DB_HOST', getenv('DB_SERVER') ?: "10.1.1.31");
+define('DB_HOST', getenv('DB_SERVER') ?: "");
 $target_db = IS_DEVELOPMENT ? "MESToolbox_Dev" : "IIOT_TOOLBOX";
 define('DB_DATABASE', getenv('DB_DATABASE') ?: $target_db);
-define('DB_USER', getenv('DB_USER') ?: "TOOLBOX");
-define('DB_PASSWORD', getenv('DB_PASSWORD') ?: "I1o1@T@#1boX");
+define('DB_USER', getenv('DB_USER') ?: "");
+define('DB_PASSWORD', getenv('DB_PASSWORD') ?: "");
 
 // --- Production & Core Tables ---
 define('LOCATIONS_TABLE', 'LOCATIONS');
@@ -136,9 +136,9 @@ define('SP_SAVE_CALENDAR', 'sp_SaveCalendarEvent');
 // =========================================================
 // EMAIL CONFIG
 // =========================================================
-define('SMTP_HOST', 'smtp.gmail.com');
-define('SMTP_USER', 'scystApp@gmail.com');
-define('SMTP_PASS', 'morvryrbrxwrifgw');
+define('SMTP_HOST', getenv('SMTP_HOST') ?: 'smtp.gmail.com');
+define('SMTP_USER', getenv('SMTP_USER') ?: '');
+define('SMTP_PASS', getenv('SMTP_PASS') ?: '');
 define('SMTP_PORT', 587);
 define('SMTP_SECURE', 'tls');
 define('EMAIL_FROM', 'scystApp@gmail.com');
@@ -154,4 +154,4 @@ define('BASE_URL', IS_DEVELOPMENT
     : 'https://oem.sncformer.com/iot-toolbox/sandbox-b9/MES/MES'
 );
 
-define('SYSTEM_API_KEY', 'MESKey2026');
+define('SYSTEM_API_KEY', getenv('SYSTEM_API_KEY') ?: '');
