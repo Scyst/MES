@@ -765,8 +765,8 @@ export default function ScrapReplacementTab() {
 
       {/* Modal 1: New Scrap Request Modal */}
       {isNewModalOpen && createPortal(
-        <div onClick={onNewBackdropClick} className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-fadeIn">
+        <div onClick={onNewBackdropClick} className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
             <div className="px-5 py-3.5 bg-rose-600 text-white flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold text-sm">
                 <AlertTriangle className="w-4 h-4" />
@@ -949,8 +949,8 @@ export default function ScrapReplacementTab() {
 
       {/* Modal 2: Reject Confirmation Modal */}
       {rejectTarget && createPortal(
-        <div onClick={onRejectBackdropClick} className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4 text-xs animate-fadeIn">
+        <div onClick={onRejectBackdropClick} className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4 text-xs">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm text-rose-600 flex items-center gap-2">
                 <XCircle className="w-4 h-4" />
@@ -996,8 +996,8 @@ export default function ScrapReplacementTab() {
 
       {/* Modal 3: Scrap Analytics Executive Dashboard */}
       {isAnalyticsOpen && createPortal(
-        <div onClick={onAnalyticsBackdropClick} className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-fadeIn">
+        <div onClick={onAnalyticsBackdropClick} className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-indigo-600" />

@@ -280,6 +280,7 @@ export default function AppLayout() {
             </a>
           )}
           <LiveHeaderClock />
+          <div id="ai-copilot-header-slot" className="flex items-center" />
 
           {/* Profile Dropdown */}
           <div className="relative">

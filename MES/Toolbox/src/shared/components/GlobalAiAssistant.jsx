@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { aiCopilotApi } from '../services/aiCopilotApi';
@@ -94,6 +95,7 @@ export default function GlobalAiAssistant() {
   const hasAccess = ['admin', 'creator'].includes(userRoleLower);
 
   const [isOpen, setIsOpen] = useState(false);
+  const [headerSlot, setHeaderSlot] = useState(null);
   const [isDocked, setIsDocked] = useState(() => {
     try {
       const saved = localStorage.getItem('mes_ai_docked');
@@ -109,6 +111,22 @@ export default function GlobalAiAssistant() {
       localStorage.setItem('mes_ai_docked', val ? '1' : '0');
     } catch (err) {}
   };
+
+  // Attach AI Copilot trigger into AppLayout Top Header Bar when available (Option A)
+  useEffect(() => {
+    if (!hasAccess || !user) {
+      setHeaderSlot(null);
+      return undefined;
+    }
+    const findSlot = () => setHeaderSlot(document.getElementById('ai-copilot-header-slot'));
+    findSlot();
+    const rafId = window.requestAnimationFrame(findSlot);
+    const timerId = window.setTimeout(findSlot, 120);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+    };
+  }, [location.pathname, hasAccess, user?.id]);
 
   const [redFlags, setRedFlags] = useState({ total_red_flags: 0, flags: [] });
   const [isRedFlagsOpen, setIsRedFlagsOpen] = useState(false);
@@ -379,8 +397,34 @@ export default function GlobalAiAssistant() {
 
   return (
     <>
-      {/* 🌟 Floating Action Button (FAB) - Supports Full Pill & Edge-Docked Mode */}
-      {!isOpen && (
+      {/* 🌟 Trigger: Top Header Bar Portal (inside AppLayout) or Floating Fallback (standalone routes) */}
+      {!isOpen && headerSlot && createPortal(
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          title="เปิด MES AI Copilot (ผู้ช่วยอัจฉริยะประจำโรงงาน)"
+          aria-label="เปิด MES AI Copilot"
+          className="inline-flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:px-3 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+        >
+          <span className="relative flex items-center justify-center shrink-0">
+            <Bot size={17} />
+            {redFlags.total_red_flags > 0 ? (
+              <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white animate-ping" />
+            ) : (
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-1 ring-indigo-700" />
+            )}
+          </span>
+          <span className="hidden md:inline tracking-wide">AI Copilot</span>
+          {redFlags.total_red_flags > 0 && (
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white leading-none tabular-nums">
+              <span className="sm:hidden">{redFlags.total_red_flags}</span>
+              <span className="hidden sm:inline">{redFlags.total_red_flags} Risks</span>
+            </span>
+          )}
+        </button>,
+        headerSlot
+      )}
+      {!isOpen && !headerSlot && (
         isDocked ? (
           <div className="fixed bottom-24 right-0 z-[85] flex items-center bg-gradient-to-r from-indigo-600 to-purple-700 text-white rounded-l-2xl shadow-lg border-y border-l border-white/25 overflow-hidden transition-all duration-200 hover:shadow-xl">
             <button

@@ -1528,7 +1528,7 @@ export default function RmReceivingTab() {
 
       {/* MODAL: Import Excel */}
       {isImportModalOpen && (
-        <div onClick={onImportBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+        <div onClick={onImportBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[88vh] flex flex-col text-xs">
             <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -1573,7 +1573,7 @@ export default function RmReceivingTab() {
 
       {/* MODAL: Manual Entry */}
       {isManualModalOpen && (
-        <div onClick={onManualBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+        <div onClick={onManualBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 animate-fadeIn">
           <form onSubmit={handleManualSubmit} className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 text-xs space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -1603,7 +1603,7 @@ export default function RmReceivingTab() {
 
       {/* MODAL: Edit Tag */}
       {editTagTarget && (
-        <div onClick={onEditTagBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+        <div onClick={onEditTagBackdropClick} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 animate-fadeIn">
           <form onSubmit={handleSaveEditTag} className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 text-xs space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">แก้ไขแท็ก: <span className="font-mono text-blue-600">{editTagTarget.serial_no}</span></h3>
@@ -1630,7 +1630,7 @@ export default function RmReceivingTab() {
         type="button"
         onClick={() => { setActionFeedback(null); handleOpenTrace(''); }}
         aria-label="สแกนรับ ย้าย หรือจ่ายแท็ก"
-        className="fixed bottom-36 sm:bottom-20 right-5 z-40 w-14 h-14 rounded-full bg-cyan-600 hover:bg-cyan-700 text-white shadow-xl shadow-cyan-600/30 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+        className="fixed bottom-6 right-5 z-40 w-14 h-14 rounded-full bg-cyan-600 hover:bg-cyan-700 text-white shadow-xl shadow-cyan-600/30 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
       >
         <QrCode className="w-6 h-6" />
       </button>

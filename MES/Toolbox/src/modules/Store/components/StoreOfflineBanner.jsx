@@ -225,7 +225,7 @@ export default function StoreOfflineBanner() {
 
       {/* Queue Inspection Modal */}
       {isDrawerOpen && (
-        <div onClick={onDrawerBackdropClick} className="fixed inset-0 z-[1000] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div onClick={onDrawerBackdropClick} className="fixed inset-0 z-[1000] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div>

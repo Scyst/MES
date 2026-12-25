@@ -914,7 +914,7 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
       {transferItem && createPortal(
         <div
           onClick={onTransferBackdropClick}
-          className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fadeIn"
         >
           <form
             onSubmit={handleSubmitTransferRequest}

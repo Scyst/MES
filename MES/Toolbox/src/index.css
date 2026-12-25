@@ -122,24 +122,71 @@ body {
   animation: fade-in 0.2s ease-out;
 }
 
-/* Smooth modal / drawer enter animation for Store & camelCase callers */
+/* Smooth modal / drawer enter & exit animations for Store & camelCase callers */
 @keyframes modal-backdrop-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
+@keyframes modal-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
 @keyframes modal-panel-in {
-  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.975); }
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
+@keyframes modal-panel-out {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); }
+}
+
+@keyframes drawer-slide-in-right {
+  from { transform: translate3d(100%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes drawer-slide-out-right {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(100%, 0, 0); }
+}
+
 .animate-fadeIn {
-  animation: modal-backdrop-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modal-backdrop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-fadeIn > div,
 .animate-fadeIn > form {
-  animation: modal-panel-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modal-panel-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-modal-exit {
+  pointer-events: none;
+  animation: modal-backdrop-out 0.18s ease-in forwards;
+}
+
+.animate-modal-exit > div,
+.animate-modal-exit > form {
+  animation: modal-panel-out 0.18s ease-in forwards;
+}
+
+.animate-drawer-right {
+  animation: modal-backdrop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-drawer-right > div {
+  animation: drawer-slide-in-right 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-drawer-right-exit {
+  pointer-events: none;
+  animation: modal-backdrop-out 0.2s ease-in forwards;
+}
+
+.animate-drawer-right-exit > div {
+  animation: drawer-slide-out-right 0.2s ease-in forwards;
 }
 
 /* Force 24-hour time format on all time inputs (no AM/PM) */

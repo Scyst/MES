@@ -9,6 +9,7 @@ import { storeApi } from '../../../shared/services/storeApi';
 import { storeOfflineEngine } from '../utils/storeOfflineEngine';
 import { getStoreItemImageCandidates } from '../../../shared/utils/mediaUrl';
 import { useModalDismiss } from '../utils/useModalDismiss';
+import { useAnimatedPresence } from '../../../shared/hooks/useAnimatedPresence';
 
 const DEFAULT_CATEGORIES = [
   { type: 'RM', name: 'วัตถุดิบ (RM)' },
@@ -118,6 +119,20 @@ export default function MaterialRequisitionTab() {
   });
   const onSuccessBackdropClick = useModalDismiss(!!successReqNumber, () => setSuccessReqNumber(null));
   const onTagModalBackdropClick = useModalDismiss(!!tagModalItem, () => setTagModalItem(null));
+
+  // Keep modal/drawer DOM mounted briefly so smooth exit transitions play
+  const lastTagModalItemRef = useRef(null);
+  if (tagModalItem) lastTagModalItemRef.current = tagModalItem;
+  const tagModalPresence = useAnimatedPresence(Boolean(tagModalItem), 190);
+  const displayTagModalItem = tagModalItem || lastTagModalItemRef.current;
+
+  const cartPresence = useAnimatedPresence(isCartOpen, 210);
+  const historyPresence = useAnimatedPresence(isHistoryOpen, 190);
+
+  const lastSuccessReqRef = useRef(null);
+  if (successReqNumber) lastSuccessReqRef.current = successReqNumber;
+  const successPresence = useAnimatedPresence(Boolean(successReqNumber), 190);
+  const displaySuccessReq = successReqNumber || lastSuccessReqRef.current;
 
   // Debounce search input (400ms)
   useEffect(() => {
@@ -787,7 +802,7 @@ export default function MaterialRequisitionTab() {
         type="button"
         onClick={() => setIsCartOpen(true)}
         aria-label="เปิดตะกร้าเบิกพัสดุ"
-        className="fixed bottom-36 sm:bottom-20 right-5 z-40 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white shadow-xl shadow-blue-600/30 flex items-center justify-center transition-all cursor-pointer"
+        className="fixed bottom-6 right-5 z-40 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white shadow-xl shadow-blue-600/30 flex items-center justify-center transition-all cursor-pointer"
       >
         <ShoppingCart className="w-6 h-6" />
         {cartList.length > 0 && (
@@ -798,19 +813,21 @@ export default function MaterialRequisitionTab() {
       </button>
 
       {/* Tag Selection Modal (FIFO) */}
-      {tagModalItem && createPortal(
+      {tagModalPresence.rendered && displayTagModalItem && createPortal(
         <div
           onClick={onTagModalBackdropClick}
-          className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          className={`fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 ${
+            tagModalPresence.isClosing ? 'animate-modal-exit' : 'animate-fadeIn'
+          }`}
         >
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden text-xs">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
-                  เลือกแท็กสินค้า: {tagModalItem.item_code || tagModalItem.sap_no}
+                  เลือกแท็กสินค้า: {displayTagModalItem.item_code || displayTagModalItem.sap_no}
                 </h3>
                 <p className="text-[11px] text-slate-500 truncate">
-                  {tagModalItem.part_description || tagModalItem.description || '-'}
+                  {displayTagModalItem.part_description || displayTagModalItem.description || '-'}
                 </p>
               </div>
               <button
@@ -988,10 +1005,12 @@ export default function MaterialRequisitionTab() {
       )}
 
       {/* Cart Drawer Modal */}
-      {isCartOpen && (
+      {cartPresence.rendered && (
         <div
           onClick={onCartBackdropClick}
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+          className={`fixed inset-0 z-50 flex justify-end bg-slate-900/60 backdrop-blur-xs ${
+            cartPresence.isClosing ? 'animate-drawer-right-exit' : 'animate-drawer-right'
+          }`}
         >
           <div className="w-full max-w-md bg-white dark:bg-slate-900 h-full shadow-2xl flex flex-col border-l border-slate-200 dark:border-slate-800">
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950">
@@ -1209,10 +1228,12 @@ export default function MaterialRequisitionTab() {
       )}
 
       {/* History Modal */}
-      {isHistoryOpen && (
+      {historyPresence.rendered && (
         <div
           onClick={onHistoryBackdropClick}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+          className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-xs ${
+            historyPresence.isClosing ? 'animate-modal-exit' : 'animate-fadeIn'
+          }`}
         >
           <div className="w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl flex flex-col h-[85vh] overflow-hidden border border-slate-200 dark:border-slate-800">
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-950">
@@ -1382,10 +1403,12 @@ export default function MaterialRequisitionTab() {
       )}
 
       {/* Success Notification Modal */}
-      {successReqNumber && (
+      {successPresence.rendered && displaySuccessReq && (
         <div
           onClick={onSuccessBackdropClick}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs ${
+            successPresence.isClosing ? 'animate-modal-exit' : 'animate-fadeIn'
+          }`}
         >
           <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl p-6 text-center shadow-2xl border border-slate-200 dark:border-slate-800">
             <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-3">
@@ -1395,7 +1418,7 @@ export default function MaterialRequisitionTab() {
               ส่งคำขอเบิกพัสดุสำเร็จ!
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 font-mono font-bold">
-              เลขที่ใบเบิก: {successReqNumber}
+              เลขที่ใบเบิก: {displaySuccessReq}
             </p>
             <p className="text-xs text-slate-400 dark:text-slate-500 mb-5 leading-relaxed">
               ระบบส่งคำขอไปยังเจ้าหน้าที่สโตร์เรียบร้อยแล้ว ท่านสามารถติดตามสถานะการจ่ายของได้ที่ "ประวัติการเบิก"
