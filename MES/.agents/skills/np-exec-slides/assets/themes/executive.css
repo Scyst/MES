@@ -1,0 +1,89 @@
+/* theme "executive": Light/white formal corporate boardroom theme.
+   Default primary accent: Deep Navy #1E3A8A (overridable via Talk(..., accent=...)).
+   High contrast, print-ready, zero dark-slide glare unless dark=True is passed explicitly. */
+:root{
+  --bk:#0F172A;
+  --bk2:#1E293B;
+  --wh:#FFFFFF;
+  --ink:#0F172A;
+  --muted:#475569;
+  --faint:#64748B;
+  --line:#CBD5E1;
+  --soft:#F8FAFC;
+  --pc:#1E3A8A;
+}
+
+html,body{background:#E2E8F0}
+.s{background:var(--wh);color:var(--ink)}
+.s:not(.dark) em{color:var(--pc);font-weight:700}
+
+/* Headline anatomy: crisp corporate rule + Thai-safe line height */
+.hd{padding:0 0 18px;border-bottom:1.5px solid var(--line)}
+.hd::after{height:5px;width:92px;bottom:-3px;border-radius:2px;background:var(--pc)}
+.hd h2{font-size:40px;line-height:1.38;letter-spacing:-.2px;color:var(--ink)}
+
+/* Footnote zone */
+.ftl{background:var(--line)}
+.ft{color:var(--faint);font-size:14px}
+.ft b{color:var(--ink)}
+.src{color:#475569;font-size:15px}
+.src::before{background:#E2E8F0;color:#0F172A}
+.concept{background:#EFF6FF;color:var(--pc);border:1px solid color-mix(in srgb,var(--pc) 25%,#fff);font-size:14px}
+
+/* Light-mode cover (.s:not(.dark)) */
+.s:not(.dark) .cover-bg{
+  background:
+    linear-gradient(90deg,var(--pc) 0 14px,transparent 14px),
+    linear-gradient(180deg,color-mix(in srgb,var(--pc) 5%,#fff) 0%,var(--wh) 55%);
+}
+.s:not(.dark) .gridbg{
+  background-image:
+    linear-gradient(rgba(15,23,42,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(15,23,42,.03) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:linear-gradient(90deg,transparent 25%,#000 100%);
+}
+.s:not(.dark) .cv{margin-top:110px;max-width:1180px}
+.s:not(.dark) .kick{color:var(--pc);font-size:20px;letter-spacing:.04em;text-transform:uppercase;font-weight:700}
+.s:not(.dark) .cv h1{color:var(--ink);font-size:58px;line-height:1.38;margin:22px 0 18px}
+.s:not(.dark) .cv h1 em{color:var(--pc)}
+.s:not(.dark) .sub{color:var(--muted);font-size:25px;line-height:1.5;max-width:1040px}
+.s:not(.dark) .who{margin-top:54px;border-left:4px solid var(--pc);padding-left:20px}
+.s:not(.dark) .who b{color:var(--ink);font-size:25px}
+.s:not(.dark) .who span{color:var(--muted);font-size:18px}
+.s:not(.dark) .cv.end{margin-top:140px}
+
+/* Light-mode divider (.s.part:not(.dark)) */
+.s.part:not(.dark){
+  background:linear-gradient(90deg,var(--pc) 0 14px,var(--wh) 14px);
+  color:var(--ink);
+}
+.s.part:not(.dark) .dv .no{
+  color:transparent;
+  -webkit-text-stroke:2px var(--pc);
+  opacity:.9;
+}
+.s.part:not(.dark) .dv h2{color:var(--ink);font-size:74px;line-height:1.3}
+.s.part:not(.dark) .dv p{color:var(--muted);font-size:25px}
+.s.part:not(.dark) .dv-art{
+  background:color-mix(in srgb,var(--pc) 10%,#fff);
+  color:var(--pc);
+  border:2px solid color-mix(in srgb,var(--pc) 35%,#fff);
+}
+
+/* Light-mode statement (.s:not(.dark)) */
+.s:not(.dark) .glow{
+  background:linear-gradient(90deg,var(--pc) 0 14px,transparent 14px),
+             radial-gradient(640px 520px at 85% 50%,color-mix(in srgb,var(--pc) 8%,transparent),transparent 65%);
+}
+.s:not(.dark) blockquote{color:var(--ink);font-size:54px;line-height:1.42}
+.s:not(.dark) .stm::before{color:var(--pc);opacity:.25}
+.s:not(.dark) .stm-art{border-color:color-mix(in srgb,var(--pc) 35%,#fff);color:var(--pc)}
+.s:not(.dark) .stm-art::before{border-color:rgba(15,23,42,.12)}
+
+/* Page number on light cover/divider/statement/closing */
+.s:not(.dark) .pn{color:#64748B}
+
+/* Remove dark shadow/highlight assumptions from base takeaway bar */
+.mech{background:var(--soft);border-left:5px solid var(--pc);border-radius:10px;font-size:20px;line-height:1.48;padding:14px 20px;margin-top:20px}
+.mech b{color:var(--pc)}
