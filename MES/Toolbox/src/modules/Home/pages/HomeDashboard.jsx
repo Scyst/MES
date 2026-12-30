@@ -142,7 +142,7 @@ const ISA95_DOMAINS = [
     activeTabClass: 'bg-amber-600 text-white',
     iconColorClass: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
     routes: [
-      '/pe', '/pe/request', '/pe/tech',
+      '/pe', '/pe/request', '/pe/tech', '/digital-twin',
       '/iot-toolbox/sandbox-b9/MES/MES/page/digitalTwin/digitalTwin.html',
     ],
   },
@@ -409,6 +409,7 @@ export default function HomeDashboard() {
     { title: 'PE Enterprise', desc: 'ศูนย์กลางจัดการเครื่องจักรและซ่อมบำรุง', icon: Wrench, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/pe', roles: ['admin', 'creator', 'manager', 'supervisor'] },
     { title: 'PE Tech (Mobile)', desc: 'ระบบรับงานและจัดการซ่อมสำหรับช่าง', icon: Smartphone, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/pe/tech' },
     { title: 'Digital Twin', desc: 'ระบบ 3D Monitoring ของโรงงาน', icon: Cuboid, colorClass: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300', to: '/iot-toolbox/sandbox-b9/MES/MES/page/digitalTwin/digitalTwin.html' },
+    { title: 'Digital Twin 3D (Beta)', desc: 'ผังโรงงาน 3 มิติ (Clay + Blueprint & Live Telemetry)', icon: Cuboid, colorClass: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300', to: '/digital-twin' },
   ], []);
 
   const executiveServices = useMemo(() => [

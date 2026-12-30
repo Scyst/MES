@@ -69,6 +69,7 @@ export const MENU_DATA = [
       { name: 'PE Enterprise (ซ่อมบำรุง)', icon: Wrench, to: '/pe' },
       { name: 'PE Stop Request (แจ้งซ่อม)', icon: Activity, to: '/pe/request' },
       { name: 'PE Tech Mobile (สำหรับช่าง)', icon: ScanLine, to: '/pe/tech' },
+      { name: 'Digital Twin 3D (Beta)', icon: Layers, to: '/digital-twin' },
     ]
   },
   {
@@ -162,6 +163,7 @@ export const ISA95_MENU_DATA = [
       { name: 'PE Enterprise (ซ่อมบำรุง)', icon: Wrench, to: '/pe' },
       { name: 'PE Stop Request (แจ้งซ่อม)', icon: Activity, to: '/pe/request' },
       { name: 'PE Tech Mobile (สำหรับช่าง)', icon: ScanLine, to: '/pe/tech' },
+      { name: 'Digital Twin 3D (Beta)', icon: Layers, to: '/digital-twin' },
     ]
   },
   {

@@ -27,6 +27,9 @@ export default defineConfig({
           if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/react-router-dom')) {
             return 'vendor-react';
           }
+          if (id.includes('node_modules/three')) {
+            return 'vendor-three';
+          }
           if (id.includes('node_modules/lucide-react') || id.includes('node_modules/react-icons')) {
             return 'vendor-icons';
           }
