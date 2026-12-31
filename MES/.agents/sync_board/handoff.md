@@ -2,32 +2,31 @@
 > Cap: <= 100 lines | Overwrite on phase change | Archive expired history to `.agents/archive/`.
 
 ## Current Objective
-- **B9 Digital Twin 3D Phase 1 (`#/digital-twin`)** is implemented, aligned to the real `1920×660` PE 2D CAD floor plan (`peDashboard.php`), verified with `vite build` (`BUILD_EXIT=0`), and ready to commit/push on `main`. Production FTP deploy awaits company network access.
+- **Building B10 Store 3D Rack Map** is complete and integrated into `CycleCountTab` & `InventoryDashboardTab` (with right-side slide-over drawer), and **Building B9 Digital Twin 3D** is synced 100% with B10 (door widths/positions, 18-bay toggleable columns, full camera panning, and edge-to-edge canvas CSS fix). Ready to commit/push on `main` and proceed to unified **B9 + B10 side-by-side Campus 3D view**.
 
 ## Completed & Verified
-- **B9 Digital Twin 3D (`Toolbox/src/modules/DigitalTwin/`):**
-  - Engine: Three.js Orthographic (`three@^0.188.0`, lazy `vendor-three` chunk, 100% offline/air-gapped)
-  - Separate menu/card (`Digital Twin 3D (Beta)`) alongside legacy `digitalTwin.html`
-  - Toggleable **Clay Diorama ↔ Blueprint Cutaway**, Camera Fly-To, X-Ray layers (`All`/`Alerts`/`PaintChem`/`Forklift`/`Manpower`), Roof Cutaway, TV Auto-Orbit, 2D Fallback, Zone Inspector Drawer
-  - Added automatic `webglcontextlost` / `webglcontextrestored` recovery + `document.hidden` render pause in `Factory3DCanvas.jsx`
-  - Rebuilt 8-zone 3D layout to match real PE 2D CAD: `PAINT` (+3 exterior tanks/VDD), `STORE` (WIP/FG 120/Mold), `ASSEMBLY` (+FG Drop 100), `LASER` (7 large), `PRESS` (top-right, 7+4), `SPOT` (Spot Auto 3 + Main Spot 9+4), `BEND` (12 bays), `PUNCH` (3 large + 1 auto cell), 4 real forklift corridors, and overhead utility trusses (Assembly–Laser & Spot–Bend)
-  - Production build verified (`BUILD_EXIT=0`, `module-DigitalTwinPage-CLWgvISp.js` `69.54 kB`, dev-only `/digital-twin-preview` gated by `import.meta.env.DEV`)
-- **Prior Completed:** P2 `import_excel` fix & `mes-daily-triage` calibration; Agent Architecture Modernization Phases 1–3 (`15faea3c`, `79920493`, `0e6f1c18`, `a3640331`).
+- **Store 3D (Building B10 — `Toolbox/src/modules/Store/components/`):**
+  - `StoreWarehouse3DCanvas.jsx`: Real B10 CAD scale (`120×26`, 18-bay ~180m grid), double-deep racks `A–G` (`6 bays × 3 tiers × 4 pallets/tier`), `~3.27m` Reach-Truck aisles, hand-reach shelves `R-8..R-10`, Office B10 mezzanine (west glass door, ~2.5m open balcony, steeper open-underneath 2-flight steel staircase w/ mid-landing & dual handrails, ground shoe rack, east-facing IPC area underneath), Bend dividing fences & Punch black feed tables w/ side-aligned steel-sheet pallets, wire-mesh partitions (`Spare ↔ Foam/Pallet` and `Store ↔ Warehouse`), unobstructed Warehouse forklift aisle, real sloped 3D loading ramp w/ low safety curb & climbing forklift, WebGL recovery, Pan+Orbit, toggleable `เสา`, and right-side slide-over Inspector Drawer.
+  - Integrated into `CycleCountTab.jsx` (`2D | 3D Rack` toggle + `handleStartSession`) and `InventoryDashboardTab.jsx` (`3D คลัง` collapsible map + `locationId` filter).
+  - Dev-only preview `/store-3d-preview` (`StoreWarehouse3DPreview.jsx`, gated by `import.meta.env.DEV`).
+- **Digital Twin 3D (Building B9 — `Toolbox/src/modules/DigitalTwin/`):**
+  - Synced door widths (`3.6`), North Door 1 alignment (`-28.5`, `+9.4`, `+35.0`), 18-bay toggleable perimeter columns (`เสา`), full camera Panning (`หมุน | เลื่อน`, right-click/`Shift+drag`), and `<canvas>` 100% CSS sizing fix.
+- **Prior Completed:** B9 8-zone 2D CAD rebuild (`2e67403e`).
 
 ## Locked / Do Not Modify
-- Legacy `page/digitalTwin/digitalTwin.html` (kept untouched alongside `Digital Twin 3D (Beta)`).
+- Legacy `page/digitalTwin/digitalTwin.html` (kept untouched).
+- Store 2D Cycle Count map & Onhand table remain defaults (3D is toggleable & lazy-loaded).
 
 ## Active Blockers
-- **FTP Unreachable from Home PC:** `ftp_list_files` failed with `Error: (control socket)` — requires company network.
+- **FTP Unreachable from Home PC:** Production deploy requires company network.
 
 ## Key Files
-- `Toolbox/src/modules/DigitalTwin/data/b9ZonesConfig.js` — 8-zone B9 CAD coordinates & aliases
-- `Toolbox/src/modules/DigitalTwin/hooks/useDigitalTwinData.js` — Live MES API aggregator + dev mock snapshot
-- `Toolbox/src/modules/DigitalTwin/components/Factory3DCanvas.jsx` — Three.js scene, CAD geometry, WebGL recovery
-- `Toolbox/src/modules/DigitalTwin/pages/DigitalTwinPage.jsx` — Slim workspace UI & controls
-- `.agents/sync_board/2026-12-30.md` — Detailed Thai summary for this session
+- `Toolbox/src/modules/Store/components/StoreWarehouse3DCanvas.jsx` — B10 Store/Warehouse 3D engine
+- `Toolbox/src/modules/DigitalTwin/components/Factory3DCanvas.jsx` — B9 Factory 3D engine
+- `Toolbox/src/modules/DigitalTwin/pages/DigitalTwinPage.jsx` — B9 UI & camera controls
+- `.agents/sync_board/2026-12-31.md` — Detailed Thai summary for this session
 
 ## Immediate Next Steps
-1. **Company PC Deploy:** `git pull origin main`, run `npm run build` in `Toolbox/`, then FTP atomic cutover (`dist/assets/` → verify `200 OK` → `dist/index.html`) per `MES/.agents/AGENTS.md`.
-2. **Digital Twin Phase 2 (Optional):** Pull real machine pins (`machineAPI.php`) & saved zone coords (`mapAPI.php?action=load_map`) directly into the 3D scene.
-3. **Store / PC Operational Reconciliations (carried over):** `SNC-10033352` (`FINE CLEANER T5008`), `SNC-P000457`, and `PM040183`.
+1. **Unified B9 + B10 Campus View:** Mount B9 and B10 side-by-side aligned by the 3 matching doors (`-28.5`, `+9.4`, `+35.0`) and connecting transfer road.
+2. **Company PC Deploy:** `git pull origin main` → `npm run build` in `Toolbox/` → Atomic Vite Cutover (`dist/assets/` → verify `200 OK` → `dist/index.html`).
+3. **Store 3D Phase 2:** Bind real `Bend/Punch B10` IIoT status, `Forklift` positions, and per-pallet tag breakdown inside the right-side Drawer.

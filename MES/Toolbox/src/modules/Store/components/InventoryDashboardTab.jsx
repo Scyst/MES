@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Boxes, DollarSign, AlertCircle, RefreshCw, Search, Filter,
   TrendingDown, ShieldCheck, ChevronLeft, ChevronRight, Eye,
-  QrCode, FileText, ArrowLeftRight, Download, ChevronDown, X, Send
+  QrCode, FileText, ArrowLeftRight, Download, ChevronDown, X, Send, Box
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { storeApi } from '../../../shared/services/storeApi';
@@ -13,6 +13,8 @@ import SecurityWatermark from '../../../shared/components/SecurityWatermark';
 import ItemDetailsModal from './ItemDetailsModal';
 import QuickScannerModal from './QuickScannerModal';
 import SapReconcileModal from './SapReconcileModal';
+
+const StoreWarehouse3DCanvas = lazy(() => import('./StoreWarehouse3DCanvas'));
 
 const getQtyFontSize = (val) => {
   const str = typeof val === 'number' ? val.toLocaleString() : String(val ?? '');
@@ -47,6 +49,9 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
   const [selectedModalItem, setSelectedModalItem] = useState(null);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isSapReconcileOpen, setIsSapReconcileOpen] = useState(false);
+  const [show3DMap, setShow3DMap] = useState(false);
+  const [zoneMapLocations, setZoneMapLocations] = useState([]);
+  const [loadedZoneMap, setLoadedZoneMap] = useState(false);
 
   // Create Transfer Request Modal State
   const [transferItem, setTransferItem] = useState(null);
@@ -133,6 +138,58 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
     if (locationType === 'ALL') return true;
     return String(l.location_type || '').toUpperCase() === locationType.toUpperCase();
   });
+
+  useEffect(() => {
+    if (!show3DMap || loadedZoneMap) return;
+    setLoadedZoneMap(true);
+    storeApi.getLocationZones()
+      .then((res) => {
+        if (res?.success && Array.isArray(res.locations) && res.locations.length > 0) {
+          setZoneMapLocations(res.locations);
+        }
+      })
+      .catch(() => {});
+  }, [show3DMap, loadedZoneMap]);
+
+  const map3DLocations = useMemo(() => {
+    const base = zoneMapLocations.length > 0 ? zoneMapLocations : filteredLocations;
+    const statsById = new Map();
+    const statsByName = new Map();
+    items.forEach((item) => {
+      const onhand = parseFloat(item.available_qty ?? item.onhand_qty ?? item.quantity ?? 0);
+      const safety = parseFloat(item.safety_stock ?? item.min_stock ?? 0);
+      const isLowOrOut = onhand <= 0 || (safety > 0 && onhand <= safety);
+      const idKey = item.location_id !== undefined && item.location_id !== null ? String(item.location_id) : null;
+      const nameKey = item.location_name ? String(item.location_name).trim().toUpperCase() : null;
+      if (idKey) {
+        const cur = statsById.get(idKey) || { skuCount: 0, totalQty: 0, hasLowStock: false };
+        cur.skuCount += 1;
+        cur.totalQty += onhand;
+        if (isLowOrOut) cur.hasLowStock = true;
+        statsById.set(idKey, cur);
+      }
+      if (nameKey) {
+        const cur = statsByName.get(nameKey) || { skuCount: 0, totalQty: 0, hasLowStock: false };
+        cur.skuCount += 1;
+        cur.totalQty += onhand;
+        if (isLowOrOut) cur.hasLowStock = true;
+        statsByName.set(nameKey, cur);
+      }
+    });
+    return base.map((loc) => {
+      const stat = statsById.get(String(loc.location_id))
+        || statsByName.get(String(loc.location_name || '').trim().toUpperCase())
+        || { skuCount: 0, totalQty: 0, hasLowStock: false };
+      return { ...loc, ...stat };
+    });
+  }, [zoneMapLocations, filteredLocations, items]);
+
+  const activeLocationObj = useMemo(() => {
+    if (locationId === 'ALL') return null;
+    return map3DLocations.find((l) => String(l.location_id) === String(locationId))
+      || locations.find((l) => String(l.location_id) === String(locationId))
+      || null;
+  }, [locationId, map3DLocations, locations]);
 
   const [isExporting, setIsExporting] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
@@ -520,6 +577,21 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
             <span>ซ่อนยอดศูนย์</span>
           </label>
 
+          {/* 3D Warehouse Rack Toggle */}
+          <button
+            type="button"
+            onClick={() => setShow3DMap((prev) => !prev)}
+            title="เปิด/ปิดแผนผังคลัง 3D เพื่อคลิกกรองสต็อกรายชั้นวาง"
+            className={`flex items-center gap-1.5 px-3 py-1 h-8 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex-shrink-0 ${
+              show3DMap
+                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                : 'bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-100'
+            }`}
+          >
+            <Box className="w-3.5 h-3.5" />
+            <span>3D คลัง</span>
+          </button>
+
           {/* Compare MES vs SAP Button (Central Store Staff Only) */}
           {canManageStore && (
             <button
@@ -598,6 +670,60 @@ export default function InventoryDashboardTab({ onNavigateTab, canManageStore = 
           </button>
         </div>
       </div>
+
+      {/* Collapsible 3D Warehouse Rack Map */}
+      {show3DMap && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl sm:rounded-2xl p-2 shadow-sm flex-shrink-0 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+              <Box className="w-4 h-4 text-blue-600" />
+              <span>แผนผังชั้นวาง 3D (คลิกคลังเพื่อกรองตารางสต็อกด้านล่าง)</span>
+              {activeLocationObj && (
+                <button
+                  type="button"
+                  onClick={() => { setLocationId('ALL'); setPage(1); }}
+                  className="inline-flex items-center gap-1 rounded-full bg-sky-50 border border-sky-200 px-2 py-0.5 text-[10.5px] font-bold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                >
+                  <span>กำลังกรอง: {activeLocationObj.location_name}</span>
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShow3DMap(false)}
+              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              title="ซ่อนแผนผัง 3D"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <Suspense
+            fallback={
+              <div className="h-[340px] sm:h-[380px] flex items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-800/50 text-slate-500 text-xs font-semibold">
+                กำลังโหลดแผนผังคลัง 3D...
+              </div>
+            }
+          >
+            <StoreWarehouse3DCanvas
+              mode="onhand"
+              locations={map3DLocations}
+              selectedLocationId={locationId === 'ALL' ? null : locationId}
+              onSelectLocation={(loc) => {
+                if (!loc) {
+                  setLocationId('ALL');
+                } else {
+                  setLocationId((prev) => (String(prev) === String(loc.location_id) ? 'ALL' : String(loc.location_id)));
+                }
+                setPage(1);
+              }}
+              onPrimaryAction={() => setShow3DMap(false)}
+              primaryActionLabel="ดูตารางสต็อกที่กรองไว้"
+              heightClass="h-[340px] sm:h-[380px]"
+            />
+          </Suspense>
+        </div>
+      )}
 
       {/* Onhand Inventory Display - Dual Mode: Table for Desktop, Cards for Mobile */}
       <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl sm:rounded-2xl shadow-sm flex flex-col overflow-hidden min-h-0">

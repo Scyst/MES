@@ -47,6 +47,9 @@ const AccessoriesInspectionPage = lazy(() => import('../modules/AccessoriesInspe
 const CctvDownloaderPage = lazy(() => import('../modules/CctvDownloader/pages/CctvDownloaderPage'));
 const KnowledgeCenterPage = lazy(() => import('../modules/AiKnowledgeCenter/pages/KnowledgeCenterPage'));
 const DigitalTwinPage = lazy(() => import('../modules/DigitalTwin/pages/DigitalTwinPage'));
+const StoreWarehouse3DPreview = import.meta.env.DEV
+  ? lazy(() => import('../modules/Store/components/StoreWarehouse3DPreview'))
+  : null;
 
 // Component สำหรับป้องกัน Route ที่ต้อง Login
 const ProtectedRoute = ({ children }) => {
@@ -127,13 +130,24 @@ export default function App() {
 
             {/* Dev-only Digital Twin 3D preview (stripped from production builds) */}
             {import.meta.env.DEV && (
-              <Route path="/digital-twin-preview" element={
-                <ErrorBoundary>
-                  <Suspense fallback={<div className="min-h-screen bg-slate-100 flex items-center justify-center">กำลังโหลด Digital Twin 3D Preview...</div>}>
-                    <DigitalTwinPage demoMode />
-                  </Suspense>
-                </ErrorBoundary>
-              } />
+              <>
+                <Route path="/digital-twin-preview" element={
+                  <ErrorBoundary>
+                    <Suspense fallback={<div className="min-h-screen bg-slate-100 flex items-center justify-center">กำลังโหลด Digital Twin 3D Preview...</div>}>
+                      <DigitalTwinPage demoMode />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+                {StoreWarehouse3DPreview && (
+                  <Route path="/store-3d-preview" element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<div className="min-h-screen bg-slate-100 flex items-center justify-center">กำลังโหลด Store 3D Preview...</div>}>
+                        <StoreWarehouse3DPreview />
+                      </Suspense>
+                    </ErrorBoundary>
+                  } />
+                )}
+              </>
             )}
 
 

@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import {
   Layers, Award, Search, Play, RefreshCw, CheckCircle2,
   Clock, MapPin, X, AlertTriangle, Check, ShieldCheck,
-  TrendingUp, BarChart2, Settings, ArrowRight, Loader2, FileCheck2, Download
+  TrendingUp, BarChart2, Settings, ArrowRight, Loader2, FileCheck2, Download, Box
 } from 'lucide-react';
 import { storeApi } from '../../../shared/services/storeApi';
 import { buildAndDownloadLocationPalletExcel } from '../utils/exportLocationPalletExcel';
@@ -10,6 +10,8 @@ import CountingView from './CountingView';
 import ZoneSettingsModal from './ZoneSettingsModal';
 import ZoneHealthModal from './ZoneHealthModal';
 import CycleCountAuditModal from './CycleCountAuditModal';
+
+const StoreWarehouse3DCanvas = lazy(() => import('./StoreWarehouse3DCanvas'));
 
 export default function CycleCountTab({ onNavigateTab }) {
   const [locations, setLocations] = useState([]);
@@ -20,6 +22,7 @@ export default function CycleCountTab({ onNavigateTab }) {
   const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [activeSession, setActiveSession] = useState(null);
+  const [viewMode, setViewMode] = useState('2d'); // '2d' | '3d'
   const [showMobileIraDetails, setShowMobileIraDetails] = useState(false);
   const [categoriesData, setCategoriesData] = useState({ categories: [], sub_types: {} });
   const [selectedMatType, setSelectedMatType] = useState('ALL');
@@ -529,10 +532,38 @@ export default function CycleCountTab({ onNavigateTab }) {
             <Check className="w-3 h-3" />
             <span>เสร็จสิ้น ({statusCounts.completed})</span>
           </button>
+
+          <span className="h-5 w-px bg-slate-200 dark:bg-slate-700 shrink-0 mx-0.5" />
+
+          <div className="flex items-center p-0.5 rounded-lg sm:rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0">
+            <button
+              type="button"
+              onClick={() => setViewMode('2d')}
+              className={`px-2 py-1 rounded-md sm:rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                viewMode === '2d'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+              }`}
+            >
+              2D
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('3d')}
+              className={`px-2 py-1 rounded-md sm:rounded-lg text-[11px] font-bold transition flex items-center gap-1 cursor-pointer ${
+                viewMode === '3d'
+                  ? 'bg-blue-600 text-white shadow-2xs'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+              }`}
+            >
+              <Box className="w-3 h-3" />
+              <span>3D Rack</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* 3. Visual Warehouse Map Area (Scrollable with Responsive Rack Slots) */}
+      {/* 3. Visual Warehouse Map Area (Scrollable with Responsive Rack Slots or 3D Rack View) */}
       <div className={`flex-1 overflow-y-auto space-y-3 ${selectedLocation ? 'pb-28' : 'pb-6'}`}>
         {loading && locations.length === 0 ? (
           <div className="py-24 text-center text-slate-400">
@@ -545,6 +576,25 @@ export default function CycleCountTab({ onNavigateTab }) {
             <p className="text-sm font-bold text-slate-700 dark:text-slate-200">ไม่พบคลังสินค้าตามเงื่อนไขที่เลือก</p>
             <p className="text-xs text-slate-400 mt-1">ลองเปลี่ยนสถานะตัวกรอง หรือค้นหาชื่อคลังอื่น</p>
           </div>
+        ) : viewMode === '3d' ? (
+          <Suspense
+            fallback={
+              <div className="h-[440px] sm:h-[520px] flex items-center justify-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-500 text-xs font-semibold gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
+                <span>กำลังโหลดแผนผังคลัง 3D...</span>
+              </div>
+            }
+          >
+            <StoreWarehouse3DCanvas
+              mode="cycle-count"
+              locations={filteredLocations}
+              selectedLocationId={selectedLocation?.location_id || null}
+              onSelectLocation={(loc) => setSelectedLocation(loc && selectedLocation?.location_id === loc.location_id ? null : loc)}
+              onPrimaryAction={(loc) => handleStartSession(loc)}
+              primaryActionLabel="เริ่มตรวจนับคลังนี้"
+              heightClass="h-[440px] sm:h-[520px]"
+            />
+          </Suspense>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {Object.entries(groupedByZone).map(([zoneName, locs]) => {

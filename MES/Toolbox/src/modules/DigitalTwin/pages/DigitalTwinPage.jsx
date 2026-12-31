@@ -45,6 +45,8 @@ export default function DigitalTwinPage({ demoMode = false }) {
   const [layer, setLayer] = useState('all');
   const [motion, setMotion] = useState(true);
   const [roofCutaway, setRoofCutaway] = useState(false);
+  const [showColumns, setShowColumns] = useState(false);
+  const [navMode, setNavMode] = useState('orbit'); // 'orbit' | 'pan'
   const [tvOrbit, setTvOrbit] = useState(false);
   const [viewMode, setViewMode] = useState('3d'); // '3d' | '2d'
   const [webglFailed, setWebglFailed] = useState(false);
@@ -316,6 +318,8 @@ export default function DigitalTwinPage({ demoMode = false }) {
             layer={layer}
             motion={motion}
             roofCutaway={roofCutaway}
+            showColumns={showColumns}
+            navMode={navMode}
             tvOrbit={tvOrbit}
             cameraCommand={cameraCommand}
             selectedZoneId={selectedZoneId}
@@ -340,7 +344,31 @@ export default function DigitalTwinPage({ demoMode = false }) {
                 ? 'border-sky-400/25 bg-slate-950/80 text-slate-200'
                 : 'border-slate-300/90 bg-white/90 text-slate-700'
             }`}
+            title="คลิกขวาหรือ Shift+ลาก เพื่อเลื่อนซ้าย-ขวาได้ทุกเวลา"
           >
+            <button
+              type="button"
+              onClick={() => setNavMode('orbit')}
+              className={`min-h-[34px] whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition cursor-pointer ${
+                navMode === 'orbit'
+                  ? 'bg-sky-600 text-white'
+                  : 'hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300'
+              }`}
+            >
+              หมุน
+            </button>
+            <button
+              type="button"
+              onClick={() => setNavMode('pan')}
+              className={`min-h-[34px] whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition cursor-pointer ${
+                navMode === 'pan'
+                  ? 'bg-sky-600 text-white'
+                  : 'hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300'
+              }`}
+            >
+              เลื่อน
+            </button>
+            <span className={`mx-0.5 h-5 w-px shrink-0 ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
             <button
               type="button"
               onClick={() => handlePreset('iso')}
@@ -373,6 +401,18 @@ export default function DigitalTwinPage({ demoMode = false }) {
               }`}
             >
               <Layers className="h-3.5 w-3.5" /> Roof
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowColumns((v) => !v)}
+              title="แสดง/ซ่อนเสาริมกำแพง 18 ช่อง"
+              className={`inline-flex min-h-[34px] items-center gap-1 whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition cursor-pointer ${
+                showColumns
+                  ? 'bg-sky-600 text-white'
+                  : 'hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300'
+              }`}
+            >
+              เสา
             </button>
             <button
               type="button"

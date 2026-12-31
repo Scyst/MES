@@ -107,16 +107,26 @@ function makeFloorTexture(style, isDark) {
   ctx.moveTo(wx(11.6), wz(-0.1)); ctx.lineTo(wx(56.8), wz(-0.1));
   ctx.stroke();
 
-  // Exterior dock door apron ticks (North / South / East / West)
+  // Subtle 18-bay perimeter column ticks (10m real-world spacing across 180m — synced with B10)
+  ctx.fillStyle = isBp
+    ? (isDark ? '#38bdf8' : '#0284c7')
+    : (isDark ? '#64748b' : '#475569');
+  for (let i = 0; i <= 18; i++) {
+    const cx = -60 + (120 / 18) * i;
+    ctx.fillRect(wx(cx - 0.25), wz(-19.05), wx(cx + 0.25) - wx(cx - 0.25), wz(-18.55) - wz(-19.05));
+    ctx.fillRect(wx(cx - 0.25), wz(18.55), wx(cx + 0.25) - wx(cx - 0.25), wz(19.05) - wz(18.55));
+  }
+
+  // Exterior dock door aprons — uniform width 3.6 & aligned 1:1 with B10 doors ([-28.5, +9.4, +35.0])!
   ctx.fillStyle = isBp
     ? (isDark ? 'rgba(56,189,248,0.28)' : 'rgba(2,132,199,0.22)')
     : (isDark ? '#334155' : '#cbd5e1');
-  [-30, 9.4, 35].forEach((dx) => {
-    ctx.fillRect(wx(dx - 2.6), wz(-20.8), wx(dx + 2.6) - wx(dx - 2.6), wz(-18.8) - wz(-20.8));
-    ctx.fillRect(wx(dx - 2.6), wz(18.8), wx(dx + 2.6) - wx(dx - 2.6), wz(20.8) - wz(18.8));
+  [-28.5, 9.4, 35.0].forEach((dx) => {
+    ctx.fillRect(wx(dx - 1.8), wz(-20.6), wx(dx + 1.8) - wx(dx - 1.8), wz(-18.8) - wz(-20.6));
+    ctx.fillRect(wx(dx - 1.8), wz(18.8), wx(dx + 1.8) - wx(dx - 1.8), wz(20.6) - wz(18.8));
   });
-  ctx.fillRect(wx(-60.2), wz(0.4), wx(-58.2) - wx(-60.2), wz(4.2) - wz(0.4));
-  ctx.fillRect(wx(58.2), wz(0.4), wx(60.2) - wx(58.2), wz(4.2) - wz(0.4));
+  ctx.fillRect(wx(-60.0), wz(0.5), wx(-58.2) - wx(-60.0), wz(4.1) - wz(0.5));
+  ctx.fillRect(wx(58.2), wz(0.5), wx(60.0) - wx(58.2), wz(4.1) - wz(0.5));
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -181,6 +191,8 @@ export default function Factory3DCanvas({
   motion = true,
   roofCutaway = false,
   tvOrbit = false,
+  showColumns = false,
+  navMode = 'orbit',
   cameraCommand = null,
   selectedZoneId = null,
   onSelectZone,
@@ -200,6 +212,8 @@ export default function Factory3DCanvas({
     motion,
     roofCutaway,
     tvOrbit,
+    showColumns,
+    navMode,
     selectedZoneId,
     onSelectZone,
     onStopTvOrbit,
@@ -213,6 +227,8 @@ export default function Factory3DCanvas({
     motion,
     roofCutaway,
     tvOrbit,
+    showColumns,
+    navMode,
     selectedZoneId,
     onSelectZone,
     onStopTvOrbit,
@@ -243,6 +259,9 @@ export default function Factory3DCanvas({
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
     container.insertBefore(renderer.domElement, labelsLayer);
 
     const geometriesToDispose = [];
@@ -373,6 +392,23 @@ export default function Factory3DCanvas({
     slabEdge.visible = false;
     slabEdge.raycast = () => {};
     slabMesh.add(slabEdge);
+
+    // Toggleable 18-bay Structural Perimeter Columns (10m real-world spacing across 180m — synced with B10)
+    const columnsGroup = new THREE.Group();
+    columnsGroup.visible = Boolean(propsRef.current.showColumns);
+    const colGeo = trackGeo(new THREE.BoxGeometry(0.36, 4.6, 0.36));
+    const colMat = trackMat(new THREE.MeshStandardMaterial({
+      color: 0x64748b, roughness: 0.7, transparent: true, opacity: 0.35,
+    }));
+    for (let i = 0; i <= 18; i++) {
+      const cx = -60 + (120 / 18) * i;
+      [-18.8, 18.8].forEach((cz) => {
+        const col = new THREE.Mesh(colGeo, colMat);
+        col.position.set(cx, 2.3, cz);
+        columnsGroup.add(col);
+      });
+    }
+    root.add(columnsGroup);
 
     // Helper: clean compact amber helper robot
     const addSmallAmberRobot = (g, x, z, zoneId) => {
@@ -971,6 +1007,7 @@ export default function Factory3DCanvas({
 
       roofGroup.visible = isBp || showRoof;
       roofPlane.visible = showRoof;
+      columnsGroup.visible = Boolean(propsRef.current.showColumns);
 
       labelItems.forEach(({ base, badge }) => {
         const z = getZoneById(base.id) || { ...base, status: 'running', machines: [], workOrders: [], forklifts: [], chemReadings: [], chemOorCount: 0, hcActual: null, hcTarget: null, runningCount: 0, stopCount: 0 };
@@ -1013,10 +1050,13 @@ export default function Factory3DCanvas({
     const pointerNdc = new THREE.Vector2();
     let dragging = false;
     let dragMoved = false;
+    let dragMode = 'orbit'; // 'orbit' | 'pan'
     let startX = 0;
     let startY = 0;
     let startTheta = 0;
     let startPhi = 0;
+    let startLookX = 0;
+    let startLookZ = 0;
 
     const pickZone = (clientX, clientY) => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -1028,6 +1068,8 @@ export default function Factory3DCanvas({
       return hits.length ? hits[0].object.userData.zoneId : null;
     };
 
+    const onContextMenu = (e) => e.preventDefault();
+
     const onPointerDown = (e) => {
       if (e.target.closest('button')) return;
       dragging = true;
@@ -1036,6 +1078,12 @@ export default function Factory3DCanvas({
       startY = e.clientY;
       startTheta = camState.targetTheta;
       startPhi = camState.targetPhi;
+      startLookX = camState.targetLookX;
+      startLookZ = camState.targetLookZ;
+      dragMode = (e.button === 2 || e.button === 1 || e.shiftKey || propsRef.current.navMode === 'pan')
+        ? 'pan'
+        : 'orbit';
+      container.style.cursor = 'grabbing';
       if (propsRef.current.tvOrbit) propsRef.current.onStopTvOrbit?.();
       container.setPointerCapture?.(e.pointerId);
     };
@@ -1045,21 +1093,33 @@ export default function Factory3DCanvas({
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
         if (Math.hypot(dx, dy) > 4) dragMoved = true;
-        camState.targetTheta = startTheta - dx * 0.008;
-        camState.targetPhi = Math.max(0.16, Math.min(1.42, startPhi - dy * 0.007));
+        if (dragMode === 'pan') {
+          const rect = container.getBoundingClientRect();
+          const worldPerPx = (camera.top - camera.bottom) / Math.max(1, rect.height);
+          const cosT = Math.cos(camState.theta);
+          const sinT = Math.sin(camState.theta);
+          const panX = (-dx * cosT - dy * sinT) * worldPerPx;
+          const panZ = (dx * sinT - dy * cosT) * worldPerPx;
+          camState.targetLookX = Math.max(-65, Math.min(65, startLookX + panX));
+          camState.targetLookZ = Math.max(-26, Math.min(26, startLookZ + panZ));
+        } else {
+          camState.targetTheta = startTheta - dx * 0.008;
+          camState.targetPhi = Math.max(0.16, Math.min(1.42, startPhi - dy * 0.007));
+        }
         needsRender = true;
       } else {
         const id = pickZone(e.clientX, e.clientY);
         if (id !== hoveredZoneId) {
           hoveredZoneId = id;
-          container.style.cursor = id ? 'pointer' : 'grab';
+          container.style.cursor = id ? 'pointer' : (propsRef.current.navMode === 'pan' ? 'move' : 'grab');
           syncVisuals();
         }
       }
     };
 
     const onPointerUp = (e) => {
-      if (dragging && !dragMoved) {
+      container.style.cursor = hoveredZoneId ? 'pointer' : (propsRef.current.navMode === 'pan' ? 'move' : 'grab');
+      if (dragging && !dragMoved && e.button === 0) {
         const id = pickZone(e.clientX, e.clientY);
         if (id) propsRef.current.onSelectZone?.(id);
       }
@@ -1080,6 +1140,7 @@ export default function Factory3DCanvas({
       needsRender = true;
     };
 
+    container.addEventListener('contextmenu', onContextMenu);
     container.addEventListener('pointerdown', onPointerDown);
     container.addEventListener('pointermove', onPointerMove);
     container.addEventListener('pointerup', onPointerUp);
@@ -1300,6 +1361,7 @@ export default function Factory3DCanvas({
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored, false);
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      container.removeEventListener('contextmenu', onContextMenu);
       container.removeEventListener('pointerdown', onPointerDown);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerup', onPointerUp);
@@ -1318,7 +1380,7 @@ export default function Factory3DCanvas({
 
   useEffect(() => {
     engineRef.current?.syncVisuals();
-  }, [zones, visualStyle, isDark, layer, roofCutaway, selectedZoneId, motion]);
+  }, [zones, visualStyle, isDark, layer, roofCutaway, selectedZoneId, motion, showColumns]);
 
   useEffect(() => {
     engineRef.current?.flyToZone(selectedZoneId);
