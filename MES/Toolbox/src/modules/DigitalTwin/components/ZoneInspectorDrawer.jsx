@@ -56,7 +56,7 @@ export default function ZoneInspectorDrawer({ zone, onClose }) {
                 {(STATUS_PILL[zone.status] || STATUS_PILL.running).label}
               </span>
               <h2 className="mt-1.5 text-lg font-extrabold leading-tight text-slate-900 dark:text-white">
-                {zone.id} · {zone.name}
+                {zone.displayLabel || zone.id} · {zone.name}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">{zone.nameTh}</p>
             </div>

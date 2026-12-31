@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Activity,
+  ArrowUpRight,
   Box,
   ExternalLink,
   Layers,
   Moon,
+  Package,
   Pause,
   Play,
   RefreshCw,
@@ -12,6 +15,7 @@ import {
   Sun,
   Tv,
   AlertTriangle,
+  X,
 } from 'lucide-react';
 import { useDigitalTwinData } from '../hooks/useDigitalTwinData';
 import Factory3DCanvas from '../components/Factory3DCanvas';
@@ -29,6 +33,7 @@ const LAYER_OPTIONS = [
 ];
 
 export default function DigitalTwinPage({ demoMode = false }) {
+  const navigate = useNavigate();
   const {
     zones,
     plantSummary,
@@ -46,11 +51,14 @@ export default function DigitalTwinPage({ demoMode = false }) {
   const [motion, setMotion] = useState(true);
   const [roofCutaway, setRoofCutaway] = useState(false);
   const [showColumns, setShowColumns] = useState(false);
+  const [showWalls, setShowWalls] = useState(true);
+  const [campusMode, setCampusMode] = useState(true);
   const [navMode, setNavMode] = useState('orbit'); // 'orbit' | 'pan'
   const [tvOrbit, setTvOrbit] = useState(false);
   const [viewMode, setViewMode] = useState('3d'); // '3d' | '2d'
   const [webglFailed, setWebglFailed] = useState(false);
   const [selectedZoneId, setSelectedZoneId] = useState(null);
+  const [selectedB10Slot, setSelectedB10Slot] = useState(null);
   const [cameraCommand, setCameraCommand] = useState(null);
 
   const selectedZone = useMemo(
@@ -70,13 +78,28 @@ export default function DigitalTwinPage({ demoMode = false }) {
 
   const handleSelectZone = useCallback((id) => {
     setSelectedZoneId(id);
-    if (id) setTvOrbit(false);
+    if (id) {
+      setSelectedB10Slot(null);
+      setTvOrbit(false);
+    }
+  }, []);
+
+  const handleSelectB10Slot = useCallback((slot) => {
+    setSelectedB10Slot(slot);
+    if (slot) {
+      setSelectedZoneId(null);
+      setTvOrbit(false);
+    }
   }, []);
 
   const handlePreset = (preset) => {
     setTvOrbit(false);
-    if (preset === 'reset') {
+    if (preset === 'reset' || preset === 'campus' || preset === 'b10' || preset === 'b9') {
       setSelectedZoneId(null);
+      setSelectedB10Slot(null);
+    }
+    if (preset === 'campus' || preset === 'b10') {
+      setCampusMode(true);
     }
     setCameraCommand({ preset, seq: Date.now() });
   };
@@ -90,7 +113,10 @@ export default function DigitalTwinPage({ demoMode = false }) {
     const onKeyDown = (e) => {
       if (e.key === '1') handleStyleChange('clay');
       else if (e.key === '2') handleStyleChange('blueprint');
-      else if (e.key === 'Escape') setSelectedZoneId(null);
+      else if (e.key === 'Escape') {
+        setSelectedZoneId(null);
+        setSelectedB10Slot(null);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -117,12 +143,14 @@ export default function DigitalTwinPage({ demoMode = false }) {
         }`}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-sky-700 text-xs font-extrabold text-white shadow-sm">
-            B9
+          <div className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-sky-700 px-1.5 text-[11px] font-extrabold text-white shadow-sm">
+            {campusMode ? 'B9+10' : 'B9'}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="truncate text-sm font-extrabold">Digital Twin 3D (Beta)</h1>
+              <h1 className="truncate text-sm font-extrabold">
+                {campusMode ? 'Campus 3D · B9 + B10 (Beta)' : 'Digital Twin 3D (Beta)'}
+              </h1>
               {demoMode ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
                   DEV PREVIEW · Mock Data
@@ -319,11 +347,15 @@ export default function DigitalTwinPage({ demoMode = false }) {
             motion={motion}
             roofCutaway={roofCutaway}
             showColumns={showColumns}
+            showWalls={showWalls}
+            campusMode={campusMode}
             navMode={navMode}
             tvOrbit={tvOrbit}
             cameraCommand={cameraCommand}
             selectedZoneId={selectedZoneId}
+            selectedB10SlotId={selectedB10Slot?.slotId || null}
             onSelectZone={handleSelectZone}
+            onSelectB10Slot={handleSelectB10Slot}
             onStopTvOrbit={() => setTvOrbit(false)}
             onWebglError={handleWebglError}
           />
@@ -371,11 +403,43 @@ export default function DigitalTwinPage({ demoMode = false }) {
             <span className={`mx-0.5 h-5 w-px shrink-0 ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
             <button
               type="button"
-              onClick={() => handlePreset('iso')}
-              className="min-h-[34px] whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300"
+              onClick={() => handlePreset('campus')}
+              className="min-h-[34px] whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300 cursor-pointer"
             >
-              Isometric
+              B9 + B10
             </button>
+            <button
+              type="button"
+              onClick={() => handlePreset('b9')}
+              className="min-h-[34px] whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300 cursor-pointer"
+            >
+              โฟกัส B9
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePreset('b10')}
+              className="min-h-[34px] whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300 cursor-pointer"
+            >
+              โฟกัส B10
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCampusMode((prev) => {
+                  const next = !prev;
+                  setCameraCommand({ preset: next ? 'campus' : 'b9', seq: Date.now() });
+                  return next;
+                });
+              }}
+              className={`min-h-[34px] whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition cursor-pointer ${
+                campusMode
+                  ? 'bg-sky-600 text-white'
+                  : 'hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300'
+              }`}
+            >
+              {campusMode ? 'ซ่อน B10' : 'แสดง B10'}
+            </button>
+            <span className={`mx-0.5 h-5 w-px shrink-0 ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
             <button
               type="button"
               onClick={() => handlePreset('top')}
@@ -405,7 +469,7 @@ export default function DigitalTwinPage({ demoMode = false }) {
             <button
               type="button"
               onClick={() => setShowColumns((v) => !v)}
-              title="แสดง/ซ่อนเสาริมกำแพง 18 ช่อง"
+              title="แสดง/ซ่อนเสาริมกำแพง"
               className={`inline-flex min-h-[34px] items-center gap-1 whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition cursor-pointer ${
                 showColumns
                   ? 'bg-sky-600 text-white'
@@ -416,12 +480,24 @@ export default function DigitalTwinPage({ demoMode = false }) {
             </button>
             <button
               type="button"
+              onClick={() => setShowWalls((v) => !v)}
+              title="แสดง/ซ่อนกำแพงโรงงานแบบโปร่งแสง"
+              className={`inline-flex min-h-[34px] items-center gap-1 whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition cursor-pointer ${
+                showWalls
+                  ? 'bg-sky-600 text-white'
+                  : 'hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300'
+              }`}
+            >
+              กำแพง
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setTvOrbit((prev) => {
                   const next = !prev;
                   if (next) {
                     setSelectedZoneId(null);
-                    setCameraCommand({ preset: 'iso', seq: Date.now() });
+                    setCameraCommand({ preset: campusMode ? 'campus' : 'b9', seq: Date.now() });
                   }
                   return next;
                 });
@@ -446,11 +522,67 @@ export default function DigitalTwinPage({ demoMode = false }) {
         )}
       </div>
 
-      {/* Right Slide-Over Inspector Drawer */}
+      {/* Right Slide-Over Inspector Drawer (B9 Zone) */}
       <ZoneInspectorDrawer
         zone={selectedZone}
         onClose={() => setSelectedZoneId(null)}
       />
+
+      {/* Right Slide-Over Quick-Inspector Drawer (B10 Store Rack) */}
+      <aside
+        aria-label="รายละเอียดชั้นวาง B10"
+        className={`fixed inset-y-0 right-0 z-50 flex w-[330px] max-w-[90vw] flex-col border-l border-slate-200 bg-white/95 shadow-2xl backdrop-blur-md transition-transform duration-300 ease-out dark:border-slate-700 dark:bg-slate-900/95 ${
+          selectedB10Slot ? 'translate-x-0' : 'pointer-events-none translate-x-full'
+        }`}
+      >
+        {selectedB10Slot && (
+          <>
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+                  <Package className="h-3 w-3" /> Building B10 · Store
+                </span>
+                <h2 className="mt-1.5 text-xl font-extrabold leading-tight text-slate-900 dark:text-white">
+                  {selectedB10Slot.label}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{selectedB10Slot.zone}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedB10Slot(null)}
+                aria-label="ปิดแผงข้อมูลชั้นวาง"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 space-y-3 p-4">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
+                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">ประเภทชั้นวาง</div>
+                <div className="mt-1 text-sm font-extrabold text-slate-900 dark:text-white">
+                  {selectedB10Slot.type === 'double-rack' ? 'Double-Deep Pallet Rack' : 'Hand-Reach Shelf'}
+                </div>
+                <div className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                  {selectedB10Slot.type === 'double-rack'
+                    ? '3 ชั้น × 4 พาเลท/ชั้น (หน้า-หลัง 2×2) = 12 พาเลท'
+                    : 'ชั้นวางมือเอื้อมถึง 3 ชั้น (กระป๋องสี / อุปกรณ์เบ็ดเตล็ด)'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/store')}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700 cursor-pointer"
+              >
+                เปิดระบบ Store 3D / ดูสต็อกจริง
+                <ArrowUpRight className="h-4 w-4" />
+              </button>
+              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                หากต้องการตรวจนับ Cycle Count หรือเช็กสต็อก Onhand แบบละเอียดของช่อง {selectedB10Slot.label} สามารถกดเปิดหน้า Store ด้านบนได้เลยครับ
+              </p>
+            </div>
+          </>
+        )}
+      </aside>
     </div>
   );
 }
